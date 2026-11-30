@@ -16,6 +16,19 @@
 
   <!-- Right Actions: Notifications & User Profile -->
   <div class="topbar-actions">
+    <!-- Language Switcher (Amharic / English) -->
+    <button
+      class="btn btn-outline btn-sm lang-toggle-btn"
+      (click)="languageService.toggleLanguage()"
+      [title]="languageService.isAmharic() ? 'Switch to English' : 'Switch to Amharic (አማርኛ)'"
+    >
+      @if (languageService.isAmharic()) {
+        <span>🇪🇹 አማርኛ</span>
+      } @else {
+        <span>🇬🇧 English</span>
+      }
+    </button>
+
     <!-- Mobile Mockups Preview Button -->
     <button class="btn btn-outline btn-sm mobile-mockup-btn" (click)="showMobilePreview.set(true)">
       <span>📱</span>

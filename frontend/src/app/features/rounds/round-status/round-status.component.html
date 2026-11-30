@@ -205,6 +205,47 @@
         </select>
       </div>
 
+      <!-- Payment Method Simulation (Cash, Telebirr, Chapa) -->
+      <div class="form-group">
+        <label class="form-label">Payment Channel</label>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedPaymentMethod() === 'Cash' ? 'btn-primary' : 'btn-outline'"
+            (click)="selectedPaymentMethod.set('Cash')"
+          >
+            💵 Direct / Cash
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedPaymentMethod() === 'Telebirr' ? 'btn-primary' : 'btn-outline'"
+            (click)="selectedPaymentMethod.set('Telebirr')"
+          >
+            📱 Telebirr (ቴሌብር)
+          </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedPaymentMethod() === 'Chapa' ? 'btn-primary' : 'btn-outline'"
+            (click)="selectedPaymentMethod.set('Chapa')"
+          >
+            💳 Chapa (ቻፓ)
+          </button>
+        </div>
+
+        @if (selectedPaymentMethod() === 'Telebirr') {
+          <div style="background: rgba(30, 144, 255, 0.1); border: 1px solid rgba(30, 144, 255, 0.3); border-radius: 8px; padding: 10px; font-size: 0.85rem; color: #1e90ff; margin-bottom: 12px;">
+            <strong>📱 Telebirr USSD Push Simulation:</strong> Simulating USSD prompt to member phone (*127#). Click confirm to verify receipt.
+          </div>
+        } @else if (selectedPaymentMethod() === 'Chapa') {
+          <div style="background: rgba(46, 204, 113, 0.1); border: 1px solid rgba(46, 204, 113, 0.3); border-radius: 8px; padding: 10px; font-size: 0.85rem; color: #2ecc71; margin-bottom: 12px;">
+            <strong>💳 Chapa Gateway Integration:</strong> Simulated instant checkout via Telebirr, CBEBirr, or Bank Card.
+          </div>
+        }
+      </div>
+
       <div class="fixed-amount-box">
         <span class="fixed-label">Fixed Round Contribution:</span>
         <span class="fixed-value">{{ circle()?.contributionAmount | etbCurrency }}</span>

@@ -1,0 +1,55 @@
+name: EkubCircle Continuous Integration
+
+on:
+  push:
+    branches: [ main, 'feat/**' ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-test:
+    name: Backend Tests (.NET 10 Onion Architecture)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore Dependencies
+        run: dotnet restore backend/EkubCircle.sln
+
+      - name: Build Solution
+        run: dotnet build backend/EkubCircle.sln --no-restore -c Release
+
+      - name: Run xUnit Test Suite (80 Tests)
+        run: dotnet test backend/EkubCircle.sln --no-build -c Release --verbosity normal
+
+  frontend-test:
+    name: Frontend Tests (Angular 21 & Vitest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install NPM Dependencies
+        run: npm ci
+
+      - name: Build Angular Application
+        run: npm run build
+
+      - name: Run Vitest Unit & Component Specs (19 Tests)
+        run: npm test

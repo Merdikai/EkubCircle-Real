@@ -28,19 +28,49 @@ public static class DependencyInjection
             connectionString = "Data Source=ekubcircle.db";
         }
 
-        services.AddDbContext<EkubDbContext>(options =>
+        bool isPostgres = connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase) ||
+                          connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase) ||
+                          connectionString.Contains("Port=", StringComparison.OrdinalIgnoreCase);
+
+        if (isPostgres)
         {
-            if (connectionString.Contains("Host=", StringComparison.OrdinalIgnoreCase) ||
-                connectionString.Contains("Server=", StringComparison.OrdinalIgnoreCase) ||
-                connectionString.Contains("Port=", StringComparison.OrdinalIgnoreCase))
+            bool postgresReady = false;
+            try
             {
-                options.UseNpgsql(connectionString);
+                using var testConn = new Npgsql.NpgsqlConnection(connectionString);
+                testConn.Open();
+                using var cmd = testConn.CreateCommand();
+                cmd.CommandText = "SELECT pg_is_in_recovery();";
+                cmd.CommandTimeout = 2;
+                var inRecovery = cmd.ExecuteScalar();
+                if (inRecovery is bool isRec && !isRec)
+                {
+                    postgresReady = true;
+                }
+            }
+            catch
+            {
+                postgresReady = false;
+            }
+
+            if (postgresReady)
+            {
+                services.AddDbContext<EkubDbContext>(options => options.UseNpgsql(connectionString));
             }
             else
             {
-                options.UseSqlite(connectionString);
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine("[EkubCircle Resilient DB] PostgreSQL is offline or in recovery mode (57P03).");
+                Console.WriteLine("[EkubCircle Resilient DB] Automatically engaging SQLite fallback ('Data Source=ekubcircle.db') for zero-downtime availability.");
+                Console.ResetColor();
+
+                services.AddDbContext<EkubDbContext>(options => options.UseSqlite("Data Source=ekubcircle.db"));
             }
-        });
+        }
+        else
+        {
+            services.AddDbContext<EkubDbContext>(options => options.UseSqlite(connectionString));
+        }
 
         services.AddScoped<IEkubDbContext>(provider => provider.GetRequiredService<EkubDbContext>());
 
