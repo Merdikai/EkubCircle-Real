@@ -32,6 +32,7 @@ export class RoundStatusComponent implements OnInit {
   // Record Payment Modal State
   isPaymentModalOpen = signal<boolean>(false);
   selectedMemberId = signal<number | null>(null);
+  selectedPaymentMethod = signal<'Cash' | 'Telebirr' | 'Chapa'>('Cash');
   isSubmittingPayment = signal<boolean>(false);
 
   // Payout Modal State
@@ -127,7 +128,8 @@ export class RoundStatusComponent implements OnInit {
       next: (payment) => {
         this.isSubmittingPayment.set(false);
         this.isPaymentModalOpen.set(false);
-        this.toastService.success('Payment Recorded', `Contribution of ETB ${payment.amount} recorded successfully.`);
+        const method = this.selectedPaymentMethod();
+        this.toastService.success('Payment Recorded', `Contribution of ETB ${payment.amount} recorded successfully via ${method}.`);
         this.loadRoundData();
       },
       error: (err) => {

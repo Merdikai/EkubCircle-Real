@@ -5,15 +5,15 @@
       <img src="assets/images/ekub-rosette.svg" alt="Ekub Logo" class="brand-rosette-icon" />
     </div>
     <div class="brand-text">
-      <h1 class="brand-title">Ekub</h1>
-      <p class="brand-tagline">Save Together<br/>Build Tomorrow</p>
+      <h1 class="brand-title">ዕቁብ Ekub</h1>
+      <p class="brand-tagline">{{ languageService.t().saveTogether }}</p>
     </div>
   </div>
 
   <!-- Navigation Menu -->
   <nav class="sidebar-nav">
     <ul class="nav-list">
-      @for (item of visibleNavItems; track item.label) {
+      @for (item of visibleNavItems(); track item.label) {
         <li class="nav-item">
           <a
             [routerLink]="item.route"

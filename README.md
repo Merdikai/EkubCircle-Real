@@ -272,18 +272,32 @@ powershell -ExecutionPolicy Bypass -File backend/test-api.ps1
 
 ## 🚀 Quickstart Guide
 
-### Prerequisites
+### Option A: 1-Click Startup with Docker Compose
+```bash
+docker compose up --build
+```
+- **Web Application**: [http://localhost:4200](http://localhost:4200)
+- **Backend API & Swagger**: [http://localhost:5000/swagger](http://localhost:5000/swagger)
+- **Health Check**: [http://localhost:5000/health](http://localhost:5000/health)
+
+---
+
+### Option B: Local Development
+
+#### Prerequisites
 - [.NET 9 / .NET 10 SDK](https://dotnet.microsoft.com/)
 - [Node.js v20+ & npm](https://nodejs.org/)
 
-### 1. Start the Backend API
+#### 1. Start the Backend API
 ```powershell
-dotnet run --project backend/src/EkubCircle.API/EkubCircle.API.csproj --urls "http://localhost:5000"
+cd "backend/src/EkubCircle.API"
+dotnet run --urls "http://localhost:5000"
 ```
 - **API Base URL**: `http://localhost:5000`
 - **Swagger Documentation**: `http://localhost:5000/swagger`
+- **Health Check Endpoint**: `http://localhost:5000/health`
 
-### 2. Start the Frontend Application
+#### 2. Start the Frontend Application
 In a separate terminal:
 ```powershell
 cd frontend
@@ -293,9 +307,10 @@ npm start
 - **Web Application URL**: `http://localhost:4200`
 - *(Requests to `/api` are automatically proxied to the backend on port 5000 via `proxy.conf.json`)*
 
-### 3. Database Options (SQLite by Default)
+#### 3. Database Options & Zero-Downtime Resilience
 - **Zero-Setup Default**: Uses local SQLite (`ekubcircle.db`), created and seeded automatically on first run.
-- **PostgreSQL (Optional)**: Copy `backend/src/EkubCircle.API/appsettings.Development.example.json` to `appsettings.Development.json` and configure your connection string:
+- **Smart Auto-Fallback**: If PostgreSQL is configured but offline or in recovery mode (57P03), the backend automatically engages SQLite fallback to guarantee 100% server uptime.
+- **PostgreSQL (Optional)**: Configure connection string in `backend/src/EkubCircle.API/appsettings.Development.json`:
   ```json
   "ConnectionStrings": {
     "DefaultConnection": "Host=localhost;Port=5432;Database=ekubcircle_db;Username=postgres;Password=your_password_here"

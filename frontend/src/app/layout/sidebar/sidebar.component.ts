@@ -1,7 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '../../core/services';
+import { AuthService, LanguageService } from '../../core/services';
 
 interface NavItem {
   label: string;
@@ -19,21 +19,23 @@ interface NavItem {
 })
 export class SidebarComponent {
   authService = inject(AuthService);
+  languageService = inject(LanguageService);
 
-  navItems: NavItem[] = [
-    { label: 'Dashboard', route: '/dashboard', icon: 'dashboard', exact: true },
-    { label: 'Ekub Circles', route: '/circles', icon: 'groups' },
-    { label: 'Create Circle', route: '/circles/create', icon: 'add_circle' },
-    { label: 'Join Requests', route: '/join-requests', icon: 'receipt_long' },
-    { label: 'Notifications', route: '/notifications', icon: 'redeem' }
-  ];
+  visibleNavItems = computed<NavItem[]>(() => {
+    const t = this.languageService.t();
+    const items: NavItem[] = [
+      { label: t.dashboard, route: '/dashboard', icon: 'dashboard', exact: true },
+      { label: t.circles, route: '/circles', icon: 'groups' },
+      { label: t.createCircle, route: '/circles/create', icon: 'add_circle' },
+      { label: t.joinRequests, route: '/join-requests', icon: 'receipt_long' },
+      { label: t.notifications, route: '/notifications', icon: 'redeem' }
+    ];
 
-  get visibleNavItems(): NavItem[] {
-    return this.navItems.filter(item => {
+    return items.filter(item => {
       if (item.route === '/circles/create') {
         return this.authService.isOrganizer();
       }
       return true;
     });
-  }
+  });
 }

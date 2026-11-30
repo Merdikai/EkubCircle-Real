@@ -1,7 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
-import { AuthService, DEMO_USERS, NotificationService } from '../../core/services';
+import { AuthService, DEMO_USERS, NotificationService, LanguageService } from '../../core/services';
 import { User, EkubNotification } from '../../core/models';
 import { MobilePreviewModalComponent } from '../../shared/components';
 
@@ -15,6 +15,7 @@ import { MobilePreviewModalComponent } from '../../shared/components';
 export class TopbarComponent implements OnInit {
   authService = inject(AuthService);
   notificationService = inject(NotificationService);
+  languageService = inject(LanguageService);
   router = inject(Router);
 
   showUserMenu = signal(false);
