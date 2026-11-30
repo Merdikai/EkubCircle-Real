@@ -1,5 +1,5 @@
 # Multi-stage Dockerfile for EkubCircle Angular 21 Single-Page Application
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
 # Copy dependency specifications and install
