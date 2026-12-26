@@ -34,6 +34,9 @@ public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, AuthRes
             throw new UnauthorizedAccessException("Invalid email or password.");
         }
 
+        user.LastLoginAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+
         var tokenResult = _tokenService.GenerateToken(user);
 
         return new AuthResponseDto
@@ -47,6 +50,11 @@ public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, AuthRes
                 Email = user.Email,
                 PhoneNumber = user.Phone,
                 Role = user.Role,
+                WalletBalance = user.WalletBalance,
+                PreferredLanguage = user.PreferredLanguage,
+                AvatarUrl = user.AvatarUrl,
+                Bio = user.Bio,
+                LastLoginAt = user.LastLoginAt,
                 CreatedAt = user.CreatedAt
             }
         };
