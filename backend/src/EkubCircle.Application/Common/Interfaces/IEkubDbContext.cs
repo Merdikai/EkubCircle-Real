@@ -12,6 +12,9 @@ public interface IEkubDbContext
     DbSet<Payment> Payments { get; }
     DbSet<JoinRequest> JoinRequests { get; }
     DbSet<Notification> Notifications { get; }
+    DbSet<WalletTransaction> WalletTransactions { get; }
+    DbSet<AuditLog> AuditLogs { get; }
+    DbSet<CircleMessage> CircleMessages { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
