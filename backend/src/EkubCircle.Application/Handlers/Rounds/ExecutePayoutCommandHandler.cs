@@ -134,6 +134,38 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             });
         }
 
+        // Credit winner's wallet and record immutable transaction
+        if (receiver.User != null)
+        {
+            receiver.User.WalletBalance += totalPot;
+            _context.WalletTransactions.Add(new WalletTransaction
+            {
+                UserId = receiver.UserId,
+                TransactionType = WalletTransactionType.Payout,
+                Amount = totalPot,
+                BalanceAfter = receiver.User.WalletBalance,
+                Channel = "BankTransfer",
+                Category = circle.Name,
+                Title = $"Round #{round.RoundNumber} Pot Payout Received",
+                ReferenceCode = $"WLT-PAY-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}",
+                RelatedCircleId = circle.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            CircleId = circle.Id,
+            ActorUserId = request.RequesterUserId,
+            ActorName = circle.Members.FirstOrDefault(m => m.UserId == request.RequesterUserId)?.User?.FullName ?? "Organizer",
+            Action = "PAYOUT_EXECUTED",
+            EntityType = "Round",
+            EntityId = round.Id,
+            Summary = $"Disbursed Round #{round.RoundNumber} pot of {totalPot:N2} ETB to {receiverDisplayName}. Circle status: {circle.Status}.",
+            Severity = AuditSeverity.Success,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return new PayoutResultDto

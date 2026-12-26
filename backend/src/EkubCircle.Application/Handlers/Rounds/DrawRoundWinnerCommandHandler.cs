@@ -80,6 +80,19 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             CreatedAt = DateTime.UtcNow
         });
 
+        _context.AuditLogs.Add(new AuditLog
+        {
+            CircleId = circle.Id,
+            ActorUserId = request.RequesterUserId,
+            ActorName = circle.Members.FirstOrDefault(m => m.UserId == request.RequesterUserId)?.User?.FullName ?? "Organizer",
+            Action = "FAIR_DRAW_EXECUTED",
+            EntityType = "Round",
+            EntityId = round.Id,
+            Summary = $"Cryptographic fair draw selected {winner.User?.FullName ?? $"Member #{winner.MemberOrder}"} from {eligibleMembers.Count} eligible paid candidates.",
+            Severity = AuditSeverity.Success,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return new DrawWinnerDto
