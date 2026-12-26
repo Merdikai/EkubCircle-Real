@@ -63,4 +63,15 @@ public class NotificationsController : ControllerBase
         var result = await _sender.Send(command);
         return Ok(new { success = result });
     }
+
+    /// <summary>
+    /// Mark all notifications for the current user as read
+    /// </summary>
+    [HttpPut("read-all")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> MarkAllAsRead()
+    {
+        var count = await _sender.Send(new MarkAllNotificationsAsReadCommand(GetCurrentUserId()));
+        return Ok(new { success = true, updatedCount = count });
+    }
 }
