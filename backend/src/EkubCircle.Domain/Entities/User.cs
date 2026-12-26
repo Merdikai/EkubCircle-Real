@@ -15,6 +15,11 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
 
     public string Role { get; set; } = UserRole.User;
+    public decimal WalletBalance { get; set; } = 0m;
+    public string PreferredLanguage { get; set; } = "en";
+    public string? AvatarUrl { get; set; }
+    public string? Bio { get; set; }
+    public DateTime? LastLoginAt { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation properties
@@ -35,4 +40,13 @@ public class User
 
     [JsonIgnore]
     public ICollection<Notification> Notifications { get; set; } = new List<Notification>();
+
+    [JsonIgnore]
+    public ICollection<WalletTransaction> WalletTransactions { get; set; } = new List<WalletTransaction>();
+
+    [JsonIgnore]
+    public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+
+    [JsonIgnore]
+    public ICollection<CircleMessage> Messages { get; set; } = new List<CircleMessage>();
 }

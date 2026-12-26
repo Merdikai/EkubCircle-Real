@@ -7,6 +7,9 @@ public class Circle
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Category { get; set; } = "Community";
+    public bool IsPublic { get; set; } = true;
     public decimal ContributionAmount { get; set; }
     public string Frequency { get; set; } = CircleFrequency.Weekly;
     public string MeetingLabel { get => Frequency; set => Frequency = value; }
@@ -27,4 +30,10 @@ public class Circle
 
     [JsonIgnore]
     public ICollection<JoinRequest> JoinRequests { get; set; } = new List<JoinRequest>();
+
+    [JsonIgnore]
+    public ICollection<AuditLog> AuditLogs { get; set; } = new List<AuditLog>();
+
+    [JsonIgnore]
+    public ICollection<CircleMessage> Messages { get; set; } = new List<CircleMessage>();
 }

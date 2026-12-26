@@ -52,6 +52,32 @@ public static class JoinRequestStatus
     public const string Cancelled = "Cancelled";
 }
 
+public static class WalletTransactionType
+{
+    public const string Deposit = "Deposit";
+    public const string Withdrawal = "Withdrawal";
+    public const string Contribution = "Contribution";
+    public const string Payout = "Payout";
+}
+
+public static class AuditSeverity
+{
+    public const string Info = "Info";
+    public const string Success = "Success";
+    public const string Warning = "Warning";
+    public const string Security = "Security";
+}
+
+public static class CircleCategory
+{
+    public const string Community = "Community";
+    public const string Tech = "Tech";
+    public const string Business = "Business";
+    public const string Family = "Family";
+    public const string Diaspora = "Diaspora";
+    public const string Emergency = "Emergency";
+}
+
 public static class UserRole
 {
     public const string Member = "Member";
