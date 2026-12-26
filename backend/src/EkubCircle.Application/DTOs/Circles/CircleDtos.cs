@@ -3,8 +3,23 @@ namespace EkubCircle.Application.DTOs.Circles;
 public class CreateCircleRequestDto
 {
     public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Category { get; set; } = "Community";
+    public bool IsPublic { get; set; } = true;
     public decimal ContributionAmount { get; set; }
     public string MeetingLabel { get; set; } = "Weekly";
+    public int MaxMembers { get; set; } = 10;
+}
+
+public class UpdateCircleRequestDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Category { get; set; } = "Community";
+    public bool IsPublic { get; set; } = true;
+    public decimal ContributionAmount { get; set; }
+    public string MeetingLabel { get; set; } = "Weekly";
+    public int MaxMembers { get; set; } = 10;
 }
 
 public class AddMemberRequestDto
@@ -28,8 +43,12 @@ public class CircleDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public string Category { get; set; } = "Community";
+    public bool IsPublic { get; set; } = true;
     public decimal ContributionAmount { get; set; }
     public string MeetingLabel { get; set; } = string.Empty;
+    public int MaxMembers { get; set; } = 10;
     public string Status { get; set; } = string.Empty;
     public int CreatedByUserId { get; set; }
     public string CreatedByUserName { get; set; } = string.Empty;
@@ -37,6 +56,9 @@ public class CircleDto
     public DateTime? StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public int MemberCount { get; set; }
+    public bool IsCurrentUserMember { get; set; }
+    public bool HasPendingJoinRequest { get; set; }
+    public decimal TargetAmount => ContributionAmount * (MemberCount > 0 ? MemberCount : MaxMembers);
 }
 
 public class CircleDetailDto : CircleDto

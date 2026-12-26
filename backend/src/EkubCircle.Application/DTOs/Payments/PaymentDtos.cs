@@ -26,6 +26,7 @@ public class PaymentDto
     public int ChanceCount { get; set; } = 1;
     public string Status { get; set; } = string.Empty;
     public string PaymentMethod { get; set; } = string.Empty;
+    public string? TransactionReference { get; set; }
     public string? Notes { get; set; }
     public bool IsLate { get; set; }
     public DateTime? PaidAt { get; set; }
