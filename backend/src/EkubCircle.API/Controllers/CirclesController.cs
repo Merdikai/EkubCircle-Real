@@ -6,6 +6,7 @@ using EkubCircle.Application.DTOs.Circles;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace EkubCircle.API.Controllers;
 
@@ -16,11 +17,13 @@ public class CirclesController : ControllerBase
 {
     private readonly ISender _sender;
     private readonly IMapper _mapper;
+    private readonly IMemoryCache _cache;
 
-    public CirclesController(ISender sender, IMapper mapper)
+    public CirclesController(ISender sender, IMapper mapper, IMemoryCache cache)
     {
         _sender = sender;
         _mapper = mapper;
+        _cache = cache;
     }
 
     private int GetCurrentUserId()
@@ -45,7 +48,16 @@ public class CirclesController : ControllerBase
         try
         {
             var userId = GetCurrentUserId();
-            var command = new CreateCircleCommand(userId, request.Name, request.ContributionAmount, request.MeetingLabel);
+            var command = new CreateCircleCommand(
+                userId,
+                request.Name,
+                request.ContributionAmount,
+                request.MeetingLabel,
+                request.Description,
+                request.Category,
+                request.IsPublic,
+                request.MaxMembers
+            );
             var circle = await _sender.Send(command);
             return CreatedAtAction(nameof(GetCircleById), new { id = circle.Id }, circle);
         }
@@ -219,7 +231,88 @@ public class CirclesController : ControllerBase
     }
 
     /// <summary>
-    /// Extra Credit: Completed-circle audit summary and metrics report.
+    /// Discover public forming Ekub circles open for join requests
+    /// </summary>
+    [HttpGet("discover")]
+    [ProducesResponseType(typeof(List<CircleDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> DiscoverCircles([FromQuery] string? category = null, [FromQuery] string? search = null)
+    {
+        var userId = GetCurrentUserId();
+        var circles = await _sender.Send(new DiscoverCirclesQuery(userId, category, search));
+        return Ok(circles);
+    }
+
+    /// <summary>
+    /// Update settings for a forming circle (Organizer only)
+    /// </summary>
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(typeof(CircleDetailDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateCircle(int id, [FromBody] UpdateCircleRequestDto request)
+    {
+        try
+        {
+            var userId = GetCurrentUserId();
+            var updated = await _sender.Send(new UpdateCircleCommand(
+                id,
+                userId,
+                request.Name,
+                request.Description,
+                request.Category,
+                request.IsPublic,
+                request.ContributionAmount,
+                request.MeetingLabel,
+                request.MaxMembers
+            ));
+            _cache.Remove($"circle-summary-{id}");
+            return Ok(updated);
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Delete a forming/draft circle (Creator only)
+    /// </summary>
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> DeleteCircle(int id)
+    {
+        try
+        {
+            await _sender.Send(new DeleteCircleCommand(id, GetCurrentUserId()));
+            _cache.Remove($"circle-summary-{id}");
+            return NoContent();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(new { message = ex.Message });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Extra Credit: Completed-circle audit summary and metrics report (cached for completed circles).
     /// </summary>
     [HttpGet("{id:int}/summary")]
     [ProducesResponseType(typeof(CircleSummaryDto), StatusCodes.Status200OK)]
@@ -230,8 +323,19 @@ public class CirclesController : ControllerBase
         try
         {
             var userId = GetCurrentUserId();
+            var cacheKey = $"circle-summary-{id}-u{userId}";
+            if (_cache.TryGetValue(cacheKey, out CircleSummaryDto? cached) && cached != null)
+            {
+                return Ok(cached);
+            }
+
             var query = new GetCircleSummaryQuery(id, userId);
             var summary = await _sender.Send(query);
+
+            if (string.Equals(summary.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+            {
+                _cache.Set(cacheKey, summary, TimeSpan.FromMinutes(10));
+            }
             return Ok(summary);
         }
         catch (KeyNotFoundException ex)
