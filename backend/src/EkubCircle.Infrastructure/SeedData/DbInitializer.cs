@@ -16,10 +16,12 @@ public static class DbInitializer
         else
         {
             await context.Database.MigrateAsync();
+            await EnsureSqliteUpgradeSchemaAsync(context);
         }
 
         if (await context.Users.AnyAsync())
         {
+            await EnsureEnhancementSeedAsync(context);
             return; // DB has been seeded already
         }
 
@@ -34,6 +36,9 @@ public static class DbInitializer
             Phone = "+251911000000",
             PasswordHash = adminPasswordHash,
             Role = UserRole.Admin,
+            WalletBalance = 99999m,
+            Bio = "Platform administrator overseeing EkubCircle ledger integrity.",
+            AvatarUrl = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
             CreatedAt = DateTime.UtcNow.AddDays(-30)
         };
 
@@ -44,6 +49,9 @@ public static class DbInitializer
             Phone = "+251911111111",
             PasswordHash = userPasswordHash,
             Role = UserRole.Organizer,
+            WalletBalance = 12500m,
+            Bio = "Community Ekub organizer based in Bole, Addis Ababa.",
+            AvatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
             CreatedAt = DateTime.UtcNow.AddDays(-20)
         };
 
@@ -54,6 +62,9 @@ public static class DbInitializer
             Phone = "+251911222222",
             PasswordHash = userPasswordHash,
             Role = UserRole.Member,
+            WalletBalance = 4500m,
+            Bio = "Software engineer & consistent weekly saver.",
+            AvatarUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80",
             CreatedAt = DateTime.UtcNow.AddDays(-19)
         };
 
@@ -64,6 +75,9 @@ public static class DbInitializer
             Phone = "+251911333333",
             PasswordHash = userPasswordHash,
             Role = UserRole.Member,
+            WalletBalance = 5000m,
+            Bio = "Coffee roaster & small business founder.",
+            AvatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
             CreatedAt = DateTime.UtcNow.AddDays(-18)
         };
 
@@ -74,6 +88,9 @@ public static class DbInitializer
             Phone = "+251911444444",
             PasswordHash = userPasswordHash,
             Role = UserRole.Member,
+            WalletBalance = 6000m,
+            Bio = "Product designer passionate about community finance.",
+            AvatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
             CreatedAt = DateTime.UtcNow.AddDays(-17)
         };
 
@@ -84,6 +101,9 @@ public static class DbInitializer
             Phone = "+251911555555",
             PasswordHash = userPasswordHash,
             Role = UserRole.Member,
+            WalletBalance = 3500m,
+            Bio = "Architect & long-term Ekub participant.",
+            AvatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80",
             CreatedAt = DateTime.UtcNow.AddDays(-16)
         };
 
@@ -94,6 +114,9 @@ public static class DbInitializer
         var activeCircle = new Circle
         {
             Name = "Bole Tech Savings Circle",
+            Description = "Weekly rotating savings circle for Addis tech builders, designers, and engineers.",
+            Category = CircleCategory.Tech,
+            IsPublic = true,
             ContributionAmount = 1000m,
             Frequency = CircleFrequency.Weekly,
             MaxMembers = 5,
@@ -107,6 +130,9 @@ public static class DbInitializer
         var formingCircle = new Circle
         {
             Name = "Arat Kilo Traders Ekub",
+            Description = "Monthly capital-building Ekub for local merchants and shop owners around Arat Kilo.",
+            Category = CircleCategory.Business,
+            IsPublic = true,
             ContributionAmount = 2500m,
             Frequency = CircleFrequency.Monthly,
             MaxMembers = 10,
@@ -301,6 +327,175 @@ public static class DbInitializer
         };
 
         context.Notifications.AddRange(notif1, notif2);
+
+        await context.SaveChangesAsync();
+
+        await EnsureEnhancementSeedAsync(context);
+    }
+
+    private static async Task EnsureSqliteUpgradeSchemaAsync(EkubDbContext context)
+    {
+        var statements = new[]
+        {
+            "CREATE TABLE IF NOT EXISTS \"WalletTransactions\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_WalletTransactions\" PRIMARY KEY AUTOINCREMENT, \"UserId\" INTEGER NOT NULL, \"TransactionType\" TEXT NOT NULL, \"Amount\" TEXT NOT NULL, \"BalanceAfter\" TEXT NOT NULL, \"Channel\" TEXT NOT NULL, \"Category\" TEXT NOT NULL, \"Title\" TEXT NOT NULL, \"ReferenceCode\" TEXT NOT NULL, \"Notes\" TEXT NULL, \"RelatedCircleId\" INTEGER NULL, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_WalletTransactions_Users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES \"Users\" (\"Id\") ON DELETE CASCADE);",
+            "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_WalletTransactions_ReferenceCode\" ON \"WalletTransactions\" (\"ReferenceCode\");",
+            "CREATE INDEX IF NOT EXISTS \"IX_WalletTransactions_UserId_CreatedAt\" ON \"WalletTransactions\" (\"UserId\", \"CreatedAt\");",
+            "CREATE TABLE IF NOT EXISTS \"AuditLogs\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_AuditLogs\" PRIMARY KEY AUTOINCREMENT, \"CircleId\" INTEGER NULL, \"ActorUserId\" INTEGER NULL, \"ActorName\" TEXT NOT NULL, \"Action\" TEXT NOT NULL, \"EntityType\" TEXT NOT NULL, \"EntityId\" INTEGER NULL, \"Summary\" TEXT NOT NULL, \"Severity\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_AuditLogs_Circles_CircleId\" FOREIGN KEY (\"CircleId\") REFERENCES \"Circles\" (\"Id\") ON DELETE CASCADE, CONSTRAINT \"FK_AuditLogs_Users_ActorUserId\" FOREIGN KEY (\"ActorUserId\") REFERENCES \"Users\" (\"Id\") ON DELETE SET NULL);",
+            "CREATE INDEX IF NOT EXISTS \"IX_AuditLogs_CircleId_CreatedAt\" ON \"AuditLogs\" (\"CircleId\", \"CreatedAt\");",
+            "CREATE TABLE IF NOT EXISTS \"CircleMessages\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_CircleMessages\" PRIMARY KEY AUTOINCREMENT, \"CircleId\" INTEGER NOT NULL, \"AuthorUserId\" INTEGER NOT NULL, \"Content\" TEXT NOT NULL, \"IsAnnouncement\" INTEGER NOT NULL DEFAULT 0, \"IsPinned\" INTEGER NOT NULL DEFAULT 0, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_CircleMessages_Circles_CircleId\" FOREIGN KEY (\"CircleId\") REFERENCES \"Circles\" (\"Id\") ON DELETE CASCADE, CONSTRAINT \"FK_CircleMessages_Users_AuthorUserId\" FOREIGN KEY (\"AuthorUserId\") REFERENCES \"Users\" (\"Id\") ON DELETE RESTRICT);",
+            "CREATE INDEX IF NOT EXISTS \"IX_CircleMessages_CircleId_CreatedAt\" ON \"CircleMessages\" (\"CircleId\", \"CreatedAt\");"
+        };
+
+        foreach (var sql in statements)
+        {
+            await context.Database.ExecuteSqlRawAsync(sql);
+        }
+
+        // Safely add missing columns on existing SQLite databases
+        var alterStatements = new[]
+        {
+            "ALTER TABLE \"Users\" ADD COLUMN \"WalletBalance\" TEXT NOT NULL DEFAULT '0';",
+            "ALTER TABLE \"Users\" ADD COLUMN \"PreferredLanguage\" TEXT NOT NULL DEFAULT 'en';",
+            "ALTER TABLE \"Users\" ADD COLUMN \"AvatarUrl\" TEXT NULL;",
+            "ALTER TABLE \"Users\" ADD COLUMN \"Bio\" TEXT NULL;",
+            "ALTER TABLE \"Users\" ADD COLUMN \"LastLoginAt\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"Description\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"Category\" TEXT NOT NULL DEFAULT 'Community';",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"IsPublic\" INTEGER NOT NULL DEFAULT 1;",
+            "ALTER TABLE \"Payments\" ADD COLUMN \"TransactionReference\" TEXT NULL;"
+        };
+
+        foreach (var alter in alterStatements)
+        {
+            try
+            {
+                await context.Database.ExecuteSqlRawAsync(alter);
+            }
+            catch
+            {
+                // Column already exists
+            }
+        }
+    }
+
+    private static async Task EnsureEnhancementSeedAsync(EkubDbContext context)
+    {
+        var organizer = await context.Users.FirstOrDefaultAsync(u => u.Email == "organizer@ekub.local");
+        var member1 = await context.Users.FirstOrDefaultAsync(u => u.Email == "member1@ekub.local");
+        var member2 = await context.Users.FirstOrDefaultAsync(u => u.Email == "member2@ekub.local");
+        var member3 = await context.Users.FirstOrDefaultAsync(u => u.Email == "member3@ekub.local");
+        if (organizer == null || member1 == null || member2 == null || member3 == null) return;
+
+        // Ensure existing seeded users have default balances
+        if (organizer.WalletBalance == 0m) { organizer.WalletBalance = 12500m; }
+        if (member1.WalletBalance == 0m) { member1.WalletBalance = 4500m; }
+        if (member2.WalletBalance == 0m) { member2.WalletBalance = 5000m; }
+        if (member3.WalletBalance == 0m) { member3.WalletBalance = 6000m; }
+
+        // Seed additional Completed and Public Discovery Circles if absent
+        if (!await context.Circles.AnyAsync(c => c.Name == "Piassa Coffee Guild Ekub"))
+        {
+            var completedCircle = new Circle
+            {
+                Name = "Piassa Coffee Guild Ekub",
+                Description = "Historic Piassa coffee roasters & cafe owners savings rotation — successfully completed all 3 rounds!",
+                Category = CircleCategory.Business,
+                IsPublic = true,
+                ContributionAmount = 2000m,
+                Frequency = CircleFrequency.Monthly,
+                MaxMembers = 3,
+                Status = CircleStatus.Completed,
+                CreatedByUserId = organizer.Id,
+                CreatedAt = DateTime.UtcNow.AddDays(-95),
+                StartDate = DateTime.UtcNow.AddDays(-90),
+                CompletedAt = DateTime.UtcNow.AddDays(-5)
+            };
+
+            var discoveryCircle = new Circle
+            {
+                Name = "CMC Diaspora Unity Ekub",
+                Description = "Open savings circle welcoming diaspora and local families building toward home & education goals.",
+                Category = CircleCategory.Diaspora,
+                IsPublic = true,
+                ContributionAmount = 5000m,
+                Frequency = CircleFrequency.Monthly,
+                MaxMembers = 8,
+                Status = CircleStatus.Forming,
+                CreatedByUserId = member1.Id,
+                CreatedAt = DateTime.UtcNow.AddDays(-4)
+            };
+
+            context.Circles.AddRange(completedCircle, discoveryCircle);
+            await context.SaveChangesAsync();
+
+            var cm1 = new CircleMember { CircleId = completedCircle.Id, UserId = organizer.Id, MemberOrder = 1, RoleInCircle = CircleRole.Organizer, HasReceived = true, JoinedAt = DateTime.UtcNow.AddDays(-90) };
+            var cm2 = new CircleMember { CircleId = completedCircle.Id, UserId = member1.Id, MemberOrder = 2, RoleInCircle = CircleRole.Member, HasReceived = true, JoinedAt = DateTime.UtcNow.AddDays(-90) };
+            var cm3 = new CircleMember { CircleId = completedCircle.Id, UserId = member2.Id, MemberOrder = 3, RoleInCircle = CircleRole.Member, HasReceived = true, JoinedAt = DateTime.UtcNow.AddDays(-90) };
+
+            var dm1 = new CircleMember { CircleId = discoveryCircle.Id, UserId = member1.Id, MemberOrder = 0, RoleInCircle = CircleRole.Organizer, HasReceived = false, JoinedAt = DateTime.UtcNow.AddDays(-4) };
+            var dm2 = new CircleMember { CircleId = discoveryCircle.Id, UserId = member2.Id, MemberOrder = 0, RoleInCircle = CircleRole.Member, HasReceived = false, JoinedAt = DateTime.UtcNow.AddDays(-3) };
+
+            context.CircleMembers.AddRange(cm1, cm2, cm3, dm1, dm2);
+            await context.SaveChangesAsync();
+
+            var cr1 = new Round { CircleId = completedCircle.Id, RoundNumber = 1, WinnerMemberId = cm1.Id, Status = RoundStatus.PaidOut, PotAmount = 6000m, DueDate = DateTime.UtcNow.AddDays(-60), DrawnAt = DateTime.UtcNow.AddDays(-60) };
+            var cr2 = new Round { CircleId = completedCircle.Id, RoundNumber = 2, WinnerMemberId = cm2.Id, Status = RoundStatus.PaidOut, PotAmount = 6000m, DueDate = DateTime.UtcNow.AddDays(-30), DrawnAt = DateTime.UtcNow.AddDays(-30) };
+            var cr3 = new Round { CircleId = completedCircle.Id, RoundNumber = 3, WinnerMemberId = cm3.Id, Status = RoundStatus.PaidOut, PotAmount = 6000m, DueDate = DateTime.UtcNow.AddDays(-5), DrawnAt = DateTime.UtcNow.AddDays(-5) };
+            context.Rounds.AddRange(cr1, cr2, cr3);
+            await context.SaveChangesAsync();
+
+            foreach (var r in new[] { cr1, cr2, cr3 })
+            {
+                context.Payments.AddRange(
+                    new Payment { RoundId = r.Id, CircleMemberId = cm1.Id, Amount = 2000m, PaymentType = PaymentType.Normal, PaymentMethod = "Telebirr", TransactionReference = $"TLB-PCG-R{r.RoundNumber}-1", Status = PaymentStatus.Paid, PaidAt = r.DueDate!.Value.AddDays(-1), RecordedByUserId = organizer.Id },
+                    new Payment { RoundId = r.Id, CircleMemberId = cm2.Id, Amount = 2000m, PaymentType = PaymentType.Normal, PaymentMethod = "Chapa", TransactionReference = $"CHP-PCG-R{r.RoundNumber}-2", Status = PaymentStatus.Paid, PaidAt = r.DueDate!.Value.AddDays(-1), RecordedByUserId = organizer.Id },
+                    new Payment { RoundId = r.Id, CircleMemberId = cm3.Id, Amount = 2000m, PaymentType = PaymentType.Normal, PaymentMethod = "CBEBirr", TransactionReference = $"CBE-PCG-R{r.RoundNumber}-3", Status = PaymentStatus.Paid, IsLate = r.RoundNumber == 2, PaidAt = r.DueDate!.Value, RecordedByUserId = organizer.Id }
+                );
+            }
+            await context.SaveChangesAsync();
+        }
+
+        // Seed Wallet Transactions if empty
+        if (!await context.WalletTransactions.AnyAsync())
+        {
+            context.WalletTransactions.AddRange(
+                new WalletTransaction { UserId = organizer.Id, TransactionType = WalletTransactionType.Deposit, Amount = 10000m, BalanceAfter = 10000m, Channel = "CBEBirr", Category = "Top-Up", Title = "Initial Wallet Deposit", ReferenceCode = "WLT-SEED-0001", CreatedAt = DateTime.UtcNow.AddDays(-15) },
+                new WalletTransaction { UserId = organizer.Id, TransactionType = WalletTransactionType.Payout, Amount = 5000m, BalanceAfter = 15000m, Channel = "BankTransfer", Category = "Bole Tech Savings Circle", Title = "Round #1 Pot Payout Received", ReferenceCode = "WLT-SEED-0002", CreatedAt = DateTime.UtcNow.AddDays(-7) },
+                new WalletTransaction { UserId = organizer.Id, TransactionType = WalletTransactionType.Contribution, Amount = -1000m, BalanceAfter = 14000m, Channel = "Telebirr", Category = "Bole Tech Savings Circle", Title = "Round #2 Contribution", ReferenceCode = "WLT-SEED-0003", CreatedAt = DateTime.UtcNow.AddDays(-1) },
+                new WalletTransaction { UserId = organizer.Id, TransactionType = WalletTransactionType.Withdrawal, Amount = -1500m, BalanceAfter = 12500m, Channel = "Telebirr", Category = "Cashout", Title = "Telebirr Cashout", ReferenceCode = "WLT-SEED-0004", CreatedAt = DateTime.UtcNow.AddHours(-12) },
+                new WalletTransaction { UserId = member1.Id, TransactionType = WalletTransactionType.Deposit, Amount = 5500m, BalanceAfter = 5500m, Channel = "Chapa", Category = "Top-Up", Title = "Chapa Instant Top-Up", ReferenceCode = "WLT-SEED-0005", CreatedAt = DateTime.UtcNow.AddDays(-10) },
+                new WalletTransaction { UserId = member1.Id, TransactionType = WalletTransactionType.Contribution, Amount = -1000m, BalanceAfter = 4500m, Channel = "Chapa", Category = "Bole Tech Savings Circle", Title = "Round #2 Contribution", ReferenceCode = "WLT-SEED-0006", CreatedAt = DateTime.UtcNow.AddDays(-1) }
+            );
+        }
+
+        // Seed Audit Logs if empty
+        if (!await context.AuditLogs.AnyAsync())
+        {
+            var boleCircle = await context.Circles.FirstOrDefaultAsync(c => c.Name == "Bole Tech Savings Circle");
+            if (boleCircle != null)
+            {
+                context.AuditLogs.AddRange(
+                    new AuditLog { CircleId = boleCircle.Id, ActorUserId = organizer.Id, ActorName = organizer.FullName, Action = "CIRCLE_STARTED", EntityType = "Circle", EntityId = boleCircle.Id, Summary = "Locked roster of 5 members and generated 5 deterministic payout rounds.", Severity = AuditSeverity.Success, CreatedAt = DateTime.UtcNow.AddDays(-14) },
+                    new AuditLog { CircleId = boleCircle.Id, ActorUserId = organizer.Id, ActorName = organizer.FullName, Action = "PAYOUT_EXECUTED", EntityType = "Round", EntityId = 1, Summary = "Disbursed Round #1 pot of 5,000.00 ETB to Abebe Bikila.", Severity = AuditSeverity.Success, CreatedAt = DateTime.UtcNow.AddDays(-7) },
+                    new AuditLog { CircleId = boleCircle.Id, ActorUserId = organizer.Id, ActorName = organizer.FullName, Action = "PAYMENT_RECORDED", EntityType = "Payment", EntityId = 6, Summary = "Recorded 1,000.00 ETB contribution for Round #2 via Telebirr.", Severity = AuditSeverity.Info, CreatedAt = DateTime.UtcNow.AddDays(-1) },
+                    new AuditLog { CircleId = boleCircle.Id, ActorUserId = organizer.Id, ActorName = organizer.FullName, Action = "PAYMENT_RECORDED", EntityType = "Payment", EntityId = 8, Summary = "Recorded 1,000.00 ETB contribution from Dawit Tadesse for Round #2.", Severity = AuditSeverity.Info, CreatedAt = DateTime.UtcNow.AddHours(-3) }
+                );
+            }
+        }
+
+        // Seed Circle Messages if empty
+        if (!await context.CircleMessages.AnyAsync())
+        {
+            var boleCircle = await context.Circles.FirstOrDefaultAsync(c => c.Name == "Bole Tech Savings Circle");
+            if (boleCircle != null)
+            {
+                context.CircleMessages.AddRange(
+                    new CircleMessage { CircleId = boleCircle.Id, AuthorUserId = organizer.Id, Content = "Welcome to Round #2! Please complete your 1,000 ETB contribution before Sunday so Hana can receive her payout on time. እንኳን ደህና መጡ!", IsAnnouncement = true, IsPinned = true, CreatedAt = DateTime.UtcNow.AddDays(-2) },
+                    new CircleMessage { CircleId = boleCircle.Id, AuthorUserId = member1.Id, Content = "Paid my contribution via Telebirr! Excited for this week's circle.", CreatedAt = DateTime.UtcNow.AddDays(-1) },
+                    new CircleMessage { CircleId = boleCircle.Id, AuthorUserId = member2.Id, Content = "Just sent mine too. Thank you everyone for staying consistent!", CreatedAt = DateTime.UtcNow.AddHours(-3) }
+                );
+            }
+        }
 
         await context.SaveChangesAsync();
     }
