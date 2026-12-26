@@ -42,6 +42,10 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
         {
             Id = circle.Id,
             Name = circle.Name,
+            Description = circle.Description,
+            Category = circle.Category,
+            IsPublic = circle.IsPublic,
+            MaxMembers = circle.MaxMembers,
             ContributionAmount = circle.ContributionAmount,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
@@ -51,6 +55,7 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
             StartedAt = circle.StartedAt,
             CompletedAt = circle.CompletedAt,
             MemberCount = circle.Members.Count,
+            IsCurrentUserMember = isMember,
             TotalRounds = circle.Rounds.Count,
             CurrentRoundNumber = currentRound?.RoundNumber ?? 0,
             Members = circle.Members

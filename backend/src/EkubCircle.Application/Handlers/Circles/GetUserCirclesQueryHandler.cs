@@ -36,6 +36,10 @@ public class GetUserCirclesQueryHandler : IRequestHandler<GetUserCirclesQuery, L
         {
             Id = c.Id,
             Name = c.Name,
+            Description = c.Description,
+            Category = c.Category,
+            IsPublic = c.IsPublic,
+            MaxMembers = c.MaxMembers,
             ContributionAmount = c.ContributionAmount,
             MeetingLabel = c.MeetingLabel,
             Status = c.Status,
@@ -44,7 +48,8 @@ public class GetUserCirclesQueryHandler : IRequestHandler<GetUserCirclesQuery, L
             CreatedAt = c.CreatedAt,
             StartedAt = c.StartedAt,
             CompletedAt = c.CompletedAt,
-            MemberCount = c.Members.Count
+            MemberCount = c.Members.Count,
+            IsCurrentUserMember = true
         }).ToList();
     }
 }
