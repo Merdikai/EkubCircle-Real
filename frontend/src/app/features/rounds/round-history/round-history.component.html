@@ -29,8 +29,11 @@
         </button>
       </div>
 
-      <!-- Month Filter Dropdown (Mockup Component) -->
-      <div class="month-selector-wrap">
+      <!-- Month Filter Dropdown & CSV Export -->
+      <div class="month-selector-wrap" style="gap: 10px;">
+        <button class="btn btn-outline btn-sm" [disabled]="isExporting()" (click)="exportCsv()">
+          {{ isExporting() ? 'Exporting...' : '⬇ ' + languageService.t().exportCsv }}
+        </button>
         <span class="calendar-icon">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
@@ -44,7 +47,7 @@
           (ngModelChange)="selectedMonth.set($event)"
           class="month-select"
         >
-          @for (m of monthsList; track m) {
+          @for (m of monthsList(); track m) {
             <option [value]="m">{{ m }}</option>
           }
         </select>
@@ -54,7 +57,7 @@
     <!-- TAB 1: Contributions List (Matching Exact Mockup UI) -->
     @if (selectedTab() === 'contributions') {
       <div class="transactions-list">
-        @for (payment of payments(); track payment.id) {
+        @for (payment of filteredPayments(); track payment.id) {
           <div class="transaction-item">
             <img
               [src]="payment.memberAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
@@ -64,6 +67,9 @@
             <div class="tx-info-col">
               <div class="tx-title-row">
                 <h4 class="tx-name">{{ payment.memberName }}</h4>
+                @if (payment.paymentMethod) {
+                  <span class="badge badge-gold">{{ payment.paymentMethod }}</span>
+                }
                 @if (payment.isLate) {
                   <span class="badge badge-warning" title="Late contribution flag">
                     Late Payment
@@ -71,11 +77,20 @@
                 }
               </div>
               <span class="tx-amount">{{ payment.amount | etbCurrency }}</span>
-              <span class="tx-date">{{ payment.paidAt | date:'mediumDate' }} • {{ payment.paidAt | date:'shortTime' }}</span>
+              <span class="tx-date">
+                {{ payment.paidAt | date:'mediumDate' }} • {{ payment.paidAt | ethiopianDate }}
+                @if (payment.transactionReference) {
+                  • Ref: {{ payment.transactionReference }}
+                }
+              </span>
             </div>
             <div class="tx-status-col">
               <span class="badge badge-completed">{{ payment.status || 'Paid' }}</span>
             </div>
+          </div>
+        } @empty {
+          <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+            No contributions recorded for {{ selectedMonth() }}.
           </div>
         }
       </div>
