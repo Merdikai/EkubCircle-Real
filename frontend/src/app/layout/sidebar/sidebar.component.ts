@@ -25,10 +25,14 @@ export class SidebarComponent {
     const t = this.languageService.t();
     const items: NavItem[] = [
       { label: t.dashboard, route: '/dashboard', icon: 'dashboard', exact: true },
-      { label: t.circles, route: '/circles', icon: 'groups' },
+      { label: t.circles, route: '/circles', icon: 'groups', exact: true },
+      { label: t.discover, route: '/discover', icon: 'explore' },
       { label: t.createCircle, route: '/circles/create', icon: 'add_circle' },
+      { label: t.analytics, route: '/analytics', icon: 'analytics' },
+      { label: t.wallet, route: '/wallet', icon: 'payments' },
       { label: t.joinRequests, route: '/join-requests', icon: 'receipt_long' },
-      { label: t.notifications, route: '/notifications', icon: 'redeem' }
+      { label: t.notifications, route: '/notifications', icon: 'redeem' },
+      { label: t.profile, route: '/profile', icon: 'account_circle' }
     ];
 
     return items.filter(item => {
