@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
   template: `
     <span class="badge" [ngClass]="badgeClass">
       <span class="badge-dot"></span>
-      {{ status() }}
+      {{ displayLabel }}
     </span>
   `,
   styles: [`
@@ -16,12 +16,13 @@ import { CommonModule } from '@angular/common';
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 10px;
+      padding: 4px 11px;
       border-radius: var(--radius-full);
       font-size: 11.5px;
-      font-weight: 600;
-      letter-spacing: 0.2px;
+      font-weight: 700;
+      letter-spacing: 0.25px;
       text-transform: capitalize;
+      white-space: nowrap;
     }
     .badge-dot {
       width: 6px;
@@ -29,20 +30,49 @@ import { CommonModule } from '@angular/common';
       border-radius: 50%;
       background-color: currentColor;
     }
-    .badge-forming { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-    .badge-active { background: #fcf1f2; color: #791e2a; border: 1px solid #f3d4d8; }
-    .badge-completed { background: #eaf6ee; color: #1e7e48; border: 1px solid #c3e6cb; }
-    .badge-paid { background: #eaf6ee; color: #1e7e48; border: 1px solid #c3e6cb; }
-    .badge-open { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
-    .badge-unpaid { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-    .badge-pending { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
+    .badge-forming, .badge-pending, .badge-draft {
+      background: var(--color-status-warning-bg);
+      color: var(--color-status-warning);
+      border: 1px solid var(--color-status-warning-border);
+    }
+    .badge-active {
+      background: var(--color-primary-subtle);
+      color: var(--color-primary);
+      border: 1px solid var(--color-primary-border);
+    }
+    .badge-completed, .badge-paid, .badge-paidout, .badge-paid-out, .badge-accepted, .badge-success {
+      background: var(--color-status-success-bg);
+      color: var(--color-status-success);
+      border: 1px solid var(--color-status-success-border);
+    }
+    .badge-open, .badge-drawn, .badge-info {
+      background: var(--color-status-info-bg);
+      color: var(--color-status-info);
+      border: 1px solid var(--color-status-info-border);
+    }
+    .badge-unpaid, .badge-rejected, .badge-failed, .badge-cancelled, .badge-security {
+      background: var(--color-status-danger-bg);
+      color: var(--color-status-danger);
+      border: 1px solid var(--color-status-danger-border);
+    }
+    .badge-closed {
+      background: var(--color-surface-muted);
+      color: var(--color-text-muted);
+      border: 1px solid var(--color-border-strong);
+    }
   `]
 })
 export class StatusBadgeComponent {
   status = input.required<string>();
 
   get badgeClass(): string {
-    const s = this.status().toLowerCase().replace(/\s+/g, '-');
+    const s = (this.status() || '').toLowerCase().replace(/\s+/g, '-');
     return `badge-${s}`;
+  }
+
+  get displayLabel(): string {
+    const raw = this.status() || '';
+    if (raw === 'PaidOut') return 'Paid Out';
+    return raw;
   }
 }
