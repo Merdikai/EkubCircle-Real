@@ -36,17 +36,30 @@
               </svg>
             </div>
             <div class="group-title-col">
-              <h2 class="group-title">{{ circle()!.name }}</h2>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <h2 class="group-title">{{ circle()!.name }}</h2>
+                @if (circle()!.category) {
+                  <span class="badge badge-gold">{{ circle()!.category }}</span>
+                }
+              </div>
               <p class="group-meta">
-                {{ circle()!.memberCount }} members • Created on {{ circle()!.createdAt | date:'mediumDate' }}
+                {{ circle()!.memberCount }} members • Created {{ circle()!.createdAt | date:'mediumDate' }} ({{ circle()!.createdAt | ethiopianDate }})
               </p>
+              @if (circle()!.description) {
+                <p style="font-size: 13px; color: var(--color-text-muted); margin-top: 4px;">{{ circle()!.description }}</p>
+              }
             </div>
 
-            <!-- Start Circle Action for Organizer (if Forming) -->
+            <!-- Start / Delete Circle Actions for Organizer (if Forming) -->
             @if (circle()!.status === 'Forming' && (authService.isOrganizerOf(circle()) || authService.isAdmin())) {
-              <button class="btn btn-primary btn-sm start-btn" (click)="openStartCircleModal()">
-                Start Circle
-              </button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn btn-primary btn-sm start-btn" (click)="openStartCircleModal()">
+                  Start Circle
+                </button>
+                <button class="btn btn-danger btn-sm" (click)="deleteFormingCircle()">
+                  Delete
+                </button>
+              </div>
             }
           </div>
 
@@ -161,6 +174,12 @@
         </div>
       </div>
     </div>
+
+    <!-- Discussion Board & Immutable Audit Trail -->
+    <app-circle-activity-panel
+      [circleId]="circle()!.id"
+      [isOrganizer]="authService.isOrganizerOf(circle()) || authService.isAdmin()"
+    ></app-circle-activity-panel>
   }
 </div>
 

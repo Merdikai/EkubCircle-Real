@@ -3,12 +3,13 @@ import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { CircleService, MemberService, RoundService, AuthService } from '../../../core/services';
 import { Circle, CircleMember, Round } from '../../../core/models';
-import { StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, ToastService } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, ToastService, EthiopianDatePipe } from '../../../shared';
+import { CircleActivityPanelComponent } from './circle-activity-panel.component';
 
 @Component({
   selector: 'app-circle-overview',
   standalone: true,
-  imports: [CommonModule, RouterModule, StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent],
+  imports: [CommonModule, RouterModule, StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, EthiopianDatePipe, CircleActivityPanelComponent],
   templateUrl: './circle-overview.component.html',
   styleUrls: ['./circle-overview.component.css']
 })
@@ -97,6 +98,22 @@ export class CircleOverviewComponent implements OnInit {
       error: (err) => {
         this.isStarting.set(false);
         this.toastService.error('Cannot Start Circle', err.error?.detail || 'Failed to start circle.');
+      }
+    });
+  }
+
+  deleteFormingCircle(): void {
+    const c = this.circle();
+    if (!c || c.status !== 'Forming') return;
+    if (!confirm(`Delete forming circle "${c.name}"? This cannot be undone.`)) return;
+
+    this.circleService.deleteCircle(c.id).subscribe({
+      next: () => {
+        this.toastService.success('Circle Deleted', `"${c.name}" was removed.`);
+        this.router.navigate(['/circles']);
+      },
+      error: err => {
+        this.toastService.error('Cannot Delete', err.error?.message || 'Only the creator can delete a forming circle.');
       }
     });
   }
