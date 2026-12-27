@@ -44,6 +44,17 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
             throw new NotFoundException("Circle not found.");
         }
 
+        // Authorization: organizer/creator approves self-requests; invitee responds to invitations
+        var isOrganizer = circle.CreatedByUserId == request.CurrentUserId ||
+                          circle.Members.Any(m => m.UserId == request.CurrentUserId && m.RoleInCircle == CircleRole.Organizer);
+        var isInvitation = joinRequest.RequestedByUserId != joinRequest.RequestedUserId;
+        var isInvitee = joinRequest.RequestedUserId == request.CurrentUserId;
+
+        if (!(isOrganizer || (isInvitation && isInvitee)))
+        {
+            throw new UnauthorizedAccessException("You are not authorized to respond to this join request.");
+        }
+
         if (circle.Status != CircleStatus.Forming && circle.Status != CircleStatus.Draft)
         {
             throw new EkubRuleViolationException("Cannot respond to join request for a circle that is already Active or Completed.");
@@ -61,12 +72,13 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
             // Check if already in circle
             if (!circle.Members.Any(m => m.UserId == joinRequest.RequestedUserId))
             {
+                var nextOrder = circle.Members.Any() ? circle.Members.Max(m => m.MemberOrder) + 1 : 1;
                 var newMember = new CircleMember
                 {
                     CircleId = circle.Id,
                     UserId = joinRequest.RequestedUserId,
                     RoleInCircle = CircleRole.Member,
-                    MemberOrder = 0,
+                    MemberOrder = nextOrder,
                     HasReceived = false,
                     JoinedAt = DateTime.UtcNow
                 };
@@ -86,6 +98,19 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
                 RelatedEntityId = circle.Id,
                 CreatedAt = DateTime.UtcNow
             });
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                CircleId = circle.Id,
+                ActorUserId = request.CurrentUserId,
+                ActorName = joinRequest.RequestedUser?.FullName ?? "Member",
+                Action = "JOIN_REQUEST_ACCEPTED",
+                EntityType = "JoinRequest",
+                EntityId = joinRequest.Id,
+                Summary = $"{joinRequest.RequestedUser?.FullName ?? "User"} joined '{circle.Name}'.",
+                Severity = AuditSeverity.Success,
+                CreatedAt = DateTime.UtcNow
+            });
         }
         else
         {
@@ -98,6 +123,19 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
                 Title = "Join Request Declined",
                 Message = $"Your request to join '{circle.Name}' was not accepted.",
                 RelatedEntityId = circle.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                CircleId = circle.Id,
+                ActorUserId = request.CurrentUserId,
+                ActorName = "Organizer",
+                Action = "JOIN_REQUEST_REJECTED",
+                EntityType = "JoinRequest",
+                EntityId = joinRequest.Id,
+                Summary = $"Declined join request for {joinRequest.RequestedUser?.FullName ?? "user"}.",
+                Severity = AuditSeverity.Info,
                 CreatedAt = DateTime.UtcNow
             });
         }

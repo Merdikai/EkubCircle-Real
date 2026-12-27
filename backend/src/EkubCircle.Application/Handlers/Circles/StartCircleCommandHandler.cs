@@ -52,7 +52,31 @@ public class StartCircleCommandHandler : IRequestHandler<StartCircleCommand, Cir
         circle.Status = CircleStatus.Active;
         circle.StartedAt = DateTime.UtcNow;
 
-        var orderedMembers = circle.Members.OrderBy(m => m.MemberOrder).ToList();
+        // Real-world Ekub integrity: assign deterministic sequential payout turns 1..N
+        var orderedMembers = circle.Members
+            .OrderBy(m => m.MemberOrder <= 0 ? int.MaxValue : m.MemberOrder)
+            .ThenBy(m => m.JoinedAt)
+            .ThenBy(m => m.Id)
+            .ToList();
+
+        for (int i = 0; i < orderedMembers.Count; i++)
+        {
+            orderedMembers[i].MemberOrder = i + 1;
+        }
+
+        // Compute realistic round due dates from circle frequency label
+        var freq = (circle.Frequency ?? "Weekly").Trim().ToLowerInvariant();
+        static DateTime ComputeDueDate(DateTime startUtc, int roundNumber, string freqLower)
+        {
+            if (freqLower.Contains("month")) return startUtc.AddMonths(roundNumber);
+            if (freqLower.Contains("bi") || freqLower.Contains("two week") || freqLower.Contains("fortnight"))
+                return startUtc.AddDays(14 * roundNumber);
+            if (freqLower.Contains("day") || freqLower.Contains("daily"))
+                return startUtc.AddDays(roundNumber);
+            return startUtc.AddDays(7 * roundNumber); // default Weekly
+        }
+
+        var startTime = circle.StartedAt.Value;
         for (int i = 0; i < orderedMembers.Count; i++)
         {
             var roundNumber = i + 1;
@@ -63,6 +87,7 @@ public class StartCircleCommandHandler : IRequestHandler<StartCircleCommand, Cir
                 CircleId = circle.Id,
                 RoundNumber = roundNumber,
                 WinnerMemberId = receiverMember.Id,
+                DueDate = ComputeDueDate(startTime, roundNumber, freq),
                 Status = roundNumber == 1 ? RoundStatus.Open : RoundStatus.Pending,
                 PotAmount = 0m
             };
@@ -83,12 +108,31 @@ public class StartCircleCommandHandler : IRequestHandler<StartCircleCommand, Cir
             });
         }
 
+        var actor = orderedMembers.FirstOrDefault(m => m.UserId == request.RequesterUserId)?.User ?? circle.CreatedByUser;
+        _context.AuditLogs.Add(new AuditLog
+        {
+            CircleId = circle.Id,
+            ActorUserId = request.RequesterUserId,
+            ActorName = actor?.FullName ?? "Organizer",
+            Action = "CIRCLE_STARTED",
+            EntityType = "Circle",
+            EntityId = circle.Id,
+            Summary = $"Roster locked with {orderedMembers.Count} members and {orderedMembers.Count} scheduled rounds generated ({circle.Frequency}).",
+            Severity = AuditSeverity.Success,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync(cancellationToken);
 
+        var firstDueDate = ComputeDueDate(startTime, 1, freq);
         return new CircleDetailDto
         {
             Id = circle.Id,
             Name = circle.Name,
+            Description = circle.Description,
+            Category = circle.Category,
+            IsPublic = circle.IsPublic,
+            MaxMembers = circle.MaxMembers,
             ContributionAmount = circle.ContributionAmount,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
@@ -100,6 +144,10 @@ public class StartCircleCommandHandler : IRequestHandler<StartCircleCommand, Cir
             MemberCount = circle.Members.Count,
             TotalRounds = orderedMembers.Count,
             CurrentRoundNumber = 1,
+            TotalSaved = 0m,
+            NextDueDate = firstDueDate,
+            NextContributionDays = Math.Max(0, (int)Math.Ceiling((firstDueDate - DateTime.UtcNow).TotalDays)),
+            IsCurrentUserMember = orderedMembers.Any(m => m.UserId == request.RequesterUserId),
             Members = orderedMembers.Select(m => new CircleMemberDto
             {
                 Id = m.Id,

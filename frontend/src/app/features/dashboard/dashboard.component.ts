@@ -1,14 +1,15 @@
 import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { AuthService, CircleService, RoundService, PaymentService } from '../../core/services';
 import { Circle, CurrentRound, CurrentRoundMember } from '../../core/models';
-import { StatCardComponent, EtbCurrencyPipe, StatusBadgeComponent, ToastService } from '../../shared';
+import { StatCardComponent, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService } from '../../shared';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, EtbCurrencyPipe, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -24,6 +25,7 @@ export class DashboardComponent implements OnInit {
   currentRound = signal<CurrentRound | null>(null);
   isLoading = signal<boolean>(true);
   isPaying = signal<boolean>(false);
+  selectedPayMethod = signal<'Wallet' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Wallet');
 
   // Active circle list
   activeCircles = computed(() => this.circles().filter(c => c.status === 'Active'));
@@ -116,6 +118,7 @@ export class DashboardComponent implements OnInit {
 
     this.isPaying.set(true);
     const roundId = r.roundId || r.id || 0;
+    const method = this.selectedPayMethod();
 
     this.paymentService.recordPayment({
       circleId: c.id,
@@ -123,11 +126,16 @@ export class DashboardComponent implements OnInit {
       memberId: m.memberId,
       circleMemberId: m.memberId,
       amount: c.contributionAmount,
-      paymentType: 'Normal'
+      paymentType: 'Normal',
+      paymentMethod: method
     }).subscribe({
       next: (res) => {
         this.isPaying.set(false);
-        this.toastService.success('Contribution Recorded', `ETB ${res.amount} contributed for Round #${r.roundNumber}!`);
+        if (method === 'Wallet') {
+          this.authService.updateWalletBalance(-res.amount);
+        }
+        const ref = res.transactionReference ? ` (Ref: ${res.transactionReference})` : '';
+        this.toastService.success('Contribution Recorded', `ETB ${res.amount} paid via ${method} for Round #${r.roundNumber}${ref}!`);
         this.loadRoundForCircle(c.id);
       },
       error: (err) => {

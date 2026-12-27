@@ -1,4 +1,4 @@
-import { Component, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, output, OnInit, HostListener, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
@@ -19,7 +19,26 @@ export class TopbarComponent implements OnInit {
   languageService = inject(LanguageService);
   themeService = inject(ThemeService);
   private circleService = inject(CircleService);
+  private elementRef = inject(ElementRef);
   router = inject(Router);
+
+  menuToggle = output<void>();
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: Event): void {
+    if (!this.elementRef.nativeElement.contains(event.target)) {
+      this.showUserMenu.set(false);
+      this.showNotifications.set(false);
+      this.showSearchResults.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    this.showUserMenu.set(false);
+    this.showNotifications.set(false);
+    this.showSearchResults.set(false);
+  }
 
   showUserMenu = signal(false);
   showNotifications = signal(false);

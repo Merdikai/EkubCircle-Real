@@ -369,3 +369,39 @@
   font-size: 12px;
   color: #6b7280;
 }
+
+/* Responsive fixes for phone & tablet */
+.dashboard-welcome-header,
+.card-top-bar,
+.ledger-actions-footer,
+.forming-meta-row,
+.forming-actions,
+.no-circle-actions {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .welcome-title {
+    font-size: 21px;
+  }
+  .member-home-hero-card,
+  .secondary-panel {
+    padding: 16px;
+  }
+  .dashboard-secondary-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .ledger-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+  .ledger-actions-footer .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+  .circle-selector-item {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}

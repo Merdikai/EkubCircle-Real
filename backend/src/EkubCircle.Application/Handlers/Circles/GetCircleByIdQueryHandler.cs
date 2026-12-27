@@ -23,6 +23,7 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
             .Include(c => c.Members)
                 .ThenInclude(m => m.User)
             .Include(c => c.Rounds)
+                .ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken);
 
         if (circle == null)
@@ -37,6 +38,14 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
         }
 
         var currentRound = circle.Rounds.FirstOrDefault(r => r.Status == RoundStatus.Open);
+        var totalSaved = circle.Rounds
+            .SelectMany(r => r.Payments)
+            .Where(p => p.PaymentType == PaymentType.Contribution)
+            .Sum(p => p.Amount);
+        var nextDue = currentRound?.DueDate;
+        int? nextDays = nextDue.HasValue
+            ? Math.Max(0, (int)Math.Ceiling((nextDue.Value - DateTime.UtcNow).TotalDays))
+            : null;
 
         return new CircleDetailDto
         {
@@ -58,6 +67,9 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
             IsCurrentUserMember = isMember,
             TotalRounds = circle.Rounds.Count,
             CurrentRoundNumber = currentRound?.RoundNumber ?? 0,
+            TotalSaved = totalSaved,
+            NextDueDate = nextDue,
+            NextContributionDays = nextDays,
             Members = circle.Members
                 .OrderBy(m => m.MemberOrder)
                 .Select(m => new CircleMemberDto

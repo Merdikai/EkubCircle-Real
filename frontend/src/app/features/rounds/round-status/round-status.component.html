@@ -20,8 +20,11 @@
     <div class="round-hero-card">
       <div class="round-hero-top">
         <div class="round-badge-group">
-          <span class="round-num-pill">Round #{{ currentRound()!.roundNumber }} of {{ members().length }}</span>
+          <span class="round-num-pill">Round #{{ currentRound()!.roundNumber }} of {{ currentRound()!.totalRounds || members().length }}</span>
           <app-status-badge [status]="currentRound()!.status"></app-status-badge>
+          @if (currentRound()!.dueDate) {
+            <span class="badge badge-gold">Due: {{ currentRound()!.dueDate | date:'mediumDate' }} ({{ currentRound()!.dueDate | ethiopianDate }})</span>
+          }
         </div>
         <span class="circle-title-tag">{{ circle()!.name }}</span>
       </div>
@@ -129,41 +132,60 @@
       </div>
 
       <div class="roster-list">
-        @for (m of members(); track m.id) {
-          <div class="roster-item" [class.is-receiver]="m.id === currentRound()!.receiverMemberId">
+        @for (m of roundMembers(); track m.memberId) {
+          <div class="roster-item" [class.is-receiver]="m.memberId === currentRound()!.receiverMemberId">
             <div class="roster-left">
               <span class="order-num">#{{ m.memberOrder }}</span>
-              <img
-                [src]="m.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-                [alt]="m.fullName"
-                class="roster-avatar"
-              />
+              <div class="roster-avatar" style="display:flex;align-items:center;justify-content:center;font-weight:800;background:var(--color-primary-subtle);color:var(--color-primary);">
+                {{ m.fullName.charAt(0) }}
+              </div>
               <div class="roster-meta">
-                <span class="roster-name">{{ m.fullName }}</span>
-                <span class="roster-email">{{ m.email }}</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="roster-name">{{ m.fullName }}</span>
+                  @if (m.memberId === currentRound()!.receiverMemberId) {
+                    <span class="badge badge-gold">🎯 Receiver</span>
+                  }
+                  @if (m.hasReceived) {
+                    <span class="badge badge-completed">Pot Received</span>
+                  }
+                </div>
+                <span class="roster-email">
+                  {{ m.email }}
+                  @if (m.transactionReference) {
+                    • Ref: {{ m.transactionReference }}
+                  }
+                </span>
               </div>
             </div>
 
-            <div class="roster-status-col">
-              @if (m.paidThisRound) {
+            <div class="roster-status-col" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              @if (m.hasPaidThisRound) {
                 <span class="badge badge-completed">
                   <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3">
                     <polyline points="20 6 9 17 4 12"/>
                   </svg>
-                  Paid ({{ circle()!.contributionAmount | etbCurrency }})
+                  Paid ({{ (m.amountPaid ?? circle()!.contributionAmount) | etbCurrency }})
                 </span>
+                @if (m.paymentMethod) {
+                  <span class="badge badge-info">{{ m.paymentMethod }}</span>
+                }
+                @if (m.isLate) {
+                  <span class="badge badge-warning">Late</span>
+                }
               } @else {
                 <span class="badge badge-unpaid">Unpaid</span>
               }
             </div>
 
             <div class="roster-actions">
-              @if (!m.paidThisRound) {
-                <button class="btn btn-sm btn-outline pay-btn" (click)="openPaymentModal(m.id)">
-                  Record Payment
+              @if (canPayFor(m)) {
+                <button class="btn btn-sm btn-outline pay-btn" (click)="openPaymentModal(m.memberId)">
+                  {{ m.userId === authService.currentUser()?.id ? 'Pay My Turn' : 'Record Payment' }}
                 </button>
-              } @else {
+              } @else if (m.hasPaidThisRound) {
                 <span class="paid-check-label">✓ Recorded</span>
+              } @else {
+                <span class="text-muted" style="font-size: 12px;">Pending</span>
               }
             </div>
           </div>
@@ -197,18 +219,26 @@
           (ngModelChange)="selectedMemberId.set($event)"
           class="form-control-select"
         >
-          @for (m of members(); track m.id) {
-            <option [ngValue]="m.id">
-              #{{ m.memberOrder }} - {{ m.fullName }} ({{ m.paidThisRound ? 'Already Paid' : 'Unpaid' }})
+          @for (m of roundMembers(); track m.memberId) {
+            <option [ngValue]="m.memberId">
+              #{{ m.memberOrder }} - {{ m.fullName }} ({{ m.hasPaidThisRound ? 'Already Paid' : 'Unpaid' }})
             </option>
           }
         </select>
       </div>
 
-      <!-- Payment Method Simulation (Cash, Telebirr, Chapa) -->
+      <!-- Payment Method Simulation (Wallet, Cash, Telebirr, Chapa, CBEBirr) -->
       <div class="form-group">
         <label class="form-label">Payment Channel</label>
-        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+        <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedPaymentMethod() === 'Wallet' ? 'btn-primary' : 'btn-outline'"
+            (click)="selectedPaymentMethod.set('Wallet')"
+          >
+            👛 Ekub Wallet
+          </button>
           <button
             type="button"
             class="btn btn-sm"
@@ -304,12 +334,14 @@
 </div>
 
 <!-- Payout Confirmation Modal (Phase 17) -->
-<app-payout-confirmation-modal
-  [isOpen]="isPayoutModalOpen()"
-  [round]="currentRound()!"
-  [circle]="circle()!"
-  [isLoading]="isSubmittingPayout()"
-  (confirmPayout)="confirmPayout()"
-  (cancel)="closePayoutModal()"
->
-</app-payout-confirmation-modal>
+@if (isPayoutModalOpen() && currentRound() && circle()) {
+  <app-payout-confirmation-modal
+    [isOpen]="isPayoutModalOpen()"
+    [round]="currentRound()!"
+    [circle]="circle()!"
+    [isLoading]="isSubmittingPayout()"
+    (confirmPayout)="confirmPayout()"
+    (cancel)="closePayoutModal()"
+  >
+  </app-payout-confirmation-modal>
+}

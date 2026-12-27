@@ -195,12 +195,12 @@ public static class DbInitializer
             JoinedAt = DateTime.UtcNow.AddDays(-14)
         };
 
-        // Members for Forming Circle
+        // Members for Forming Circle (sequential order 1..N)
         var cmForming1 = new CircleMember
         {
             CircleId = formingCircle.Id,
             UserId = organizer.Id,
-            MemberOrder = 0,
+            MemberOrder = 1,
             RoleInCircle = CircleRole.Organizer,
             HasReceived = false,
             JoinedAt = DateTime.UtcNow.AddDays(-2)
@@ -210,7 +210,7 @@ public static class DbInitializer
         {
             CircleId = formingCircle.Id,
             UserId = member1.Id,
-            MemberOrder = 0,
+            MemberOrder = 2,
             RoleInCircle = CircleRole.Member,
             HasReceived = false,
             JoinedAt = DateTime.UtcNow.AddDays(-1)
@@ -276,16 +276,16 @@ public static class DbInitializer
         await context.SaveChangesAsync();
 
         // 5. Seed Payments for Round 1 (All 5 paid -> 5000 Birr pot disbursed)
-        var p1_1 = new Payment { RoundId = round1.Id, CircleMemberId = cmOrganizer.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-8), RecordedByUserId = organizer.Id };
-        var p1_2 = new Payment { RoundId = round1.Id, CircleMemberId = cmHana.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-8), RecordedByUserId = organizer.Id };
-        var p1_3 = new Payment { RoundId = round1.Id, CircleMemberId = cmDawit.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-7), RecordedByUserId = organizer.Id };
-        var p1_4 = new Payment { RoundId = round1.Id, CircleMemberId = cmMeron.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-7), RecordedByUserId = organizer.Id };
-        var p1_5 = new Payment { RoundId = round1.Id, CircleMemberId = cmSelam.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-7), RecordedByUserId = organizer.Id };
+        var p1_1 = new Payment { RoundId = round1.Id, CircleMemberId = cmOrganizer.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Telebirr", TransactionReference = "TLB-BT-R1-001", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-8), RecordedByUserId = organizer.Id };
+        var p1_2 = new Payment { RoundId = round1.Id, CircleMemberId = cmHana.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Chapa", TransactionReference = "CHP-BT-R1-002", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-8), RecordedByUserId = organizer.Id };
+        var p1_3 = new Payment { RoundId = round1.Id, CircleMemberId = cmDawit.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "CBEBirr", TransactionReference = "CBE-BT-R1-003", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-7), RecordedByUserId = organizer.Id };
+        var p1_4 = new Payment { RoundId = round1.Id, CircleMemberId = cmMeron.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Cash", TransactionReference = "CSH-BT-R1-004", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-7), RecordedByUserId = organizer.Id };
+        var p1_5 = new Payment { RoundId = round1.Id, CircleMemberId = cmSelam.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Telebirr", TransactionReference = "TLB-BT-R1-005", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-7), RecordedByUserId = organizer.Id };
 
         // Seed Payments for Round 2 (3 paid: Abebe, Hana, Dawit. Meron and Selam unpaid -> ready for demo!)
-        var p2_1 = new Payment { RoundId = round2.Id, CircleMemberId = cmOrganizer.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-1), RecordedByUserId = organizer.Id };
-        var p2_2 = new Payment { RoundId = round2.Id, CircleMemberId = cmHana.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-1), RecordedByUserId = organizer.Id };
-        var p2_3 = new Payment { RoundId = round2.Id, CircleMemberId = cmDawit.Id, Amount = 1000m, PaymentType = PaymentType.Normal, Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddHours(-3), RecordedByUserId = organizer.Id };
+        var p2_1 = new Payment { RoundId = round2.Id, CircleMemberId = cmOrganizer.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Telebirr", TransactionReference = "TLB-BT-R2-001", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-1), RecordedByUserId = organizer.Id };
+        var p2_2 = new Payment { RoundId = round2.Id, CircleMemberId = cmHana.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Chapa", TransactionReference = "CHP-BT-R2-002", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddDays(-1), RecordedByUserId = organizer.Id };
+        var p2_3 = new Payment { RoundId = round2.Id, CircleMemberId = cmDawit.Id, Amount = 1000m, PaymentType = PaymentType.Normal, PaymentMethod = "Wallet", TransactionReference = "WLT-BT-R2-003", Status = PaymentStatus.Paid, PaidAt = DateTime.UtcNow.AddHours(-3), RecordedByUserId = organizer.Id };
 
         context.Payments.AddRange(p1_1, p1_2, p1_3, p1_4, p1_5, p2_1, p2_2, p2_3);
 
@@ -432,8 +432,8 @@ public static class DbInitializer
             var cm2 = new CircleMember { CircleId = completedCircle.Id, UserId = member1.Id, MemberOrder = 2, RoleInCircle = CircleRole.Member, HasReceived = true, JoinedAt = DateTime.UtcNow.AddDays(-90) };
             var cm3 = new CircleMember { CircleId = completedCircle.Id, UserId = member2.Id, MemberOrder = 3, RoleInCircle = CircleRole.Member, HasReceived = true, JoinedAt = DateTime.UtcNow.AddDays(-90) };
 
-            var dm1 = new CircleMember { CircleId = discoveryCircle.Id, UserId = member1.Id, MemberOrder = 0, RoleInCircle = CircleRole.Organizer, HasReceived = false, JoinedAt = DateTime.UtcNow.AddDays(-4) };
-            var dm2 = new CircleMember { CircleId = discoveryCircle.Id, UserId = member2.Id, MemberOrder = 0, RoleInCircle = CircleRole.Member, HasReceived = false, JoinedAt = DateTime.UtcNow.AddDays(-3) };
+            var dm1 = new CircleMember { CircleId = discoveryCircle.Id, UserId = member1.Id, MemberOrder = 1, RoleInCircle = CircleRole.Organizer, HasReceived = false, JoinedAt = DateTime.UtcNow.AddDays(-4) };
+            var dm2 = new CircleMember { CircleId = discoveryCircle.Id, UserId = member2.Id, MemberOrder = 2, RoleInCircle = CircleRole.Member, HasReceived = false, JoinedAt = DateTime.UtcNow.AddDays(-3) };
 
             context.CircleMembers.AddRange(cm1, cm2, cm3, dm1, dm2);
             await context.SaveChangesAsync();

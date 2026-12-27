@@ -2,20 +2,30 @@
   <!-- Global Toast Notifications -->
   <app-toast-container></app-toast-container>
 
-  <!-- Desktop Sidebar -->
+  <!-- Desktop Sidebar (> 900px) -->
   <app-sidebar class="desktop-only-sidebar"></app-sidebar>
+
+  <!-- Mobile & Tablet Slide-Over Drawer (<= 900px) -->
+  @if (isMobileDrawerOpen()) {
+    <div class="drawer-backdrop" (click)="closeMobileDrawer()">
+      <div class="drawer-panel" (click)="$event.stopPropagation()">
+        <button type="button" class="drawer-close-btn" (click)="closeMobileDrawer()" aria-label="Close navigation menu">×</button>
+        <app-sidebar></app-sidebar>
+      </div>
+    </div>
+  }
 
   <!-- Main View Container -->
   <div class="ekub-main-viewport">
     <!-- Topbar Header -->
-    <app-topbar></app-topbar>
+    <app-topbar (menuToggle)="toggleMobileDrawer()"></app-topbar>
 
     <!-- Scrollable Main Content -->
     <main class="ekub-content-area">
       <router-outlet></router-outlet>
     </main>
 
-    <!-- Mobile Bottom Navigation -->
+    <!-- Mobile / Tablet Bottom Navigation (<= 900px) -->
     <app-mobile-navigation></app-mobile-navigation>
 
     <!-- Hackathon Interactive Demo Tour Bar -->

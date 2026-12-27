@@ -56,6 +56,11 @@ public class CircleDto
     public DateTime? StartedAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public int MemberCount { get; set; }
+    public int TotalRounds { get; set; }
+    public int CurrentRoundNumber { get; set; }
+    public decimal TotalSaved { get; set; }
+    public DateTime? NextDueDate { get; set; }
+    public int? NextContributionDays { get; set; }
     public bool IsCurrentUserMember { get; set; }
     public bool HasPendingJoinRequest { get; set; }
     public decimal TargetAmount => ContributionAmount * (MemberCount > 0 ? MemberCount : MaxMembers);
@@ -64,8 +69,6 @@ public class CircleDto
 public class CircleDetailDto : CircleDto
 {
     public List<CircleMemberDto> Members { get; set; } = new();
-    public int TotalRounds { get; set; }
-    public int CurrentRoundNumber { get; set; }
 }
 
 public class CircleSummaryDto

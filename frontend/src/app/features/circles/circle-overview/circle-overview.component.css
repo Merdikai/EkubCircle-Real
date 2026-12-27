@@ -88,6 +88,7 @@
   align-items: center;
   gap: var(--space-4);
   position: relative;
+  flex-wrap: wrap;
 }
 
 .group-avatar-wrap {
@@ -321,4 +322,13 @@
   flex-direction: column;
   gap: 6px;
   border: 1px solid var(--color-border-subtle);
+}
+
+@media (max-width: 640px) {
+  .details-content {
+    padding: var(--space-4);
+  }
+  .start-btn {
+    margin-left: 0;
+  }
 }

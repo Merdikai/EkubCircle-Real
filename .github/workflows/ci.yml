@@ -25,7 +25,7 @@ jobs:
       - name: Build Solution
         run: dotnet build backend/EkubCircle.sln --no-restore -c Release
 
-      - name: Run xUnit Test Suite (88 Tests)
+      - name: Run xUnit Test Suite (91 Tests)
         run: dotnet test backend/EkubCircle.sln --no-build -c Release --verbosity normal
 
   frontend-test:

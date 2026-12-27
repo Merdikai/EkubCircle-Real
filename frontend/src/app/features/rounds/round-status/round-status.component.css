@@ -396,3 +396,45 @@
 .text-burgundy {
   color: var(--color-primary);
 }
+
+/* Responsive layouts for phone & tablet */
+.round-hero-top,
+.round-badge-group,
+.round-actions-bar,
+.roster-header {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .round-hero-card,
+  .modal-card {
+    padding: var(--space-4);
+  }
+  .round-actions-bar {
+    justify-content: stretch;
+  }
+  .round-actions-bar .btn {
+    width: 100%;
+    white-space: normal;
+    text-align: center;
+  }
+  .roster-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px var(--space-4);
+  }
+  .roster-actions {
+    width: 100%;
+  }
+  .roster-actions .btn {
+    width: 100%;
+  }
+  .modal-actions {
+    flex-direction: column-reverse;
+  }
+  .modal-actions .btn {
+    width: 100%;
+  }
+}

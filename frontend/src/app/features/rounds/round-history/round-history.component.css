@@ -248,6 +248,36 @@
   gap: 4px;
 }
 
+@media (max-width: 700px) {
+  .history-tabs {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    flex: 1;
+    min-width: 140px;
+    text-align: center;
+  }
+  .month-selector-wrap {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .transaction-item,
+  .round-history-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px var(--space-4);
+  }
+  .tx-avatar {
+    margin-right: 0;
+  }
+  .round-status-col {
+    align-items: flex-start;
+  }
+}
+
 .paid-out-time {
   font-size: 10.5px;
   color: var(--color-text-light);

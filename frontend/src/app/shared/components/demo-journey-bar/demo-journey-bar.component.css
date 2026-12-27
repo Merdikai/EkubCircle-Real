@@ -8,9 +8,9 @@
   align-items: flex-end;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 900px) {
   .demo-dock {
-    bottom: 74px; /* Above mobile bottom nav */
+    bottom: 76px; /* Above mobile / tablet bottom nav */
     right: 12px;
   }
 }

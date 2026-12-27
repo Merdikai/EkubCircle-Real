@@ -71,16 +71,22 @@ export class LoginComponent {
         this.router.navigateByUrl(returnUrl);
       },
       error: (err) => {
-        // Fallback to local demo user check if offline or mock account
-        const fallbackSuccess = this.authService.login({ email, password });
         this.isLoading.set(false);
-        if (fallbackSuccess) {
-          const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
-          this.router.navigateByUrl(returnUrl);
-        } else {
-          const detail = err.error?.message || err.error?.detail || 'Invalid email or password. Please check your credentials.';
-          this.errorMessage.set(detail);
+        // Only fall back to local demo login when backend is offline (status 0)
+        if (err.status === 0) {
+          const demoMatch = DEMO_USERS.find(u => u.email.toLowerCase() === (email || '').trim().toLowerCase());
+          const expectedPass = demoMatch?.role === 'Admin' ? 'Admin123!' : 'Ekub123!';
+          if (demoMatch && password === expectedPass) {
+            this.authService.setSession(demoMatch);
+            const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
+            this.router.navigateByUrl(returnUrl);
+            return;
+          }
+          this.errorMessage.set('Cannot reach backend server (http://localhost:5000). Check that the API is running.');
+          return;
         }
+        const detail = err.error?.message || err.error?.detail || 'Invalid email or password. Please check your credentials.';
+        this.errorMessage.set(detail);
       }
     });
   }
