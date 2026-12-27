@@ -24,6 +24,8 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             .Include(r => r.Circle)
                 .ThenInclude(c => c!.Members)
                     .ThenInclude(m => m.User)
+            .Include(r => r.Circle)
+                .ThenInclude(c => c!.Rounds)
             .Include(r => r.Payments)
             .FirstOrDefaultAsync(r => r.Id == request.RoundId, cancellationToken);
 
@@ -66,9 +68,22 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
         // Cryptographically secure random selection
         var winnerIndex = RandomNumberGenerator.GetInt32(eligibleMembers.Count);
         var winner = eligibleMembers[winnerIndex];
+        var previousReceiverId = round.WinnerMemberId;
 
         round.WinnerMemberId = winner.Id;
         round.DrawnAt = DateTime.UtcNow;
+
+        // Real-world Ekub rotation integrity: if the drawn winner was scheduled for a future pending round,
+        // swap that future round to the displaced member so every member still receives the pot exactly once!
+        if (previousReceiverId.HasValue && previousReceiverId.Value != winner.Id)
+        {
+            var displacedFutureRound = circle.Rounds
+                .FirstOrDefault(r => r.Id != round.Id && r.Status == RoundStatus.Pending && r.WinnerMemberId == winner.Id);
+            if (displacedFutureRound != null)
+            {
+                displacedFutureRound.WinnerMemberId = previousReceiverId.Value;
+            }
+        }
 
         _context.Notifications.Add(new Notification
         {

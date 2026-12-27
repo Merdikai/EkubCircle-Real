@@ -66,8 +66,15 @@ public class JoinRequestsController : ControllerBase
             CurrentUserId = GetCurrentUserId()
         };
 
-        var result = await _sender.Send(command);
-        return Ok(result);
+        try
+        {
+            var result = await _sender.Send(command);
+            return Ok(result);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
     }
 
     /// <summary>
@@ -85,8 +92,15 @@ public class JoinRequestsController : ControllerBase
             CurrentUserId = GetCurrentUserId()
         };
 
-        var result = await _sender.Send(command);
-        return Ok(new { success = true, message = "Join request accepted successfully." });
+        try
+        {
+            var result = await _sender.Send(command);
+            return Ok(new { success = true, message = "Join request accepted successfully." });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
     }
 
     /// <summary>
@@ -104,8 +118,15 @@ public class JoinRequestsController : ControllerBase
             CurrentUserId = GetCurrentUserId()
         };
 
-        var result = await _sender.Send(command);
-        return Ok(new { success = true, message = "Join request rejected." });
+        try
+        {
+            var result = await _sender.Send(command);
+            return Ok(new { success = true, message = "Join request rejected." });
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
+        }
     }
 
     /// <summary>

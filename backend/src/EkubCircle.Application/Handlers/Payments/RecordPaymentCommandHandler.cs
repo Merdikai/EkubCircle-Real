@@ -36,24 +36,26 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
         }
 
         var circle = round.Circle;
+        var member = circle.Members.FirstOrDefault(m => m.Id == request.MemberId);
+        if (member == null)
         {
-            var isOrganizer = circle.CreatedByUserId == request.RecordedByUserId ||
-                              circle.Members.Any(m => m.UserId == request.RecordedByUserId && m.RoleInCircle == CircleRole.Organizer);
-            if (!isOrganizer)
-            {
-                throw new UnauthorizedAccessException("Only the circle organizer can record payments.");
-            }
+            throw new KeyNotFoundException($"Member with ID {request.MemberId} is not a member of circle '{circle.Name}'.");
+        }
+
+        // Real-world Ekub rule: Organizer/Creator can record any member's payment,
+        // AND a member can pay their own contribution directly!
+        var isOrganizer = circle.CreatedByUserId == request.RecordedByUserId ||
+                          circle.Members.Any(m => m.UserId == request.RecordedByUserId && m.RoleInCircle == CircleRole.Organizer);
+        var isSelfPayment = member.UserId == request.RecordedByUserId;
+
+        if (!isOrganizer && !isSelfPayment)
+        {
+            throw new UnauthorizedAccessException("Only the circle organizer or the member paying their own contribution can record this payment.");
         }
 
         if (round.Status != RoundStatus.Open)
         {
             throw new InvalidOperationException($"Cannot record payments for round with status '{round.Status}'. Only open rounds accept payments.");
-        }
-
-        var member = circle.Members.FirstOrDefault(m => m.Id == request.MemberId);
-        if (member == null)
-        {
-            throw new KeyNotFoundException($"Member with ID {request.MemberId} is not a member of circle '{circle.Name}'.");
         }
 
         if (request.Amount != circle.ContributionAmount)
@@ -69,6 +71,36 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
 
         var method = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "Cash" : request.PaymentMethod.Trim();
         var txRef = $"{(method.Length >= 3 ? method[..3].ToUpper() : "PAY")}-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+        var memberUser = await _context.Users.FindAsync(new object[] { member.UserId }, cancellationToken);
+        var actorUser = await _context.Users.FindAsync(new object[] { request.RecordedByUserId }, cancellationToken);
+
+        // If paying from internal Ekub Wallet, verify funds and atomically debit + record transaction
+        if (method.Equals("Wallet", StringComparison.OrdinalIgnoreCase))
+        {
+            if (memberUser == null)
+                throw new KeyNotFoundException("Member user account not found.");
+            if (memberUser.WalletBalance < request.Amount)
+                throw new InvalidOperationException($"Insufficient wallet balance ({memberUser.WalletBalance:N2} ETB available; {request.Amount:N2} ETB required). Top up your wallet or pick Telebirr/Chapa.");
+
+            memberUser.WalletBalance -= request.Amount;
+            _context.WalletTransactions.Add(new WalletTransaction
+            {
+                UserId = memberUser.Id,
+                TransactionType = WalletTransactionType.Contribution,
+                Amount = -request.Amount,
+                BalanceAfter = memberUser.WalletBalance,
+                Channel = "Wallet",
+                Category = circle.Name,
+                Title = $"Round #{round.RoundNumber} Contribution ({circle.Name})",
+                ReferenceCode = $"WLT-{txRef}",
+                Notes = request.Notes?.Trim(),
+                RelatedCircleId = circle.Id,
+                CreatedAt = DateTime.UtcNow
+            });
+        }
+
+        // Auto-detect late payment if past the round due date
+        var isLate = request.IsLate || (round.DueDate.HasValue && DateTime.UtcNow > round.DueDate.Value);
 
         var payment = new Payment
         {
@@ -79,15 +111,15 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
             PaymentMethod = method,
             TransactionReference = txRef,
             Notes = request.Notes?.Trim(),
-            IsLate = request.IsLate,
+            IsLate = isLate,
             PaidAt = DateTime.UtcNow,
             RecordedByUserId = request.RecordedByUserId
         };
 
         _context.Payments.Add(payment);
 
-        var memberUser = await _context.Users.FindAsync(new object[] { member.UserId }, cancellationToken);
-        var actorUser = await _context.Users.FindAsync(new object[] { request.RecordedByUserId }, cancellationToken);
+        // Keep round pot total accurately synchronized in DB
+        round.PotAmount = round.Payments.Where(p => p.PaymentType == PaymentType.Contribution).Sum(p => p.Amount) + payment.Amount;
 
         _context.Notifications.Add(new Notification
         {

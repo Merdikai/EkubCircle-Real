@@ -20,6 +20,8 @@ public class GetUserCirclesQueryHandler : IRequestHandler<GetUserCirclesQuery, L
         var query = _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members)
+            .Include(c => c.Rounds)
+                .ThenInclude(r => r.Payments)
             .Where(c => c.Members.Any(m => m.UserId == request.UserId))
             .AsQueryable();
 
@@ -32,24 +34,38 @@ public class GetUserCirclesQueryHandler : IRequestHandler<GetUserCirclesQuery, L
             .OrderByDescending(c => c.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        return circles.Select(c => new CircleDto
+        return circles.Select(c =>
         {
-            Id = c.Id,
-            Name = c.Name,
-            Description = c.Description,
-            Category = c.Category,
-            IsPublic = c.IsPublic,
-            MaxMembers = c.MaxMembers,
-            ContributionAmount = c.ContributionAmount,
-            MeetingLabel = c.MeetingLabel,
-            Status = c.Status,
-            CreatedByUserId = c.CreatedByUserId,
-            CreatedByUserName = c.CreatedByUser?.FullName ?? string.Empty,
-            CreatedAt = c.CreatedAt,
-            StartedAt = c.StartedAt,
-            CompletedAt = c.CompletedAt,
-            MemberCount = c.Members.Count,
-            IsCurrentUserMember = true
+            var openRound = c.Rounds.FirstOrDefault(r => r.Status == EkubCircle.Domain.Enums.RoundStatus.Open);
+            var totalSaved = c.Rounds.SelectMany(r => r.Payments)
+                .Where(p => p.PaymentType == EkubCircle.Domain.Enums.PaymentType.Contribution)
+                .Sum(p => p.Amount);
+            return new CircleDto
+            {
+                Id = c.Id,
+                Name = c.Name,
+                Description = c.Description,
+                Category = c.Category,
+                IsPublic = c.IsPublic,
+                MaxMembers = c.MaxMembers,
+                ContributionAmount = c.ContributionAmount,
+                MeetingLabel = c.MeetingLabel,
+                Status = c.Status,
+                CreatedByUserId = c.CreatedByUserId,
+                CreatedByUserName = c.CreatedByUser?.FullName ?? string.Empty,
+                CreatedAt = c.CreatedAt,
+                StartedAt = c.StartedAt,
+                CompletedAt = c.CompletedAt,
+                MemberCount = c.Members.Count,
+                TotalRounds = c.Rounds.Count,
+                CurrentRoundNumber = openRound?.RoundNumber ?? 0,
+                TotalSaved = totalSaved,
+                NextDueDate = openRound?.DueDate,
+                NextContributionDays = openRound?.DueDate.HasValue == true
+                    ? Math.Max(0, (int)Math.Ceiling((openRound.DueDate.Value - DateTime.UtcNow).TotalDays))
+                    : null,
+                IsCurrentUserMember = true
+            };
         }).ToList();
     }
 }
