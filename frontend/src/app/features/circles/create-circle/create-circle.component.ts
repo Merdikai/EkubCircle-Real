@@ -40,6 +40,10 @@ export class CreateCircleComponent {
 
     this.circleForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
+      description: [''],
+      category: ['Community', [Validators.required]],
+      isPublic: [true],
+      maxMembers: [10, [Validators.required, Validators.min(2)]],
       contributionAmount: [1000, [Validators.required, Validators.min(100)]],
       targetAmount: [12000, [Validators.required, Validators.min(500)]],
       durationMonths: [12, [Validators.required]],
@@ -86,6 +90,10 @@ export class CreateCircleComponent {
 
     this.circleService.createCircle({
       name: formVal.name,
+      description: formVal.description?.trim() || undefined,
+      category: formVal.category,
+      isPublic: !!formVal.isPublic,
+      maxMembers: Number(formVal.maxMembers),
       contributionAmount: Number(formVal.contributionAmount),
       meetingLabel: formVal.meetingLabel,
       durationMonths: Number(formVal.durationMonths),
