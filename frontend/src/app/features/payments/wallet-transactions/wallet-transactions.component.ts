@@ -1,76 +1,74 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { AuthService } from '../../../core/services';
-import { EtbCurrencyPipe, ToastService } from '../../../shared';
-
-interface WalletTx {
-  id: number;
-  title: string;
-  category: string;
-  date: string;
-  amount: number;
-  type: 'credit' | 'debit';
-}
+import { AuthService, WalletService, LanguageService } from '../../../core/services';
+import { WalletSummary, WalletTransaction } from '../../../core/models';
+import { EtbCurrencyPipe, ToastService, EthiopianDatePipe, RelativeTimePipe } from '../../../shared';
 
 @Component({
   selector: 'app-wallet-transactions',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, EtbCurrencyPipe],
+  imports: [CommonModule, RouterModule, FormsModule, EtbCurrencyPipe, EthiopianDatePipe, RelativeTimePipe],
   templateUrl: './wallet-transactions.component.html',
   styleUrls: ['./wallet-transactions.component.css']
 })
-export class WalletTransactionsComponent {
+export class WalletTransactionsComponent implements OnInit {
   authService = inject(AuthService);
+  languageService = inject(LanguageService);
+  private walletService = inject(WalletService);
   private toastService = inject(ToastService);
 
-  isDepositModalOpen = signal<boolean>(false);
-  isWithdrawModalOpen = signal<boolean>(false);
-  amountInput = signal<number>(1000);
+  summary = signal<WalletSummary | null>(null);
+  transactions = signal<WalletTransaction[]>([]);
+  isLoading = signal(true);
+  activeFilter = signal<'All' | 'Deposit' | 'Withdrawal' | 'Contribution' | 'Payout'>('All');
 
-  transactions: WalletTx[] = [
-    {
-      id: 1,
-      title: 'Contribution Received',
-      category: 'Addis Family Ekub',
-      date: 'Apr 28, 2025 • 10:24 AM',
-      amount: 1000,
-      type: 'credit'
-    },
-    {
-      id: 2,
-      title: 'Payout Disbursed',
-      category: 'Workplace 1',
-      date: 'Apr 20, 2025 • 04:17 PM',
-      amount: 2000,
-      type: 'debit'
-    },
-    {
-      id: 3,
-      title: 'Contribution Received',
-      category: 'Habesha Friends',
-      date: 'Apr 18, 2025 • 11:03 AM',
-      amount: 1000,
-      type: 'credit'
-    },
-    {
-      id: 4,
-      title: 'Round 1 Payout Pot Received',
-      category: 'Addis Family Ekub',
-      date: 'Feb 15, 2025 • 06:00 PM',
-      amount: 12000,
-      type: 'credit'
-    }
-  ];
+  isDepositModalOpen = signal(false);
+  isWithdrawModalOpen = signal(false);
+  amountInput = signal<number>(1000);
+  selectedChannel = signal<string>('Telebirr');
+  notesInput = signal<string>('');
+  isSubmitting = signal(false);
+
+  channels = ['Telebirr', 'Chapa', 'CBEBirr', 'BankTransfer', 'Cash'];
+
+  ngOnInit(): void {
+    this.loadWallet();
+  }
+
+  loadWallet(): void {
+    this.isLoading.set(true);
+    this.walletService.getSummary(this.activeFilter()).subscribe({
+      next: res => {
+        this.summary.set(res);
+        this.transactions.set(res.transactions);
+        this.authService.setWalletBalance(res.balance);
+        this.isLoading.set(false);
+      },
+      error: () => {
+        this.isLoading.set(false);
+        this.toastService.error('Wallet Error', 'Could not load wallet ledger.');
+      }
+    });
+  }
+
+  setFilter(f: 'All' | 'Deposit' | 'Withdrawal' | 'Contribution' | 'Payout'): void {
+    this.activeFilter.set(f);
+    this.loadWallet();
+  }
 
   openDeposit(): void {
     this.amountInput.set(1000);
+    this.selectedChannel.set('Telebirr');
+    this.notesInput.set('');
     this.isDepositModalOpen.set(true);
   }
 
   openWithdraw(): void {
     this.amountInput.set(500);
+    this.selectedChannel.set('BankTransfer');
+    this.notesInput.set('');
     this.isWithdrawModalOpen.set(true);
   }
 
@@ -82,42 +80,46 @@ export class WalletTransactionsComponent {
   confirmDeposit(): void {
     const amt = Number(this.amountInput());
     if (amt <= 0) return;
+    this.isSubmitting.set(true);
 
-    this.authService.updateWalletBalance(amt);
-    this.transactions.unshift({
-      id: Date.now(),
-      title: 'Wallet Deposit',
-      category: 'Direct Deposit',
-      date: 'Just now',
+    this.walletService.deposit({
       amount: amt,
-      type: 'credit'
+      channel: this.selectedChannel(),
+      notes: this.notesInput().trim() || undefined
+    }).subscribe({
+      next: tx => {
+        this.isSubmitting.set(false);
+        this.closeModals();
+        this.toastService.success('Deposit Confirmed', `ETB ${amt.toLocaleString()} added via ${tx.channel} (Ref: ${tx.referenceCode}).`);
+        this.loadWallet();
+      },
+      error: err => {
+        this.isSubmitting.set(false);
+        this.toastService.error('Deposit Failed', err.error?.message || 'Could not process deposit.');
+      }
     });
-
-    this.closeModals();
-    this.toastService.success('Deposit Successful', `Deposited ETB ${amt} to wallet.`);
   }
 
   confirmWithdraw(): void {
     const amt = Number(this.amountInput());
-    const balance = this.authService.currentUser()?.walletBalance ?? 0;
     if (amt <= 0) return;
+    this.isSubmitting.set(true);
 
-    if (amt > balance) {
-      this.toastService.error('Insufficient Funds', 'Cannot withdraw more than available balance.');
-      return;
-    }
-
-    this.authService.updateWalletBalance(-amt);
-    this.transactions.unshift({
-      id: Date.now(),
-      title: 'Wallet Withdrawal',
-      category: 'Bank Transfer / Cashout',
-      date: 'Just now',
+    this.walletService.withdraw({
       amount: amt,
-      type: 'debit'
+      channel: this.selectedChannel(),
+      notes: this.notesInput().trim() || undefined
+    }).subscribe({
+      next: tx => {
+        this.isSubmitting.set(false);
+        this.closeModals();
+        this.toastService.success('Withdrawal Processed', `ETB ${amt.toLocaleString()} sent to ${tx.channel} (Ref: ${tx.referenceCode}).`);
+        this.loadWallet();
+      },
+      error: err => {
+        this.isSubmitting.set(false);
+        this.toastService.error('Withdrawal Failed', err.error?.message || 'Insufficient funds or server error.');
+      }
     });
-
-    this.closeModals();
-    this.toastService.success('Withdrawal Successful', `Withdrew ETB ${amt} from wallet.`);
   }
 }
