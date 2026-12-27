@@ -38,8 +38,8 @@ export class RoundStatusComponent implements OnInit {
     return this.members().map(m => ({
       memberId: m.id,
       userId: m.userId,
-      fullName: m.fullName,
-      email: m.email,
+      fullName: m.fullName ?? '',
+      email: m.email ?? '',
       memberOrder: m.memberOrder,
       hasReceived: m.hasReceived,
       hasPaidThisRound: !!m.paidThisRound,
