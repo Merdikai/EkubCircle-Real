@@ -74,7 +74,15 @@
               <span class="pill-label">Target Amount</span>
             </div>
             <div class="stat-pill">
-              <span class="pill-value font-bold">{{ circle()!.nextContributionDays ?? 5 }} days</span>
+              <span class="pill-value font-bold">
+                @if (circle()!.status === 'Active' && circle()!.nextContributionDays != null) {
+                  {{ circle()!.nextContributionDays === 0 ? 'Due Today' : circle()!.nextContributionDays + ' days' }}
+                } @else if (circle()!.status === 'Completed') {
+                  Done
+                } @else {
+                  Not Started
+                }
+              </span>
               <span class="pill-label">Next Contribution</span>
             </div>
           </div>

@@ -110,8 +110,8 @@ export class MembersComponent implements OnInit {
 
     this.memberService.removeMember(c.id, memberId).subscribe({
       next: () => {
-        this.members.update(list => list.filter(m => m.id !== memberId));
-        this.toastService.success('Member Removed', 'Member was removed from the circle.');
+        this.toastService.success('Member Removed', 'Member removed and turn order re-indexed.');
+        this.loadMembers(c.id);
       },
       error: (err) => {
         this.toastService.error('Failed', err.error?.detail || err.error?.message || 'Could not remove member.');
@@ -131,8 +131,11 @@ export class MembersComponent implements OnInit {
     this.memberService.reviewJoinRequest({ requestId: req.id, action: 'Accept' }).subscribe({
       next: () => {
         this.joinRequests.update(list => list.filter(r => r.id !== req.id));
-        this.toastService.success('Request Accepted', `${req.user?.fullName || 'User'} has joined the circle!`);
+        this.toastService.success('Request Accepted', `${req.requestedUserName || req.user?.fullName || 'Member'} has joined the circle!`);
         this.loadMembers(c.id);
+      },
+      error: (err) => {
+        this.toastService.error('Failed', err.error?.message || 'Could not accept join request.');
       }
     });
   }

@@ -59,10 +59,13 @@
             <span class="meta-sub">Active Ekub Circle</span>
             <h3 class="circle-main-title">{{ selectedCircle()!.name }}</h3>
           </div>
-          <div class="round-status-pill-group">
+          <div class="round-status-pill-group" style="flex-wrap: wrap;">
             <span class="round-counter-pill">
               Round #{{ currentRound()!.roundNumber }} of {{ currentRound()!.totalRounds }}
             </span>
+            @if (currentRound()!.dueDate) {
+              <span class="badge badge-gold">Due: {{ currentRound()!.dueDate | ethiopianDate }}</span>
+            }
             <app-status-badge [status]="currentRound()!.status"></app-status-badge>
           </div>
         </div>
@@ -109,6 +112,17 @@
                 <span class="alert-icon">!</span>
                 <span class="status-text">UNPAID</span>
               </div>
+              <select
+                [ngModel]="selectedPayMethod()"
+                (ngModelChange)="selectedPayMethod.set($event)"
+                aria-label="Payment channel"
+                style="padding: 5px 8px; border-radius: 8px; border: 1px solid var(--color-border-strong); font-size: 12px; margin: 6px 0;"
+              >
+                <option value="Wallet">👛 Ekub Wallet</option>
+                <option value="Telebirr">📱 Telebirr</option>
+                <option value="Chapa">💳 Chapa</option>
+                <option value="CBEBirr">🏦 CBEBirr</option>
+              </select>
               <button
                 class="btn btn-sm btn-primary quick-pay-btn"
                 [disabled]="isPaying()"
