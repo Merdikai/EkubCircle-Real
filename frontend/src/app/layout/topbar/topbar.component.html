@@ -1,6 +1,6 @@
 <header class="ekub-topbar">
   <!-- Search Bar -->
-  <div class="topbar-search">
+  <div class="topbar-search" style="position: relative;">
     <span class="search-icon">
       <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="11" cy="11" r="8"/>
@@ -9,13 +9,59 @@
     </span>
     <input
       type="text"
-      placeholder="Search groups, members, or transactions..."
+      [ngModel]="searchQuery()"
+      (ngModelChange)="searchQuery.set($event); showSearchResults.set(true)"
+      (focus)="onSearchFocus()"
+      (blur)="closeSearchDelayed()"
+      [placeholder]="languageService.t().searchPlaceholder"
+      aria-label="Global search"
       class="search-input"
     />
+    @if (showSearchResults() && searchQuery().trim().length > 0) {
+      <div class="dropdown-menu" style="left: 0; right: 0; top: calc(100% + 8px); width: 100%; min-width: 280px; z-index: 90;">
+        @if (filteredSearchResults().length === 0) {
+          <div class="notif-empty-row">
+            <p>No circles match "{{ searchQuery() }}"</p>
+          </div>
+        } @else {
+          @for (c of filteredSearchResults(); track c.id) {
+            <button type="button" class="user-switch-option" style="width: 100%; text-align: left;" (mousedown)="selectSearchResult(c)">
+              <div class="switch-info">
+                <span class="switch-name">{{ c.name }}</span>
+                <span class="switch-role">{{ c.category || 'Community' }} • {{ c.status }} • ETB {{ c.contributionAmount | number:'1.0-0' }}</span>
+              </div>
+            </button>
+          }
+        }
+      </div>
+    }
   </div>
 
   <!-- Right Actions: Notifications & User Profile -->
   <div class="topbar-actions">
+    <!-- Dark / Light Theme Toggle -->
+    <button
+      type="button"
+      class="icon-btn"
+      (click)="themeService.toggleTheme()"
+      [attr.aria-label]="themeService.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
+      [title]="themeService.isDark() ? languageService.t().lightMode : languageService.t().darkMode"
+    >
+      @if (themeService.isDark()) {
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      }
+    </button>
+
     <!-- Language Switcher (Amharic / English) -->
     <button
       class="btn btn-outline btn-sm lang-toggle-btn"
@@ -124,6 +170,13 @@
             }
           </div>
           <div class="menu-divider"></div>
+          <a routerLink="/profile" (click)="showUserMenu.set(false)" class="dropdown-item">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            My Profile & Settings
+          </a>
           <button class="dropdown-item logout-item" (click)="logout()">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
