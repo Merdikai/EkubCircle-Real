@@ -61,6 +61,22 @@ export const routes: Routes = [
       {
         path: 'notifications',
         loadComponent: () => import('./features/notifications/notifications.component').then(m => m.NotificationsComponent)
+      },
+      {
+        path: 'discover',
+        loadComponent: () => import('./features/discover/discover-circles.component').then(m => m.DiscoverCirclesComponent)
+      },
+      {
+        path: 'analytics',
+        loadComponent: () => import('./features/analytics/analytics-dashboard.component').then(m => m.AnalyticsDashboardComponent)
+      },
+      {
+        path: 'wallet',
+        loadComponent: () => import('./features/payments/wallet-transactions/wallet-transactions.component').then(m => m.WalletTransactionsComponent)
+      },
+      {
+        path: 'profile',
+        loadComponent: () => import('./features/profile/profile.component').then(m => m.ProfileComponent)
       }
     ]
   },
