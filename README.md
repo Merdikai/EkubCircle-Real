@@ -7,9 +7,9 @@
 [![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=.net&logoColor=white)](https://dotnet.microsoft.com/apps/aspnet)
 [![Angular 21](https://img.shields.io/badge/Angular-21.2%20Zoneless-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-19%20Specs%20Passed-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-25%20Specs%20Passed-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-6%20E2E%20Passed-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
-[![xUnit](https://img.shields.io/badge/xUnit-80%20Tests%20Passed-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://xunit.net/)
+[![xUnit](https://img.shields.io/badge/xUnit-88%20Tests%20Passed-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://xunit.net/)
 [![Clean Architecture](https://img.shields.io/badge/Architecture-Onion%20%2B%20CQRS-blueviolet?style=for-the-badge)](#-architecture--design-patterns)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
@@ -374,6 +374,33 @@ The frontend faithfully implements 100% of the challenge wireframes:
 ### Notifications (`/api/notifications`)
 - `GET /api/notifications` — Get current user's notifications (`?unreadOnly=true|false`)
 - `PUT /api/notifications/{id}/read` — Mark notification as read
+- `PUT /api/notifications/read-all` — Mark all notifications as read persistently
+
+### Digital Wallet (`/api/wallet`)
+- `GET /api/wallet?type={All|Deposit|Withdrawal|Contribution|Payout}` — Real DB wallet summary & balance
+- `POST /api/wallet/deposit` — Record simulated top-up (Telebirr, Chapa, CBEBirr, Bank, Cash)
+- `POST /api/wallet/withdraw` — Process cashout with balance protection
+
+### Analytics & Discovery
+- `GET /api/analytics/overview` — Live KPIs, on-time payment rate, channel breakdown & monthly volume
+- `GET /api/circles/discover?category=&search=` — Browse public forming Ekub circles
+- `PUT /api/circles/{id}` & `DELETE /api/circles/{id}` — Update/delete forming circles (Organizer/Creator)
+- `GET /api/payments/export?circleId={id}` — Export RFC 4180 CSV payment ledger
+
+### Community Discussion, Audit Trail & Profile
+- `GET /api/circles/{id}/messages` & `POST /api/circles/{id}/messages` — Circle discussion board & announcements
+- `DELETE /api/circles/{id}/messages/{messageId}` — Delete message (Author/Organizer)
+- `GET /api/circles/{id}/audit-logs` & `GET /api/audit-logs` — Immutable event audit trail
+- `PUT /api/profile` & `POST /api/profile/change-password` — Profile management & password rotation
+
+---
+
+## ✨ Platform Enhancements (Design System 2.0)
+- **Obsidian Night Dark Mode & Warm Parchment Light Mode** with system preference detection & `color-scheme`
+- **Ethiopian Calendar (`EthiopianDatePipe`)** alongside Gregorian dates throughout ledger views
+- **Amharic (አማርኛ) / English Bilingual UI** covering navigation, dashboards, marketplace, wallet, and analytics
+- **Global Topbar Search**, **Executive Dashboard KPI Strip**, **SVG Analytics Charts**, and **Persistent Wallet Ledger**
+- **Security Hardening**: Auth endpoint rate limiting, HTTP security headers (`nosniff`, `X-Frame-Options: DENY`), and per-user cached summaries
 
 ---
 
