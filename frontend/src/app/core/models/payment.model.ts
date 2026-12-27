@@ -13,6 +13,7 @@ export interface Payment {
   chanceCount?: number;
   status: PaymentStatus | string;
   paymentMethod?: string;
+  transactionReference?: string | null;
   notes?: string | null;
   isLate?: boolean;
   paidAt: string;

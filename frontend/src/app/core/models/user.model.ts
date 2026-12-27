@@ -7,6 +7,9 @@ export interface User {
   role: UserRole;
   phoneNumber?: string;
   avatarUrl?: string;
+  bio?: string | null;
+  preferredLanguage?: string;
+  lastLoginAt?: string | null;
   createdAt: string;
   walletBalance?: number; // In Birr / ETB
 }

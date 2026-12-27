@@ -5,6 +5,10 @@ export type CircleStatus = 'Forming' | 'Active' | 'Completed';
 export interface Circle {
   id: number;
   name: string;
+  description?: string | null;
+  category?: string;
+  isPublic?: boolean;
+  maxMembers?: number;
   contributionAmount: number; // In ETB / Birr
   meetingLabel: string; // e.g. "Weekly", "Monthly", descriptive label only
   status: CircleStatus;
@@ -13,6 +17,8 @@ export interface Circle {
   createdAt: string;
   startedAt?: string | null;
   completedAt?: string | null;
+  isCurrentUserMember?: boolean;
+  hasPendingJoinRequest?: boolean;
   
   // Computed / UI metadata fields
   memberCount?: number;
@@ -28,6 +34,10 @@ export interface Circle {
 
 export interface CreateCircleRequest {
   name: string;
+  description?: string;
+  category?: string;
+  isPublic?: boolean;
+  maxMembers?: number;
   contributionAmount: number;
   meetingLabel: string;
   durationMonths?: number;
