@@ -42,6 +42,11 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand, CircleM
             throw new InvalidOperationException($"Cannot add members to circle with status '{circle.Status}'. Roster is locked once active.");
         }
 
+        if (circle.Members.Count >= circle.MaxMembers)
+        {
+            throw new InvalidOperationException($"Circle has reached its maximum capacity of {circle.MaxMembers} members.");
+        }
+
         var normalizedEmail = request.MemberEmail.Trim().ToLowerInvariant();
         var userToAdd = await _context.Users
             .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail, cancellationToken);
@@ -56,18 +61,43 @@ public class AddMemberCommandHandler : IRequestHandler<AddMemberCommand, CircleM
             throw new InvalidOperationException($"User '{request.MemberEmail}' is already a member of this circle.");
         }
 
-        var memberOrder = circle.Members.Count + 1;
+        var nextOrder = circle.Members.Any() ? circle.Members.Max(m => m.MemberOrder) + 1 : 1;
         var member = new CircleMember
         {
             CircleId = circle.Id,
             UserId = userToAdd.Id,
-            MemberOrder = memberOrder,
+            MemberOrder = nextOrder,
             RoleInCircle = CircleRole.Member,
             HasReceived = false,
             JoinedAt = DateTime.UtcNow
         };
 
         _context.CircleMembers.Add(member);
+
+        _context.Notifications.Add(new Notification
+        {
+            UserId = userToAdd.Id,
+            Type = "MemberAdded",
+            Title = "Added to Ekub Circle",
+            Message = $"You were added to '{circle.Name}' (Turn Order #{nextOrder}).",
+            RelatedEntityId = circle.Id,
+            CreatedAt = DateTime.UtcNow
+        });
+
+        var actor = await _context.Users.FindAsync(new object[] { request.RequesterUserId }, cancellationToken);
+        _context.AuditLogs.Add(new AuditLog
+        {
+            CircleId = circle.Id,
+            ActorUserId = request.RequesterUserId,
+            ActorName = actor?.FullName ?? "Organizer",
+            Action = "MEMBER_ADDED",
+            EntityType = "CircleMember",
+            EntityId = circle.Id,
+            Summary = $"Added {userToAdd.FullName} ({userToAdd.Email}) as member #{nextOrder}.",
+            Severity = AuditSeverity.Info,
+            CreatedAt = DateTime.UtcNow
+        });
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return new CircleMemberDto
