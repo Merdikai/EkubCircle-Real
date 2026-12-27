@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Circle, CreateCircleRequest, StartCircleResponse, Payment, CircleSummary } from '../models';
 
@@ -14,12 +14,27 @@ export class CircleService {
     return this.http.get<Circle[]>(this.baseUrl);
   }
 
+  discoverCircles(category?: string, search?: string): Observable<Circle[]> {
+    let params = new HttpParams();
+    if (category && category !== 'All') params = params.set('category', category);
+    if (search?.trim()) params = params.set('search', search.trim());
+    return this.http.get<Circle[]>(`${this.baseUrl}/discover`, { params });
+  }
+
   getCircleById(id: number): Observable<Circle> {
     return this.http.get<Circle>(`${this.baseUrl}/${id}`);
   }
 
   createCircle(request: CreateCircleRequest): Observable<Circle> {
     return this.http.post<Circle>(this.baseUrl, request);
+  }
+
+  updateCircle(id: number, request: Partial<CreateCircleRequest>): Observable<Circle> {
+    return this.http.put<Circle>(`${this.baseUrl}/${id}`, request);
+  }
+
+  deleteCircle(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${id}`);
   }
 
   startCircle(id: number): Observable<StartCircleResponse> {

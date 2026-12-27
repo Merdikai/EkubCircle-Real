@@ -31,4 +31,12 @@ export class NotificationService {
       })
     );
   }
+
+  markAllAsRead(): Observable<{ success: boolean; updatedCount: number }> {
+    return this.http.put<{ success: boolean; updatedCount: number }>('/api/notifications/read-all', {}).pipe(
+      tap(() => {
+        this.notificationsSignal.update(list => list.map(n => ({ ...n, isRead: true })));
+      })
+    );
+  }
 }
