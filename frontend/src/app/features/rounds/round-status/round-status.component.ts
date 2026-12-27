@@ -1,16 +1,16 @@
-import { Component, inject, signal, input, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, input, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CircleService, MemberService, RoundService, PaymentService, AuthService } from '../../../core/services';
-import { Circle, CircleMember, Round, Payment } from '../../../core/models';
-import { StatusBadgeComponent, EtbCurrencyPipe, ToastService } from '../../../shared';
+import { Circle, CircleMember, CurrentRoundMember, Round } from '../../../core/models';
+import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService } from '../../../shared';
 import { PayoutConfirmationModalComponent } from '../payout-confirmation-modal/payout-confirmation-modal.component';
 
 @Component({
   selector: 'app-round-status',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, PayoutConfirmationModalComponent],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, PayoutConfirmationModalComponent],
   templateUrl: './round-status.component.html',
   styleUrls: ['./round-status.component.css']
 })
@@ -29,10 +29,28 @@ export class RoundStatusComponent implements OnInit {
   currentRound = signal<Round | null>(null);
   isLoading = signal<boolean>(true);
 
+  // Merge real server payment state from currentRound.members (fixes paidThisRound always false bug!)
+  roundMembers = computed<CurrentRoundMember[]>(() => {
+    const r = this.currentRound();
+    if (r?.members && r.members.length > 0) {
+      return r.members;
+    }
+    return this.members().map(m => ({
+      memberId: m.id,
+      userId: m.userId,
+      fullName: m.fullName,
+      email: m.email,
+      memberOrder: m.memberOrder,
+      hasReceived: m.hasReceived,
+      hasPaidThisRound: !!m.paidThisRound,
+      isLate: false
+    }));
+  });
+
   // Record Payment Modal State
   isPaymentModalOpen = signal<boolean>(false);
   selectedMemberId = signal<number | null>(null);
-  selectedPaymentMethod = signal<'Cash' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Cash');
+  selectedPaymentMethod = signal<'Cash' | 'Wallet' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Telebirr');
   paymentNotes = signal<string>('');
   markAsLate = signal<boolean>(false);
   isSubmittingPayment = signal<boolean>(false);
@@ -40,6 +58,7 @@ export class RoundStatusComponent implements OnInit {
   // Payout Modal State
   isPayoutModalOpen = signal<boolean>(false);
   isSubmittingPayout = signal<boolean>(false);
+  isDrawingWinner = signal<boolean>(false);
 
   ngOnInit(): void {
     this.loadRoundData();
@@ -67,14 +86,24 @@ export class RoundStatusComponent implements OnInit {
     });
   }
 
-  // Open Payment Modal for a specific member
+  canPayFor(m: CurrentRoundMember): boolean {
+    if (m.hasPaidThisRound) return false;
+    if (this.currentRound()?.status !== 'Open') return false;
+    return this.authService.isOrganizerOf(this.circle()) ||
+           this.authService.isAdmin() ||
+           m.userId === this.authService.currentUser()?.id;
+  }
+
   openPaymentModal(memberId?: number): void {
+    const list = this.roundMembers();
     if (memberId) {
       this.selectedMemberId.set(memberId);
+    } else if (this.authService.isOrganizerOf(this.circle()) || this.authService.isAdmin()) {
+      const unpaid = list.find(m => !m.hasPaidThisRound);
+      this.selectedMemberId.set(unpaid ? unpaid.memberId : (list[0]?.memberId ?? null));
     } else {
-      // Find first unpaid member
-      const unpaid = this.members().find(m => !m.paidThisRound);
-      this.selectedMemberId.set(unpaid ? unpaid.id : (this.members()[0]?.id ?? null));
+      const self = list.find(m => m.userId === this.authService.currentUser()?.id);
+      this.selectedMemberId.set(self?.memberId ?? null);
     }
     this.isPaymentModalOpen.set(true);
   }
@@ -82,9 +111,6 @@ export class RoundStatusComponent implements OnInit {
   closePaymentModal(): void {
     this.isPaymentModalOpen.set(false);
   }
-
-  // Fair Draw Simulator (Innovation feature)
-  isDrawingWinner = signal<boolean>(false);
 
   conductFairDraw(): void {
     const r = this.currentRound();
@@ -107,7 +133,6 @@ export class RoundStatusComponent implements OnInit {
     });
   }
 
-  // Record Normal Contribution
   submitPayment(): void {
     const r = this.currentRound();
     const c = this.circle();
@@ -118,6 +143,7 @@ export class RoundStatusComponent implements OnInit {
     if (!roundId) return;
 
     this.isSubmittingPayment.set(true);
+    const chosenMethod = this.selectedPaymentMethod();
 
     this.paymentService.recordPayment({
       circleId: c.id,
@@ -126,7 +152,7 @@ export class RoundStatusComponent implements OnInit {
       circleMemberId: memId,
       amount: c.contributionAmount,
       paymentType: 'Normal',
-      paymentMethod: this.selectedPaymentMethod(),
+      paymentMethod: chosenMethod,
       notes: this.paymentNotes().trim() || undefined,
       isLate: this.markAsLate()
     }).subscribe({
@@ -135,9 +161,11 @@ export class RoundStatusComponent implements OnInit {
         this.isPaymentModalOpen.set(false);
         this.paymentNotes.set('');
         this.markAsLate.set(false);
-        const method = payment.paymentMethod || this.selectedPaymentMethod();
+        if (chosenMethod === 'Wallet') {
+          this.authService.updateWalletBalance(-payment.amount);
+        }
         const refText = payment.transactionReference ? ` (Ref: ${payment.transactionReference})` : '';
-        this.toastService.success('Payment Recorded', `ETB ${payment.amount} recorded via ${method}${refText}.`);
+        this.toastService.success('Payment Recorded', `ETB ${payment.amount} recorded via ${payment.paymentMethod || chosenMethod}${refText}.`);
         this.loadRoundData();
       },
       error: (err) => {
@@ -148,7 +176,6 @@ export class RoundStatusComponent implements OnInit {
     });
   }
 
-  // Open Payout Modal
   openPayoutModal(): void {
     this.isPayoutModalOpen.set(true);
   }
@@ -157,7 +184,6 @@ export class RoundStatusComponent implements OnInit {
     this.isPayoutModalOpen.set(false);
   }
 
-  // Execute Payout
   confirmPayout(): void {
     const r = this.currentRound();
     if (!r) return;

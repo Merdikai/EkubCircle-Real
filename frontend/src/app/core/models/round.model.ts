@@ -11,6 +11,7 @@ export interface CurrentRoundMember {
   amountPaid?: number | null;
   paidAt?: string | null;
   paymentMethod?: string | null;
+  transactionReference?: string | null;
   notes?: string | null;
   isLate: boolean;
 }
@@ -23,6 +24,8 @@ export interface Round {
   roundNumber: number;
   totalRounds?: number;
   status: string;
+  dueDate?: string | null;
+  drawnAt?: string | null;
   receiverMemberId: number;
   receiverName?: string;
   receiverFullName?: string;
