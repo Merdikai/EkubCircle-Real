@@ -334,12 +334,14 @@
 </div>
 
 <!-- Payout Confirmation Modal (Phase 17) -->
-<app-payout-confirmation-modal
-  [isOpen]="isPayoutModalOpen()"
-  [round]="currentRound()!"
-  [circle]="circle()!"
-  [isLoading]="isSubmittingPayout()"
-  (confirmPayout)="confirmPayout()"
-  (cancel)="closePayoutModal()"
->
-</app-payout-confirmation-modal>
+@if (isPayoutModalOpen() && currentRound() && circle()) {
+  <app-payout-confirmation-modal
+    [isOpen]="isPayoutModalOpen()"
+    [round]="currentRound()!"
+    [circle]="circle()!"
+    [isLoading]="isSubmittingPayout()"
+    (confirmPayout)="confirmPayout()"
+    (cancel)="closePayoutModal()"
+  >
+  </app-payout-confirmation-modal>
+}

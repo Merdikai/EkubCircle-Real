@@ -25,6 +25,12 @@
   overflow: hidden;
 }
 
+@media (max-width: 480px) {
+  .login-card {
+    padding: var(--space-5);
+  }
+}
+
 .login-card::before {
   content: '';
   position: absolute;

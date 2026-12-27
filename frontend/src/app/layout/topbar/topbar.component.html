@@ -1,4 +1,18 @@
 <header class="ekub-topbar">
+  <!-- Mobile / Tablet Hamburger Button -->
+  <button
+    type="button"
+    class="icon-btn mobile-menu-btn"
+    (click)="menuToggle.emit()"
+    aria-label="Open navigation menu"
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <line x1="3" y1="6" x2="21" y2="6"/>
+      <line x1="3" y1="12" x2="21" y2="12"/>
+      <line x1="3" y1="18" x2="21" y2="18"/>
+    </svg>
+  </button>
+
   <!-- Search Bar -->
   <div class="topbar-search" style="position: relative;">
     <span class="search-icon">
@@ -64,21 +78,22 @@
 
     <!-- Language Switcher (Amharic / English) -->
     <button
+      type="button"
       class="btn btn-outline btn-sm lang-toggle-btn"
       (click)="languageService.toggleLanguage()"
       [title]="languageService.isAmharic() ? 'Switch to English' : 'Switch to Amharic (አማርኛ)'"
     >
       @if (languageService.isAmharic()) {
-        <span>🇪🇹 አማርኛ</span>
+        <span class="lang-flag">🇪🇹</span><span class="lang-text"> አማርኛ</span>
       } @else {
-        <span>🇬🇧 English</span>
+        <span class="lang-flag">🇬🇧</span><span class="lang-text"> EN</span>
       }
     </button>
 
     <!-- Mobile Mockups Preview Button -->
-    <button class="btn btn-outline btn-sm mobile-mockup-btn" (click)="showMobilePreview.set(true)">
+    <button type="button" class="btn btn-outline btn-sm mobile-mockup-btn" (click)="showMobilePreview.set(true)" title="Mobile Preview">
       <span>📱</span>
-      <span>Mobile View</span>
+      <span class="mockup-text">Mobile View</span>
     </button>
 
     <!-- Notification Bell -->

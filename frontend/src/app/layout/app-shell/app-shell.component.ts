@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet } from '@angular/router';
+import { Router, NavigationEnd, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
 import { MobileNavigationComponent } from '../mobile-navigation/mobile-navigation.component';
@@ -16,4 +17,26 @@ import { AuthService } from '../../core/services';
 })
 export class AppShellComponent {
   authService = inject(AuthService);
+  private router = inject(Router);
+
+  isMobileDrawerOpen = signal(false);
+
+  constructor() {
+    this.router.events
+      .pipe(filter(e => e instanceof NavigationEnd))
+      .subscribe(() => this.isMobileDrawerOpen.set(false));
+  }
+
+  toggleMobileDrawer(): void {
+    this.isMobileDrawerOpen.update(v => !v);
+  }
+
+  closeMobileDrawer(): void {
+    this.isMobileDrawerOpen.set(false);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.isMobileDrawerOpen.set(false);
+  }
 }

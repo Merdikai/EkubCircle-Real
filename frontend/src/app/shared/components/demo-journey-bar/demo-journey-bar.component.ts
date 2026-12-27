@@ -25,17 +25,22 @@ export class DemoJourneyBarComponent {
   isExpanded = signal<boolean>(false);
   currentStepIndex = signal<number>(0);
 
+  // Mapped accurately to real seeded circle IDs:
+  // Circle 1 = Active (Bole Tech Savings Circle)
+  // Circle 2 = Forming (Arat Kilo Traders Ekub)
+  // Circle 3 = Completed (Piassa Coffee Guild Ekub)
+  // Circle 4 = Public Forming (CMC Diaspora Unity Ekub)
   demoSteps: DemoStep[] = [
-    { num: 1, label: '1. Dashboard Overview', route: '/dashboard', persona: 'Organizer', desc: 'Inspect metric cards, Ethiopian banknote hero banner & groups' },
-    { num: 2, label: '2. Create Ekub Circle', route: '/circles/create', persona: 'Organizer', desc: 'Step wizard with fixed contribution & duration' },
-    { num: 3, label: '3. Forming Circle (Add Members)', route: '/circles/4/members', persona: 'Organizer', desc: 'Add members before start; check join requests' },
-    { num: 4, label: '4. Start Circle Confirmation', route: '/circles/4', persona: 'Organizer', desc: 'Lock member list & generate fixed server payout order' },
-    { num: 5, label: '5. Active Round 2 Status', route: '/circles/1/round', persona: 'Organizer', desc: 'Inspect pot, paid/unpaid members & fixed receiver' },
-    { num: 6, label: '6. Duplicate Payment Test', route: '/circles/1/round', persona: 'Organizer', desc: 'Record payment & verify API duplicate rejection' },
-    { num: 7, label: '7. Early Payout Block Test', route: '/circles/1/round', persona: 'Organizer', desc: 'Verify payout is locked until all 12 members contribute' },
-    { num: 8, label: '8. Complete Round Payout', route: '/circles/1/round', persona: 'Organizer', desc: 'Confirm pot handover to server-fixed recipient' },
-    { num: 9, label: '9. Winner Continuing Payment', route: '/circles/1/history', persona: 'Organizer', desc: 'Verify Round 1 winner continues contributing in Round 2' },
-    { num: 10, label: '10. Completed Circle State', route: '/circles/5', persona: 'Organizer', desc: 'Inspect finished Ekub with all rounds completed' }
+    { num: 1, label: '1. Dashboard Overview', route: '/dashboard', persona: 'Organizer', desc: 'KPI cards, active round status, due dates & wallet' },
+    { num: 2, label: '2. Create Ekub Circle', route: '/circles/create', persona: 'Organizer', desc: 'Wizard with category, max members & public listing' },
+    { num: 3, label: '3. Discover Marketplace', route: '/discover', persona: 'Member', desc: 'Browse open forming Ekubs & submit join requests' },
+    { num: 4, label: '4. Forming Circle Roster', route: '/circles/2/members', persona: 'Organizer', desc: 'Add/remove members & accept requests before start' },
+    { num: 5, label: '5. Start Circle & Lock', route: '/circles/2', persona: 'Organizer', desc: 'Lock roster, assign turns 1..N & generate due dates' },
+    { num: 6, label: '6. Active Round & Pay', route: '/circles/1/round', persona: 'Organizer', desc: 'Track paid members, Wallet/Telebirr/Chapa & Fair Draw' },
+    { num: 7, label: '7. Analytics Dashboard', route: '/analytics', persona: 'Organizer', desc: 'Monthly volume, on-time rate & channel breakdown' },
+    { num: 8, label: '8. Digital Wallet Ledger', route: '/wallet', persona: 'Organizer', desc: 'Live balance, deposits, payouts & cashout history' },
+    { num: 9, label: '9. History & CSV Export', route: '/circles/1/history', persona: 'Organizer', desc: 'Dynamic month filter, E.C. dates & CSV download' },
+    { num: 10, label: '10. Completed Audit Report', route: '/circles/3/summary', persona: 'Organizer', desc: 'Completed circle with all rounds & payouts verified' }
   ];
 
   toggleExpand(): void {
@@ -45,14 +50,20 @@ export class DemoJourneyBarComponent {
   jumpToStep(index: number): void {
     this.currentStepIndex.set(index);
     const step = this.demoSteps[index];
+    this.isExpanded.set(false);
 
-    // Ensure persona matches step
-    if (step.persona === 'Organizer' && this.authService.currentUser()?.role !== 'Organizer') {
-      this.authService.loginWithDemoUser(DEMO_USERS[0]);
-    } else if (step.persona === 'Member' && this.authService.currentUser()?.role !== 'Member') {
-      this.authService.loginWithDemoUser(DEMO_USERS[1]);
+    const needsSwitch =
+      (step.persona === 'Organizer' && this.authService.currentUser()?.role !== 'Organizer') ||
+      (step.persona === 'Member' && this.authService.currentUser()?.role !== 'Member');
+
+    if (needsSwitch) {
+      const targetUser = step.persona === 'Organizer' ? DEMO_USERS[0] : DEMO_USERS[1];
+      this.authService.loginWithDemoUser(targetUser).subscribe({
+        next: () => this.router.navigateByUrl(step.route),
+        error: () => this.router.navigateByUrl(step.route)
+      });
+    } else {
+      this.router.navigateByUrl(step.route);
     }
-
-    this.router.navigateByUrl(step.route);
   }
 }
