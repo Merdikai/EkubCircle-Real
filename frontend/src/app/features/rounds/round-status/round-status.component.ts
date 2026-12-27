@@ -32,7 +32,9 @@ export class RoundStatusComponent implements OnInit {
   // Record Payment Modal State
   isPaymentModalOpen = signal<boolean>(false);
   selectedMemberId = signal<number | null>(null);
-  selectedPaymentMethod = signal<'Cash' | 'Telebirr' | 'Chapa'>('Cash');
+  selectedPaymentMethod = signal<'Cash' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Cash');
+  paymentNotes = signal<string>('');
+  markAsLate = signal<boolean>(false);
   isSubmittingPayment = signal<boolean>(false);
 
   // Payout Modal State
@@ -123,13 +125,19 @@ export class RoundStatusComponent implements OnInit {
       memberId: memId,
       circleMemberId: memId,
       amount: c.contributionAmount,
-      paymentType: 'Normal'
+      paymentType: 'Normal',
+      paymentMethod: this.selectedPaymentMethod(),
+      notes: this.paymentNotes().trim() || undefined,
+      isLate: this.markAsLate()
     }).subscribe({
       next: (payment) => {
         this.isSubmittingPayment.set(false);
         this.isPaymentModalOpen.set(false);
-        const method = this.selectedPaymentMethod();
-        this.toastService.success('Payment Recorded', `Contribution of ETB ${payment.amount} recorded successfully via ${method}.`);
+        this.paymentNotes.set('');
+        this.markAsLate.set(false);
+        const method = payment.paymentMethod || this.selectedPaymentMethod();
+        const refText = payment.transactionReference ? ` (Ref: ${payment.transactionReference})` : '';
+        this.toastService.success('Payment Recorded', `ETB ${payment.amount} recorded via ${method}${refText}.`);
         this.loadRoundData();
       },
       error: (err) => {
