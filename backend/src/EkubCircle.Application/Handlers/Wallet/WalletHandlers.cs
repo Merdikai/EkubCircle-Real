@@ -1,0 +1,189 @@
+using MediatR;
+using Microsoft.EntityFrameworkCore;
+using EkubCircle.Application.Commands.Wallet;
+using EkubCircle.Application.Common.Interfaces;
+using EkubCircle.Application.DTOs.Wallet;
+using EkubCircle.Application.Queries.Wallet;
+using EkubCircle.Domain.Entities;
+using EkubCircle.Domain.Enums;
+
+namespace EkubCircle.Application.Handlers.Wallet;
+
+public class GetWalletSummaryQueryHandler : IRequestHandler<GetWalletSummaryQuery, WalletSummaryDto>
+{
+    private readonly IEkubDbContext _context;
+
+    public GetWalletSummaryQueryHandler(IEkubDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<WalletSummaryDto> Handle(GetWalletSummaryQuery request, CancellationToken cancellationToken)
+    {
+        var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken)
+            ?? throw new KeyNotFoundException("User not found.");
+
+        var allTx = await _context.WalletTransactions
+            .Where(t => t.UserId == request.UserId)
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var filtered = string.IsNullOrWhiteSpace(request.TypeFilter) || request.TypeFilter.Equals("All", StringComparison.OrdinalIgnoreCase)
+            ? allTx
+            : allTx.Where(t => t.TransactionType.Equals(request.TypeFilter.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+
+        return new WalletSummaryDto
+        {
+            Balance = user.WalletBalance,
+            TotalDeposited = allTx.Where(t => t.TransactionType == WalletTransactionType.Deposit).Sum(t => t.Amount),
+            TotalWithdrawn = Math.Abs(allTx.Where(t => t.TransactionType == WalletTransactionType.Withdrawal).Sum(t => t.Amount)),
+            TotalContributed = Math.Abs(allTx.Where(t => t.TransactionType == WalletTransactionType.Contribution).Sum(t => t.Amount)),
+            TotalPayoutsReceived = allTx.Where(t => t.TransactionType == WalletTransactionType.Payout).Sum(t => t.Amount),
+            Transactions = filtered.Select(t => new WalletTransactionDto
+            {
+                Id = t.Id,
+                TransactionType = t.TransactionType,
+                Amount = t.Amount,
+                BalanceAfter = t.BalanceAfter,
+                Channel = t.Channel,
+                Category = t.Category,
+                Title = t.Title,
+                ReferenceCode = t.ReferenceCode,
+                Notes = t.Notes,
+                RelatedCircleId = t.RelatedCircleId,
+                CreatedAt = t.CreatedAt
+            }).ToList()
+        };
+    }
+}
+
+public class DepositWalletCommandHandler : IRequestHandler<DepositWalletCommand, WalletTransactionDto>
+{
+    private readonly IEkubDbContext _context;
+
+    public DepositWalletCommandHandler(IEkubDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<WalletTransactionDto> Handle(DepositWalletCommand request, CancellationToken cancellationToken)
+    {
+        if (request.Amount <= 0 || request.Amount > 1_000_000m)
+            throw new ArgumentException("Deposit amount must be between 1 and 1,000,000 ETB.");
+
+        var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken)
+            ?? throw new KeyNotFoundException("User not found.");
+
+        user.WalletBalance += request.Amount;
+        var channel = string.IsNullOrWhiteSpace(request.Channel) ? "Telebirr" : request.Channel.Trim();
+        var refCode = $"WLT-DEP-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+
+        var tx = new WalletTransaction
+        {
+            UserId = user.Id,
+            TransactionType = WalletTransactionType.Deposit,
+            Amount = request.Amount,
+            BalanceAfter = user.WalletBalance,
+            Channel = channel,
+            Category = "Top-Up",
+            Title = $"Deposit via {channel}",
+            ReferenceCode = refCode,
+            Notes = request.Notes?.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.WalletTransactions.Add(tx);
+        _context.Notifications.Add(new Notification
+        {
+            UserId = user.Id,
+            Type = "WalletDeposit",
+            Title = "Wallet Top-Up Confirmed",
+            Message = $"ETB {request.Amount:N2} deposited via {channel} (Ref: {refCode}).",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new WalletTransactionDto
+        {
+            Id = tx.Id,
+            TransactionType = tx.TransactionType,
+            Amount = tx.Amount,
+            BalanceAfter = tx.BalanceAfter,
+            Channel = tx.Channel,
+            Category = tx.Category,
+            Title = tx.Title,
+            ReferenceCode = tx.ReferenceCode,
+            Notes = tx.Notes,
+            RelatedCircleId = tx.RelatedCircleId,
+            CreatedAt = tx.CreatedAt
+        };
+    }
+}
+
+public class WithdrawWalletCommandHandler : IRequestHandler<WithdrawWalletCommand, WalletTransactionDto>
+{
+    private readonly IEkubDbContext _context;
+
+    public WithdrawWalletCommandHandler(IEkubDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task<WalletTransactionDto> Handle(WithdrawWalletCommand request, CancellationToken cancellationToken)
+    {
+        if (request.Amount <= 0)
+            throw new ArgumentException("Withdrawal amount must be greater than zero.");
+
+        var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken)
+            ?? throw new KeyNotFoundException("User not found.");
+
+        if (request.Amount > user.WalletBalance)
+            throw new InvalidOperationException($"Insufficient wallet balance ({user.WalletBalance:N2} ETB available).");
+
+        user.WalletBalance -= request.Amount;
+        var channel = string.IsNullOrWhiteSpace(request.Channel) ? "BankTransfer" : request.Channel.Trim();
+        var refCode = $"WLT-WDR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+
+        var tx = new WalletTransaction
+        {
+            UserId = user.Id,
+            TransactionType = WalletTransactionType.Withdrawal,
+            Amount = -request.Amount,
+            BalanceAfter = user.WalletBalance,
+            Channel = channel,
+            Category = "Cashout",
+            Title = $"Withdrawal to {channel}",
+            ReferenceCode = refCode,
+            Notes = request.Notes?.Trim(),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.WalletTransactions.Add(tx);
+        _context.Notifications.Add(new Notification
+        {
+            UserId = user.Id,
+            Type = "WalletWithdrawal",
+            Title = "Withdrawal Processed",
+            Message = $"ETB {request.Amount:N2} withdrawn to {channel} (Ref: {refCode}).",
+            CreatedAt = DateTime.UtcNow
+        });
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return new WalletTransactionDto
+        {
+            Id = tx.Id,
+            TransactionType = tx.TransactionType,
+            Amount = tx.Amount,
+            BalanceAfter = tx.BalanceAfter,
+            Channel = tx.Channel,
+            Category = tx.Category,
+            Title = tx.Title,
+            ReferenceCode = tx.ReferenceCode,
+            Notes = tx.Notes,
+            RelatedCircleId = tx.RelatedCircleId,
+            CreatedAt = tx.CreatedAt
+        };
+    }
+}

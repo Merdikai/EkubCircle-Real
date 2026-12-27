@@ -6,6 +6,7 @@ using EkubCircle.Application.DTOs.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace EkubCircle.API.Controllers;
 
@@ -25,6 +26,7 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Register a new user account
     /// </summary>
+    [EnableRateLimiting("auth")]
     [HttpPost("register")]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -50,6 +52,7 @@ public class AuthController : ControllerBase
     /// <summary>
     /// Authenticate and receive a JWT Bearer token
     /// </summary>
+    [EnableRateLimiting("auth")]
     [HttpPost("login")]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

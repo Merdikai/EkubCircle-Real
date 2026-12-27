@@ -1,92 +1,112 @@
-<div class="wallet-page">
-  <!-- Wallet & Balance Card (Matching Exact UI Mockup) -->
-  <div class="wallet-card">
-    <div class="wallet-header">
-      <div class="wallet-icon-title">
-        <div class="wallet-icon-box">
-          <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="4" width="20" height="16" rx="2"/>
-            <path d="M16 12h.01"/>
-            <path d="M2 10h20"/>
-          </svg>
-        </div>
-        <div class="wallet-title-col">
-          <span class="wallet-label">Available Balance</span>
-          <h2 class="wallet-balance">{{ (authService.currentUser()?.walletBalance ?? 3200) | etbCurrency }}</h2>
-        </div>
-      </div>
+<div class="wallet-page animate-in">
+  <div class="ethiopian-ribbon"></div>
 
-      <div class="wallet-buttons-row">
-        <button class="btn btn-primary btn-deposit" (click)="openDeposit()">Deposit</button>
-        <button class="btn btn-outline btn-withdraw" (click)="openWithdraw()">Withdraw</button>
-      </div>
+  <!-- Hero Balance Card -->
+  <section class="wallet-hero-card">
+    <div class="hero-left">
+      <span class="hero-label">Available Ekub Wallet Balance</span>
+      <h2 class="hero-balance">{{ (summary()?.balance ?? authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</h2>
+      <p class="hero-sub">Real-time ledger synced with SQLite/PostgreSQL backend</p>
     </div>
-  </div>
+    <div class="hero-actions">
+      <button class="btn btn-gold" (click)="openDeposit()">+ {{ languageService.t().deposit }}</button>
+      <button class="btn btn-outline hero-withdraw-btn" (click)="openWithdraw()">↗ {{ languageService.t().withdraw }}</button>
+    </div>
+  </section>
 
-  <!-- Recent Transactions Card -->
-  <div class="recent-tx-card">
+  <!-- Summary Metrics -->
+  @if (summary()) {
+    <section class="wallet-metrics-grid">
+      <div class="ekub-card w-metric">
+        <span class="wm-label">Total Deposited</span>
+        <strong class="wm-val text-success">{{ summary()!.totalDeposited | etbCurrency }}</strong>
+      </div>
+      <div class="ekub-card w-metric">
+        <span class="wm-label">Pots Received</span>
+        <strong class="wm-val text-burgundy">{{ summary()!.totalPayoutsReceived | etbCurrency }}</strong>
+      </div>
+      <div class="ekub-card w-metric">
+        <span class="wm-label">Contributed</span>
+        <strong class="wm-val">{{ summary()!.totalContributed | etbCurrency }}</strong>
+      </div>
+      <div class="ekub-card w-metric">
+        <span class="wm-label">Withdrawn</span>
+        <strong class="wm-val text-muted">{{ summary()!.totalWithdrawn | etbCurrency }}</strong>
+      </div>
+    </section>
+  }
+
+  <!-- Filter Bar & Transactions List -->
+  <section class="ekub-card">
     <div class="tx-header">
-      <h3 class="tx-title">Recent Transactions</h3>
-      <span class="view-all-text">View all &rarr;</span>
+      <h3>Immutable Wallet Ledger</h3>
+      <div class="filter-pills">
+        @for (f of ['All', 'Deposit', 'Payout', 'Contribution', 'Withdrawal']; track f) {
+          <button
+            class="pill-btn"
+            [class.active]="activeFilter() === f"
+            (click)="setFilter($any(f))"
+          >{{ f }}</button>
+        }
+      </div>
     </div>
 
-    <div class="tx-list">
-      @for (tx of transactions; track tx.id) {
-        <div class="tx-row">
-          <div class="tx-icon-wrap" [class.credit]="tx.type === 'credit'" [class.debit]="tx.type === 'debit'">
-            @if (tx.type === 'credit') {
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="7" y1="17" x2="17" y2="7"/>
-                <polyline points="7 7 17 7 17 17"/>
-              </svg>
-            } @else {
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="17" y1="7" x2="7" y2="17"/>
-                <polyline points="17 17 7 17 7 7"/>
-              </svg>
-            }
+    @if (isLoading()) {
+      <div class="tx-list">
+        @for (s of [1,2,3]; track s) {
+          <div class="skeleton-box" style="height: 68px;"></div>
+        }
+      </div>
+    } @else if (transactions().length === 0) {
+      <div class="empty-wallet">
+        <p class="text-muted">No transactions match this filter yet.</p>
+      </div>
+    } @else {
+      <div class="tx-list">
+        @for (tx of transactions(); track tx.id) {
+          <div class="tx-row">
+            <div class="tx-icon" [class.credit]="tx.amount >= 0" [class.debit]="tx.amount < 0">
+              {{ tx.amount >= 0 ? '↓' : '↑' }}
+            </div>
+            <div class="tx-main">
+              <strong>{{ tx.title }}</strong>
+              <span class="tx-sub">
+                {{ tx.category }} • {{ tx.channel }} • <code>{{ tx.referenceCode }}</code>
+              </span>
+              <span class="tx-date">{{ tx.createdAt | relativeTime }} • {{ tx.createdAt | ethiopianDate }}</span>
+            </div>
+            <div class="tx-amount-col">
+              <strong [class.credit-text]="tx.amount >= 0" [class.debit-text]="tx.amount < 0">
+                {{ tx.amount >= 0 ? '+' : '' }}{{ tx.amount | etbCurrency }}
+              </strong>
+              <span class="tx-bal">Bal: {{ tx.balanceAfter | etbCurrency }}</span>
+            </div>
           </div>
-
-          <div class="tx-meta-col">
-            <h4 class="tx-name">{{ tx.title }}</h4>
-            <span class="tx-cat">{{ tx.category }}</span>
-            <span class="tx-date">{{ tx.date }}</span>
-          </div>
-
-          <div class="tx-amount-col" [class.credit-text]="tx.type === 'credit'" [class.debit-text]="tx.type === 'debit'">
-            <span class="amount-val">
-              {{ tx.type === 'credit' ? '+' : '-' }} {{ tx.amount | etbCurrency }}
-            </span>
-          </div>
-        </div>
-      }
-    </div>
-  </div>
+        }
+      </div>
+    }
+  </section>
 </div>
 
 <!-- Deposit Modal -->
 @if (isDepositModalOpen()) {
-  <div class="modal-backdrop" (click)="closeModals()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">Deposit to Ekub Wallet</h3>
-        <p class="modal-subtitle">Add funds to contribute towards your active Ekub cycles.</p>
-      </div>
-      <div class="modal-body">
-        <label for="depositInput" class="form-label">Deposit Amount (ETB)</label>
-        <input
-          id="depositInput"
-          type="number"
-          [ngModel]="amountInput()"
-          (ngModelChange)="amountInput.set($event)"
-          class="form-control-input"
-          min="100"
-          step="100"
-        />
-      </div>
-      <div class="modal-actions">
+  <div class="w-modal-backdrop" (click)="closeModals()">
+    <div class="ekub-card w-modal" (click)="$event.stopPropagation()">
+      <h3>Deposit Funds to Wallet</h3>
+      <p class="text-muted">Instant simulated top-up via Ethiopian digital channels.</p>
+      <label class="w-label">Amount (ETB)</label>
+      <input type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
+      <label class="w-label">Channel</label>
+      <select [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
+        @for (ch of channels; track ch) { <option [value]="ch">{{ ch }}</option> }
+      </select>
+      <label class="w-label">Notes (optional)</label>
+      <input type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="e.g. Weekly Ekub reserve" class="w-input" />
+      <div class="w-modal-actions">
         <button class="btn btn-outline" (click)="closeModals()">Cancel</button>
-        <button class="btn btn-primary" (click)="confirmDeposit()">Deposit {{ amountInput() | etbCurrency }}</button>
+        <button class="btn btn-primary" [disabled]="isSubmitting()" (click)="confirmDeposit()">
+          {{ isSubmitting() ? 'Processing...' : 'Confirm Deposit' }}
+        </button>
       </div>
     </div>
   </div>
@@ -94,27 +114,23 @@
 
 <!-- Withdraw Modal -->
 @if (isWithdrawModalOpen()) {
-  <div class="modal-backdrop" (click)="closeModals()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
-      <div class="modal-header">
-        <h3 class="modal-title">Withdraw from Wallet</h3>
-        <p class="modal-subtitle">Transfer available balance to your bank account or cashout.</p>
-      </div>
-      <div class="modal-body">
-        <label for="withdrawInput" class="form-label">Withdrawal Amount (ETB)</label>
-        <input
-          id="withdrawInput"
-          type="number"
-          [ngModel]="amountInput()"
-          (ngModelChange)="amountInput.set($event)"
-          class="form-control-input"
-          min="100"
-          step="100"
-        />
-      </div>
-      <div class="modal-actions">
+  <div class="w-modal-backdrop" (click)="closeModals()">
+    <div class="ekub-card w-modal" (click)="$event.stopPropagation()">
+      <h3>Withdraw Funds</h3>
+      <p class="text-muted">Available: {{ (summary()?.balance ?? 0) | etbCurrency }}</p>
+      <label class="w-label">Amount (ETB)</label>
+      <input type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
+      <label class="w-label">Destination Channel</label>
+      <select [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
+        @for (ch of channels; track ch) { <option [value]="ch">{{ ch }}</option> }
+      </select>
+      <label class="w-label">Notes (optional)</label>
+      <input type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="Account or phone note" class="w-input" />
+      <div class="w-modal-actions">
         <button class="btn btn-outline" (click)="closeModals()">Cancel</button>
-        <button class="btn btn-secondary" (click)="confirmWithdraw()">Withdraw {{ amountInput() | etbCurrency }}</button>
+        <button class="btn btn-primary" [disabled]="isSubmitting()" (click)="confirmWithdraw()">
+          {{ isSubmitting() ? 'Processing...' : 'Confirm Withdrawal' }}
+        </button>
       </div>
     </div>
   </div>

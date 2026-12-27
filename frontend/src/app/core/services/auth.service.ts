@@ -184,6 +184,17 @@ export class AuthService {
     return true;
   }
 
+  updateUserProfile(partial: Partial<User>): void {
+    const current = this.sessionSignal();
+    if (!current) return;
+    const updatedUser: User = { ...current.user, ...partial };
+    const updatedSession: AuthSession = { ...current, user: updatedUser };
+    this.sessionSignal.set(updatedSession);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSession));
+    } catch {}
+  }
+
   updateWalletBalance(delta: number): void {
     const current = this.sessionSignal();
     if (!current) return;
@@ -192,6 +203,17 @@ export class AuthService {
     const updatedUser: User = { ...current.user, walletBalance: newBalance };
     const updatedSession: AuthSession = { ...current, user: updatedUser };
 
+    this.sessionSignal.set(updatedSession);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSession));
+    } catch {}
+  }
+
+  setWalletBalance(balance: number): void {
+    const current = this.sessionSignal();
+    if (!current) return;
+    const updatedUser: User = { ...current.user, walletBalance: balance };
+    const updatedSession: AuthSession = { ...current, user: updatedUser };
     this.sessionSignal.set(updatedSession);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedSession));

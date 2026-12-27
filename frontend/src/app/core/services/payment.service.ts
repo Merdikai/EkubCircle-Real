@@ -35,4 +35,11 @@ export class PaymentService {
 
     return this.http.get<Payment[]>('/api/payments', { params });
   }
+
+  exportPaymentsCsv(circleId?: number, roundId?: number): Observable<Blob> {
+    let params = new HttpParams();
+    if (circleId) params = params.set('circleId', circleId.toString());
+    if (roundId) params = params.set('roundId', roundId.toString());
+    return this.http.get('/api/payments/export', { params, responseType: 'blob' });
+  }
 }

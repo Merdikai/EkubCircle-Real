@@ -47,7 +47,14 @@ export class NotificationsComponent implements OnInit {
   }
 
   markAllAsRead(): void {
-    this.notifications.update(list => list.map(n => ({ ...n, isRead: true })));
-    this.toastService.success('Done', 'All notifications marked as read.');
+    this.notificationService.markAllAsRead().subscribe({
+      next: res => {
+        this.notifications.update(list => list.map(n => ({ ...n, isRead: true })));
+        this.toastService.success('All Read', `${res.updatedCount} notification(s) marked as read.`);
+      },
+      error: () => {
+        this.toastService.error('Error', 'Could not update notifications.');
+      }
+    });
   }
 }

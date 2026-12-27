@@ -32,6 +32,11 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             Email = user.Email,
             PhoneNumber = user.Phone,
             Role = user.Role,
+            WalletBalance = user.WalletBalance,
+            PreferredLanguage = user.PreferredLanguage,
+            AvatarUrl = user.AvatarUrl,
+            Bio = user.Bio,
+            LastLoginAt = user.LastLoginAt,
             CreatedAt = user.CreatedAt
         };
     }

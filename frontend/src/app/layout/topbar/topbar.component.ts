@@ -1,14 +1,15 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
-import { AuthService, DEMO_USERS, NotificationService, LanguageService } from '../../core/services';
-import { User, EkubNotification } from '../../core/models';
+import { AuthService, DEMO_USERS, NotificationService, LanguageService, ThemeService, CircleService } from '../../core/services';
+import { User, EkubNotification, Circle } from '../../core/models';
 import { MobilePreviewModalComponent } from '../../shared/components';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, RouterModule, MobilePreviewModalComponent],
+  imports: [CommonModule, FormsModule, RouterModule, MobilePreviewModalComponent],
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css']
 })
@@ -16,19 +17,60 @@ export class TopbarComponent implements OnInit {
   authService = inject(AuthService);
   notificationService = inject(NotificationService);
   languageService = inject(LanguageService);
+  themeService = inject(ThemeService);
+  private circleService = inject(CircleService);
   router = inject(Router);
 
   showUserMenu = signal(false);
   showNotifications = signal(false);
   showMobilePreview = signal(false);
+  showSearchResults = signal(false);
+  searchQuery = signal('');
+  allCircles = signal<Circle[]>([]);
   demoUsers = DEMO_USERS;
 
   unreadCount = this.notificationService.unreadCount;
 
+  filteredSearchResults = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return [];
+    return this.allCircles()
+      .filter(c =>
+        c.name.toLowerCase().includes(q) ||
+        (c.category || '').toLowerCase().includes(q) ||
+        (c.meetingLabel || '').toLowerCase().includes(q)
+      )
+      .slice(0, 6);
+  });
+
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
       this.notificationService.getNotifications().subscribe();
+      this.circleService.getCircles().subscribe({
+        next: list => this.allCircles.set(list),
+        error: () => {}
+      });
     }
+  }
+
+  onSearchFocus(): void {
+    this.showSearchResults.set(true);
+    if (this.allCircles().length === 0 && this.authService.isAuthenticated()) {
+      this.circleService.getCircles().subscribe({
+        next: list => this.allCircles.set(list),
+        error: () => {}
+      });
+    }
+  }
+
+  selectSearchResult(circle: Circle): void {
+    this.showSearchResults.set(false);
+    this.searchQuery.set('');
+    this.router.navigate(['/circles', circle.id]);
+  }
+
+  closeSearchDelayed(): void {
+    setTimeout(() => this.showSearchResults.set(false), 180);
   }
 
   toggleUserMenu(): void {

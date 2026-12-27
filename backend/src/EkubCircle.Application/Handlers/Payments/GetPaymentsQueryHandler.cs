@@ -46,6 +46,7 @@ public class GetPaymentsQueryHandler : IRequestHandler<GetPaymentsQuery, List<Pa
             Amount = p.Amount,
             PaymentType = p.PaymentType,
             PaymentMethod = p.PaymentMethod,
+            TransactionReference = p.TransactionReference,
             Notes = p.Notes,
             IsLate = p.IsLate,
             PaidAt = p.PaidAt

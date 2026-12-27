@@ -17,6 +17,9 @@ public class EkubDbContext : DbContext, IEkubDbContext
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<JoinRequest> JoinRequests => Set<JoinRequest>();
     public DbSet<Notification> Notifications => Set<Notification>();
+    public DbSet<WalletTransaction> WalletTransactions => Set<WalletTransaction>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+    public DbSet<CircleMessage> CircleMessages => Set<CircleMessage>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -14,6 +14,7 @@ public class Payment
     public int ChanceCount { get; set; } = 1;
     public string Status { get; set; } = PaymentStatus.Paid;
     public string PaymentMethod { get; set; } = "Cash";
+    public string? TransactionReference { get; set; }
     public string? Notes { get; set; }
     public bool IsLate { get; set; } = false;
     public DateTime? PaidAt { get; set; } = DateTime.UtcNow;

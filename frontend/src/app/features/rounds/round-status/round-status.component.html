@@ -233,6 +233,14 @@
           >
             💳 Chapa (ቻፓ)
           </button>
+          <button
+            type="button"
+            class="btn btn-sm"
+            [ngClass]="selectedPaymentMethod() === 'CBEBirr' ? 'btn-primary' : 'btn-outline'"
+            (click)="selectedPaymentMethod.set('CBEBirr')"
+          >
+            🏦 CBEBirr
+          </button>
         </div>
 
         @if (selectedPaymentMethod() === 'Telebirr') {
@@ -243,8 +251,29 @@
           <div style="background: rgba(46, 204, 113, 0.1); border: 1px solid rgba(46, 204, 113, 0.3); border-radius: 8px; padding: 10px; font-size: 0.85rem; color: #2ecc71; margin-bottom: 12px;">
             <strong>💳 Chapa Gateway Integration:</strong> Simulated instant checkout via Telebirr, CBEBirr, or Bank Card.
           </div>
+        } @else if (selectedPaymentMethod() === 'CBEBirr') {
+          <div style="background: rgba(121, 30, 42, 0.08); border: 1px solid rgba(121, 30, 42, 0.25); border-radius: 8px; padding: 10px; font-size: 0.85rem; margin-bottom: 12px;">
+            <strong>🏦 CBEBirr Transfer:</strong> Simulating Commercial Bank of Ethiopia mobile wallet receipt verification.
+          </div>
         }
       </div>
+
+      <div class="form-group" style="margin-bottom: 10px;">
+        <label for="paymentNotes" class="form-label">Reference Note (Optional)</label>
+        <input
+          id="paymentNotes"
+          type="text"
+          [ngModel]="paymentNotes()"
+          (ngModelChange)="paymentNotes.set($event)"
+          placeholder="e.g. Receipt #123 or paid in person"
+          class="form-control-select"
+        />
+      </div>
+
+      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 12px; cursor: pointer;">
+        <input type="checkbox" [ngModel]="markAsLate()" (ngModelChange)="markAsLate.set($event)" />
+        <span>Flag as late contribution (after grace period)</span>
+      </label>
 
       <div class="fixed-amount-box">
         <span class="fixed-label">Fixed Round Contribution:</span>

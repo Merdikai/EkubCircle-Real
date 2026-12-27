@@ -13,6 +13,7 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.Property(p => p.Amount).HasPrecision(18, 2);
         builder.Property(p => p.PaymentType).IsRequired().HasMaxLength(50);
         builder.Property(p => p.PaymentMethod).IsRequired().HasMaxLength(50);
+        builder.Property(p => p.TransactionReference).HasMaxLength(80);
         builder.Property(p => p.Status).IsRequired().HasMaxLength(50);
         builder.Property(p => p.ChanceCount).HasDefaultValue(1);
         builder.Property(p => p.Notes).HasMaxLength(500);

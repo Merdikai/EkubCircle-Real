@@ -58,7 +58,8 @@ public class PaymentsController : ControllerBase
                 effectiveMemberId,
                 request.Amount,
                 request.PaymentMethod,
-                request.Notes
+                request.Notes,
+                request.IsLate
             );
             var payment = await _sender.Send(command);
             return StatusCode(StatusCodes.Status201Created, payment);
@@ -94,5 +95,27 @@ public class PaymentsController : ControllerBase
         var query = new GetPaymentsQuery(circleId, roundId, userId);
         var payments = await _sender.Send(query);
         return Ok(payments);
+    }
+
+    /// <summary>
+    /// Export payment audit history as RFC 4180 CSV file
+    /// </summary>
+    [HttpGet("export")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ExportPaymentsCsv([FromQuery] int? circleId, [FromQuery] int? roundId)
+    {
+        var userId = GetCurrentUserId();
+        var payments = await _sender.Send(new GetPaymentsQuery(circleId, roundId, userId));
+
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("Id,RoundNumber,MemberName,AmountETB,Type,Method,Reference,IsLate,Status,PaidAtUtc,Notes");
+        foreach (var p in payments)
+        {
+            static string Esc(string? s) => $"\"{(s ?? string.Empty).Replace("\"", "\"\"")}\"";
+            sb.AppendLine($"{p.Id},{p.RoundNumber},{Esc(p.MemberName)},{p.Amount:F2},{Esc(p.PaymentType)},{Esc(p.PaymentMethod)},{Esc(p.TransactionReference)},{p.IsLate},{Esc(p.Status)},{p.PaidAt:O},{Esc(p.Notes)}");
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
+        return File(bytes, "text/csv; charset=utf-8", $"ekub-payments-export-{DateTime.UtcNow:yyyyMMdd}.csv");
     }
 }
