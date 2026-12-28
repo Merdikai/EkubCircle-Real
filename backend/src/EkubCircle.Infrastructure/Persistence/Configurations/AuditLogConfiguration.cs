@@ -20,7 +20,7 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
         builder.HasOne(a => a.Circle)
             .WithMany(c => c.AuditLogs)
             .HasForeignKey(a => a.CircleId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(a => a.ActorUser)
             .WithMany(u => u.AuditLogs)

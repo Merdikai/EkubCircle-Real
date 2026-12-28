@@ -13,11 +13,28 @@ public class CircleConfiguration : IEntityTypeConfiguration<Circle>
         builder.Property(c => c.Description).HasMaxLength(600);
         builder.Property(c => c.Category).IsRequired().HasMaxLength(60).HasDefaultValue("Community");
         builder.Property(c => c.IsPublic).HasDefaultValue(true);
+        builder.Property(c => c.InviteCode).HasMaxLength(20);
         builder.Property(c => c.ContributionAmount).HasPrecision(18, 2);
+        builder.Property(c => c.GracePeriodHours).HasDefaultValue(24);
+        builder.Property(c => c.LateFeePercent).HasPrecision(5, 2).HasDefaultValue(0m);
+        builder.Property(c => c.OrganizerFeePercent).HasPrecision(5, 2).HasDefaultValue(0m);
         builder.Property(c => c.Frequency).IsRequired().HasMaxLength(50);
         builder.Property(c => c.MaxMembers).HasDefaultValue(10);
         builder.Property(c => c.Status).IsRequired().HasMaxLength(50);
         builder.Property(c => c.StartDate);
+        builder.Property(c => c.PausedAt);
+        builder.Property(c => c.CancelledAt);
+
+        builder.HasIndex(c => c.InviteCode)
+            .IsUnique()
+            .HasFilter("\"InviteCode\" IS NOT NULL");
+        builder.HasIndex(c => new { c.Status, c.IsPublic, c.Category });
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "\"ContributionAmount\" > 0");
+            t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
+        });
 
         builder.Ignore(c => c.MeetingLabel);
         builder.Ignore(c => c.StartedAt);

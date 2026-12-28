@@ -15,9 +15,17 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Phone).HasMaxLength(50);
         builder.Property(u => u.Role).IsRequired().HasMaxLength(50);
         builder.Property(u => u.WalletBalance).HasPrecision(18, 2).HasDefaultValue(0m);
+        builder.Property(u => u.ConcurrencyVersion).IsConcurrencyToken().HasDefaultValue(0);
+        builder.Property(u => u.LatePaymentCount).HasDefaultValue(0);
+        builder.Property(u => u.CompletedCirclesCount).HasDefaultValue(0);
         builder.Property(u => u.PreferredLanguage).IsRequired().HasMaxLength(10).HasDefaultValue("en");
         builder.Property(u => u.AvatarUrl).HasMaxLength(500);
         builder.Property(u => u.Bio).HasMaxLength(300);
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "\"WalletBalance\" >= 0");
+        });
 
         builder.Ignore(u => u.Name);
     }

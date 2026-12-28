@@ -28,5 +28,8 @@ public class JoinRequestConfiguration : IEntityTypeConfiguration<JoinRequest>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(jr => new { jr.CircleId, jr.RequestedUserId });
+        builder.HasIndex(jr => new { jr.CircleId, jr.RequestedUserId, jr.Status })
+            .IsUnique()
+            .HasFilter("\"Status\" = 'Pending'");
     }
 }

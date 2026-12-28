@@ -10,6 +10,7 @@ public class WalletTransactionConfiguration : IEntityTypeConfiguration<WalletTra
     {
         builder.HasKey(w => w.Id);
         builder.HasIndex(w => new { w.UserId, w.CreatedAt });
+        builder.HasIndex(w => w.RelatedCircleId);
         builder.HasIndex(w => w.ReferenceCode).IsUnique();
         builder.Property(w => w.TransactionType).IsRequired().HasMaxLength(40);
         builder.Property(w => w.Amount).HasPrecision(18, 2);
@@ -23,6 +24,6 @@ public class WalletTransactionConfiguration : IEntityTypeConfiguration<WalletTra
         builder.HasOne(w => w.User)
             .WithMany(u => u.WalletTransactions)
             .HasForeignKey(w => w.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
