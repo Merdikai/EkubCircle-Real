@@ -17,6 +17,23 @@ public class GetCircleJoinRequestsQueryHandler : IRequestHandler<GetCircleJoinRe
 
     public async Task<List<JoinRequestDto>> Handle(GetCircleJoinRequestsQuery request, CancellationToken cancellationToken)
     {
+        var circle = await _context.Circles
+            .AsNoTracking()
+            .Include(c => c.Members)
+            .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken);
+
+        if (circle == null)
+        {
+            throw new KeyNotFoundException($"Circle with ID {request.CircleId} not found.");
+        }
+
+        var isAuthorized = circle.CreatedByUserId == request.CurrentUserId ||
+                           circle.Members.Any(m => m.UserId == request.CurrentUserId);
+        if (!isAuthorized)
+        {
+            throw new UnauthorizedAccessException("You are not authorized to view join requests for this circle.");
+        }
+
         return await _context.JoinRequests
             .AsNoTracking()
             .Include(jr => jr.Circle)
