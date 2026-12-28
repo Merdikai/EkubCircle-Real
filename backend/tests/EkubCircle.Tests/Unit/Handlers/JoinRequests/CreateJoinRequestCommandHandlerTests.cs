@@ -52,21 +52,23 @@ public class CreateJoinRequestCommandHandlerTests
 
         var u1 = TestDataFactory.CreateUser(id: 1);
         var u2 = TestDataFactory.CreateUser(id: 2);
+        var u3 = TestDataFactory.CreateUser(id: 3);
         var circle = TestDataFactory.CreateCircle(id: 10, status: CircleStatus.Forming);
-        circle.MaxMembers = 1; // Limit capacity to 1
+        circle.MaxMembers = 2; // Enforce DB check constraint (>= 2)
 
         var m1 = TestDataFactory.CreateMember(id: 1, circleId: 10, userId: 1);
+        var m2 = TestDataFactory.CreateMember(id: 2, circleId: 10, userId: 2);
 
-        context.Users.AddRange(u1, u2);
+        context.Users.AddRange(u1, u2, u3);
         context.Circles.Add(circle);
-        context.CircleMembers.Add(m1);
+        context.CircleMembers.AddRange(m1, m2);
         await context.SaveChangesAsync();
 
         var handler = new CreateJoinRequestCommandHandler(context);
         var command = new CreateJoinRequestCommand
         {
             CircleId = 10,
-            CurrentUserId = 2,
+            CurrentUserId = 3,
             RequestedUserId = null,
             Email = null,
             Message = "Joining request"

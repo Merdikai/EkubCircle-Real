@@ -47,7 +47,7 @@ public class ExecutePayoutCommandHandlerTests
 
         // Assert: Rule 4 - 100% Contribution Gate blocks payout
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*Only 2 of 3 members have contributed*");
+            .WithMessage("*Only 2 of 3 members have verified Paid contributions*");
 
         // Verify round status remains Open and pot was not disbursed
         var reloadedRound = await context.Rounds.FindAsync(100);

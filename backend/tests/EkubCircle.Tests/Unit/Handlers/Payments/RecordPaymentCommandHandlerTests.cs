@@ -47,7 +47,7 @@ public class RecordPaymentCommandHandlerTests
 
         // Assert: Rule 7 - Duplicate contribution strictly rejected
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*already made a contribution for this round*");
+            .WithMessage("*already submitted or paid a contribution for this round*");
     }
 
     [Fact]
