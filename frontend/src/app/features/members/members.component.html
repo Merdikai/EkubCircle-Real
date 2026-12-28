@@ -56,21 +56,16 @@
         <h4 class="card-title">Add Member to Ekub</h4>
         <div class="add-member-form">
           <input
-            type="text"
-            [ngModel]="newMemberName()"
-            (ngModelChange)="newMemberName.set($event)"
-            placeholder="Full Name (optional)"
-            class="form-control-input"
-          />
-          <input
-            type="text"
+            type="email"
             [ngModel]="newMemberEmail()"
             (ngModelChange)="newMemberEmail.set($event)"
-            placeholder="Email or Phone Number (required)"
+            (keyup.enter)="addMember()"
+            placeholder="Registered member email (required)"
+            aria-label="Member email address"
             class="form-control-input"
           />
-          <button class="btn btn-primary" (click)="addMember()" [disabled]="isAdding()">
-            Add Member
+          <button type="button" class="btn btn-primary" (click)="addMember()" [disabled]="isAdding()">
+            {{ isAdding() ? 'Adding...' : 'Add Member' }}
           </button>
         </div>
       </div>
@@ -137,11 +132,11 @@
                     <span class="badge badge-forming">Waiting Turn</span>
                   }
                 </td>
-                <td class="date-cell">{{ m.joinedAt | date:'mediumDate' }}</td>
+                <td class="date-cell">{{ m.joinedAt | ethiopianDate }}</td>
                 @if (circle()!.status === 'Forming' && (authService.isOrganizerOf(circle()) || authService.isAdmin())) {
                   <td>
                     @if (m.roleInCircle !== 'Organizer') {
-                      <button class="btn btn-sm btn-outline remove-member-btn" (click)="removeMember(m.id)" title="Remove member before circle starts">
+                      <button type="button" class="btn btn-sm btn-outline remove-member-btn" (click)="promptRemoveMember(m)" title="Remove member before circle starts">
                         Remove
                       </button>
                     } @else {
@@ -157,24 +152,26 @@
     </div>
 
     <!-- Pending Join Requests (if any) -->
-    @if (joinRequests().length > 0) {
+    @if (pendingJoinRequests().length > 0) {
       <div class="join-requests-card">
-        <h4 class="requests-title">Pending Join Requests ({{ joinRequests().length }})</h4>
+        <h4 class="requests-title">Pending Join Requests ({{ pendingJoinRequests().length }})</h4>
         <div class="requests-list">
-          @for (req of joinRequests(); track req.id) {
+          @for (req of pendingJoinRequests(); track req.id) {
             <div class="request-item">
               <div class="request-user">
-                <img [src]="req.user?.avatarUrl" [alt]="req.user?.fullName" class="table-avatar" />
+                <div class="req-initial-avatar" aria-hidden="true">
+                  {{ (req.requestedUserName || req.user?.fullName || req.requestedUserEmail || 'U').charAt(0).toUpperCase() }}
+                </div>
                 <div class="req-names">
-                  <span class="req-name">{{ req.user?.fullName }}</span>
-                  <span class="req-email">{{ req.user?.email }}</span>
+                  <span class="req-name">{{ req.requestedUserName || req.user?.fullName || req.requestedUserEmail || 'Invited User' }}</span>
+                  <span class="req-email">{{ req.requestedUserEmail || req.user?.email || '' }}</span>
                 </div>
               </div>
 
               @if (circle()!.status === 'Forming' && (authService.isOrganizerOf(circle()) || authService.isAdmin())) {
                 <div class="request-actions">
-                  <button class="btn btn-sm btn-primary" (click)="acceptJoinRequest(req)">Accept</button>
-                  <button class="btn btn-sm btn-outline" (click)="rejectJoinRequest(req)">Decline</button>
+                  <button type="button" class="btn btn-sm btn-primary" (click)="acceptJoinRequest(req)">Accept</button>
+                  <button type="button" class="btn btn-sm btn-outline" (click)="rejectJoinRequest(req)">Decline</button>
                 </div>
               } @else {
                 <span class="badge badge-forming">Locked (Circle Started)</span>
@@ -184,5 +181,22 @@
         </div>
       </div>
     }
+
+    <app-confirmation-modal
+      [isOpen]="!!memberToRemove()"
+      title="Remove Member"
+      [message]="'Remove ' + (memberToRemove()?.fullName || 'this member') + ' from the circle? Remaining turn orders will be re-indexed.'"
+      confirmText="Remove"
+      variant="danger"
+      [isLoading]="isRemoving()"
+      (confirm)="confirmRemoveMember()"
+      (cancel)="memberToRemove.set(null)"
+    ></app-confirmation-modal>
+  } @else {
+    <div class="empty-state">
+      <h4>Unable to load circle members</h4>
+      <p>{{ errorMessage() || 'This circle could not be found or you do not have access.' }}</p>
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadData()">Retry</button>
+    </div>
   }
 </div>

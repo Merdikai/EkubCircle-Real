@@ -1,19 +1,20 @@
-import { Component, inject, signal, input, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, input, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CircleService, MemberService, AuthService } from '../../core/services';
 import { Circle, CircleMember, JoinRequest } from '../../core/models';
-import { ToastService } from '../../shared';
+import { extractApiError } from '../../core/utils/api-error.util';
+import { ToastService, ConfirmationModalComponent, EthiopianDatePipe } from '../../shared';
 
 @Component({
   selector: 'app-members',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule],
+  imports: [CommonModule, RouterModule, FormsModule, ConfirmationModalComponent, EthiopianDatePipe],
   templateUrl: './members.component.html',
   styleUrls: ['./members.component.css']
 })
-export class MembersComponent implements OnInit {
+export class MembersComponent {
   circleId = input.required<string>();
 
   private circleService = inject(CircleService);
@@ -24,20 +25,34 @@ export class MembersComponent implements OnInit {
   circle = signal<Circle | null>(null);
   members = signal<CircleMember[]>([]);
   joinRequests = signal<JoinRequest[]>([]);
+  pendingJoinRequests = computed(() =>
+    this.joinRequests().filter(r => r.status === 'Pending')
+  );
   isLoading = signal<boolean>(true);
+  errorMessage = signal<string>('');
 
-  // Add member modal/input (only in Forming status)
+  // Add member input (only in Forming status)
   newMemberEmail = signal<string>('');
-  newMemberName = signal<string>('');
   isAdding = signal<boolean>(false);
 
-  ngOnInit(): void {
-    this.loadData();
+  // Confirm member removal
+  memberToRemove = signal<CircleMember | null>(null);
+  isRemoving = signal<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      const id = this.circleId();
+      if (id) {
+        this.loadData();
+      }
+    });
   }
 
   loadData(): void {
     const id = parseInt(this.circleId(), 10);
+    if (!id) return;
     this.isLoading.set(true);
+    this.errorMessage.set('');
 
     this.circleService.getCircleById(id).subscribe({
       next: (c) => {
@@ -45,7 +60,11 @@ export class MembersComponent implements OnInit {
         this.loadMembers(id);
         this.loadJoinRequests(id);
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.circle.set(null);
+        this.errorMessage.set(extractApiError(err, 'Could not load circle details.'));
+        this.isLoading.set(false);
+      }
     });
   }
 
@@ -55,13 +74,17 @@ export class MembersComponent implements OnInit {
         this.members.set(m);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.isLoading.set(false);
+        this.toastService.error('Failed', extractApiError(err, 'Could not load members.'));
+      }
     });
   }
 
   loadJoinRequests(id: number): void {
     this.memberService.getJoinRequests(id).subscribe({
-      next: (reqs) => this.joinRequests.set(reqs)
+      next: (reqs) => this.joinRequests.set(reqs),
+      error: () => this.joinRequests.set([])
     });
   }
 
@@ -69,52 +92,59 @@ export class MembersComponent implements OnInit {
     const c = this.circle();
     if (!c) return;
 
-    // NON-NEGOTIABLE RULE: Cannot add members after circle has started
     if (c.status !== 'Forming') {
       this.toastService.error('Action Blocked', 'Member list is locked. Cannot add members after circle has started.');
       return;
     }
 
     const email = this.newMemberEmail().trim();
-    if (!email) {
-      this.toastService.warning('Validation', 'Please enter a valid email or phone number.');
+    if (!email || !email.includes('@')) {
+      this.toastService.warning('Validation', 'Please enter a valid registered email address.');
       return;
     }
 
     this.isAdding.set(true);
-    this.memberService.addMember(c.id, {
-      email: email
-    }).subscribe({
+    this.memberService.addMember(c.id, { email }).subscribe({
       next: (newM) => {
         this.isAdding.set(false);
         this.members.update(list => [...list, newM]);
         this.newMemberEmail.set('');
-        this.newMemberName.set('');
         this.toastService.success('Member Added', `${newM.fullName} added as Member #${newM.memberOrder}`);
       },
       error: (err) => {
         this.isAdding.set(false);
-        this.toastService.error('Failed', err.error?.detail || err.error?.message || 'Could not add member.');
+        this.toastService.error('Failed', extractApiError(err, 'Could not add member.'));
       }
     });
   }
 
-  removeMember(memberId: number): void {
+  promptRemoveMember(member: CircleMember): void {
+    this.memberToRemove.set(member);
+  }
+
+  confirmRemoveMember(): void {
     const c = this.circle();
-    if (!c) return;
+    const member = this.memberToRemove();
+    if (!c || !member) return;
 
     if (c.status !== 'Forming') {
+      this.memberToRemove.set(null);
       this.toastService.error('Action Blocked', 'Cannot remove members after circle has started.');
       return;
     }
 
-    this.memberService.removeMember(c.id, memberId).subscribe({
+    this.isRemoving.set(true);
+    this.memberService.removeMember(c.id, member.id).subscribe({
       next: () => {
-        this.toastService.success('Member Removed', 'Member removed and turn order re-indexed.');
+        this.isRemoving.set(false);
+        this.memberToRemove.set(null);
+        this.toastService.success('Member Removed', `${member.fullName} was removed and turn order re-indexed.`);
         this.loadMembers(c.id);
       },
       error: (err) => {
-        this.toastService.error('Failed', err.error?.detail || err.error?.message || 'Could not remove member.');
+        this.isRemoving.set(false);
+        this.memberToRemove.set(null);
+        this.toastService.error('Failed', extractApiError(err, 'Could not remove member.'));
       }
     });
   }
@@ -131,11 +161,11 @@ export class MembersComponent implements OnInit {
     this.memberService.reviewJoinRequest({ requestId: req.id, action: 'Accept' }).subscribe({
       next: () => {
         this.joinRequests.update(list => list.filter(r => r.id !== req.id));
-        this.toastService.success('Request Accepted', `${req.requestedUserName || req.user?.fullName || 'Member'} has joined the circle!`);
+        this.toastService.success('Request Accepted', `${req.requestedUserName || req.requestedUserEmail || 'Member'} has joined the circle!`);
         this.loadMembers(c.id);
       },
       error: (err) => {
-        this.toastService.error('Failed', err.error?.message || 'Could not accept join request.');
+        this.toastService.error('Failed', extractApiError(err, 'Could not accept join request.'));
       }
     });
   }
@@ -145,6 +175,9 @@ export class MembersComponent implements OnInit {
       next: () => {
         this.joinRequests.update(list => list.filter(r => r.id !== req.id));
         this.toastService.info('Request Rejected', 'Join request was declined.');
+      },
+      error: (err) => {
+        this.toastService.error('Failed', extractApiError(err, 'Could not decline join request.'));
       }
     });
   }
