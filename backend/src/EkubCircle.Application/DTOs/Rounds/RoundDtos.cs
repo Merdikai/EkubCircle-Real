@@ -9,11 +9,15 @@ public class CurrentRoundMemberDto
     public int MemberOrder { get; set; }
     public bool HasReceived { get; set; }
     public bool HasPaidThisRound { get; set; }
+    public int? PaymentId { get; set; }
+    public string? PaymentStatus { get; set; }
     public decimal? AmountPaid { get; set; }
+    public decimal? PenaltyAmount { get; set; }
     public DateTime? PaidAt { get; set; }
     public string? PaymentMethod { get; set; }
     public string? TransactionReference { get; set; }
     public string? Notes { get; set; }
+    public string? RejectionReason { get; set; }
     public bool IsLate { get; set; }
 }
 
@@ -35,6 +39,8 @@ public class CurrentRoundDto
     public decimal ContributionAmount { get; set; }
     public decimal TargetPotAmount { get; set; }
     public decimal CurrentPotAmount { get; set; }
+    public decimal FeeAmount { get; set; }
+    public decimal NetPayoutAmount { get; set; }
     public int TotalMembers { get; set; }
     public int PaidCount { get; set; }
     public bool IsReadyForPayout { get; set; }
@@ -46,6 +52,9 @@ public class PayoutResultDto
     public int RoundId { get; set; }
     public int RoundNumber { get; set; }
     public decimal PotAmount { get; set; }
+    public decimal FeeAmount { get; set; }
+    public decimal NetPayoutAmount { get; set; }
+    public string? TransactionReference { get; set; }
     public int ReceiverMemberId { get; set; }
     public string ReceiverName { get; set; } = string.Empty;
     public DateTime PaidOutAt { get; set; }

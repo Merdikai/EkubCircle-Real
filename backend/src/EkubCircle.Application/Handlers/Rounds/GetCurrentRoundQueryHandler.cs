@@ -51,12 +51,23 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
             throw new InvalidOperationException("No rounds exist for this circle. The circle has not been started.");
         }
 
-        var normalPayments = activeRound.Payments.Where(p => p.PaymentType == PaymentType.Contribution).ToList();
+        var normalPayments = activeRound.Payments
+            .Where(p => p.PaymentType == PaymentType.Contribution)
+            .ToList();
+        var confirmedPayments = normalPayments
+            .Where(p => p.Status == PaymentStatus.Paid)
+            .ToList();
         var totalMembers = circle.Members.Count;
-        var paidCount = normalPayments.Count;
-        var isReady = paidCount >= totalMembers && activeRound.Status == RoundStatus.Open;
-        var currentPot = normalPayments.Sum(p => p.Amount);
+        var paidCount = confirmedPayments.Count;
+        var isReady = paidCount >= totalMembers && totalMembers > 0 && activeRound.Status == RoundStatus.Open;
+        var currentPot = confirmedPayments.Sum(p => p.Amount);
         var targetPot = totalMembers * circle.ContributionAmount;
+        var feeAmount = activeRound.Status == RoundStatus.PaidOut
+            ? activeRound.FeeAmount
+            : Math.Round(targetPot * circle.OrganizerFeePercent / 100m, 2);
+        var netPayoutAmount = activeRound.Status == RoundStatus.PaidOut
+            ? activeRound.NetPayoutAmount
+            : Math.Max(0m, targetPot - feeAmount);
 
         var receiver = activeRound.WinnerMember;
 
@@ -64,7 +75,9 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
             .OrderBy(m => m.MemberOrder)
             .Select(m =>
             {
-                var payment = normalPayments.FirstOrDefault(p => p.MemberId == m.Id);
+                var payment = normalPayments
+                    .OrderByDescending(p => p.PaidAt)
+                    .FirstOrDefault(p => p.MemberId == m.Id);
                 return new CurrentRoundMemberDto
                 {
                     MemberId = m.Id,
@@ -73,12 +86,16 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
                     Email = m.User?.Email ?? string.Empty,
                     MemberOrder = m.MemberOrder,
                     HasReceived = m.HasReceived,
-                    HasPaidThisRound = payment != null,
+                    HasPaidThisRound = payment != null && payment.Status == PaymentStatus.Paid,
+                    PaymentId = payment?.Id,
+                    PaymentStatus = payment?.Status,
                     AmountPaid = payment?.Amount,
+                    PenaltyAmount = payment?.PenaltyAmount,
                     PaidAt = payment?.PaidAt,
                     PaymentMethod = payment?.PaymentMethod,
                     TransactionReference = payment?.TransactionReference,
                     Notes = payment?.Notes,
+                    RejectionReason = payment?.RejectionReason,
                     IsLate = payment?.IsLate ?? false
                 };
             }).ToList();
@@ -101,6 +118,8 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
             ContributionAmount = circle.ContributionAmount,
             TargetPotAmount = targetPot,
             CurrentPotAmount = currentPot,
+            FeeAmount = feeAmount,
+            NetPayoutAmount = netPayoutAmount,
             TotalMembers = totalMembers,
             PaidCount = paidCount,
             IsReadyForPayout = isReady,
