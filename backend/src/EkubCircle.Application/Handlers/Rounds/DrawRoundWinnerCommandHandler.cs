@@ -50,9 +50,20 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             throw new InvalidOperationException($"Cannot draw winner for round with status '{round.Status}'. Only open rounds can draw a winner.");
         }
 
-        // Candidates: members who have NOT received pot AND who have paid for this round (unpaid members cannot win the draw)
+        if (circle.Status == CircleStatus.Paused || circle.Status == CircleStatus.Cancelled)
+        {
+            throw new InvalidOperationException($"Cannot draw winner while circle is '{circle.Status}'.");
+        }
+
+        // Prevent rigged re-draws once a fair draw has already been executed for this round
+        if (round.DrawnAt.HasValue)
+        {
+            throw new InvalidOperationException($"Fair draw has already been completed for Round #{round.RoundNumber} on {round.DrawnAt.Value:u}. Re-draws are disabled to guarantee fairness.");
+        }
+
+        // Candidates: members who have NOT received pot AND who have CONFIRMED (Paid) contributions for this round
         var paidMemberIds = round.Payments
-            .Where(p => p.PaymentType == PaymentType.Contribution)
+            .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
             .Select(p => p.MemberId)
             .ToHashSet();
 
@@ -70,11 +81,14 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
         var winner = eligibleMembers[winnerIndex];
         var previousReceiverId = round.WinnerMemberId;
 
+        var drawnTimestamp = DateTime.UtcNow;
         round.WinnerMemberId = winner.Id;
-        round.DrawnAt = DateTime.UtcNow;
+        round.DrawnAt = drawnTimestamp;
+        round.ConcurrencyVersion++;
 
         // Real-world Ekub rotation integrity: if the drawn winner was scheduled for a future pending round,
         // swap that future round to the displaced member so every member still receives the pot exactly once!
+        CircleMember? displacedMember = null;
         if (previousReceiverId.HasValue && previousReceiverId.Value != winner.Id)
         {
             var displacedFutureRound = circle.Rounds
@@ -82,6 +96,19 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             if (displacedFutureRound != null)
             {
                 displacedFutureRound.WinnerMemberId = previousReceiverId.Value;
+                displacedMember = circle.Members.FirstOrDefault(m => m.Id == previousReceiverId.Value);
+                if (displacedMember != null)
+                {
+                    _context.Notifications.Add(new Notification
+                    {
+                        UserId = displacedMember.UserId,
+                        Type = "TurnSwapped",
+                        Title = "Payout Turn Updated",
+                        Message = $"Following the Round #{round.RoundNumber} fair draw in '{circle.Name}', your payout turn has been moved to Round #{displacedFutureRound.RoundNumber}.",
+                        RelatedEntityId = circle.Id,
+                        CreatedAt = drawnTimestamp
+                    });
+                }
             }
         }
 
@@ -92,8 +119,21 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             Title = "Fair Draw Winner!",
             Message = $"Congratulations! You have been selected as the fair draw winner for Round #{round.RoundNumber} of '{circle.Name}'!",
             RelatedEntityId = circle.Id,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = drawnTimestamp
         });
+
+        foreach (var member in circle.Members.Where(m => m.UserId != winner.UserId && m.UserId != displacedMember?.UserId))
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = member.UserId,
+                Type = "FairDrawCompleted",
+                Title = "Round Draw Completed",
+                Message = $"Fair draw for Round #{round.RoundNumber} of '{circle.Name}' selected {winner.User?.FullName ?? $"Member #{winner.MemberOrder}"}.",
+                RelatedEntityId = circle.Id,
+                CreatedAt = drawnTimestamp
+            });
+        }
 
         _context.AuditLogs.Add(new AuditLog
         {
@@ -105,7 +145,7 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             EntityId = round.Id,
             Summary = $"Cryptographic fair draw selected {winner.User?.FullName ?? $"Member #{winner.MemberOrder}"} from {eligibleMembers.Count} eligible paid candidates.",
             Severity = AuditSeverity.Success,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = drawnTimestamp
         });
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -118,7 +158,7 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             WinnerName = winner.User?.FullName ?? string.Empty,
             WinnerEmail = winner.User?.Email ?? string.Empty,
             EligibleCandidatesCount = eligibleMembers.Count,
-            DrawnAt = DateTime.UtcNow,
+            DrawnAt = drawnTimestamp,
             Message = $"Fair lottery draw completed. Winner selected: {winner.User?.FullName} out of {eligibleMembers.Count} eligible candidates."
         };
     }
