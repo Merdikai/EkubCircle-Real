@@ -44,6 +44,7 @@ describe('PaymentService (HTTP Mock Spec)', () => {
       amount: 2500,
       paymentMethod: 'Telebirr',
       notes: 'Ref: TB100234',
+      receiptUrl: null,
       isLate: false
     });
 
