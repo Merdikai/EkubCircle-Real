@@ -19,7 +19,23 @@ public class TokenService : ITokenService
 
     public (string Token, DateTime ExpiresAt) GenerateToken(User user)
     {
-        var jwtKey = _config["Jwt:Key"] ?? "EkubCircle_Super_Secret_Key_For_Hackathon_2026_Minimum_32_Bytes!";
+        var envName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+            ?? "Development";
+        var configuredKey = _config["Jwt:Key"];
+        string jwtKey;
+        if (!string.IsNullOrWhiteSpace(configuredKey) && configuredKey.Length >= 32)
+        {
+            jwtKey = configuredKey;
+        }
+        else if (envName.Equals("Production", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException("Jwt:Key must be configured with at least 32 characters in Production.");
+        }
+        else
+        {
+            jwtKey = "EkubCircle_Dev_Only_Signing_Key_Change_In_Prod_2026!";
+        }
         var jwtIssuer = _config["Jwt:Issuer"] ?? "EkubCircleAPI";
         var jwtAudience = _config["Jwt:Audience"] ?? "EkubCircleClient";
         var expiryMinutes = int.TryParse(_config["Jwt:ExpiryMinutes"], out var mins) ? mins : 1440;
