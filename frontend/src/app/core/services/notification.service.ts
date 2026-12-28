@@ -39,4 +39,8 @@ export class NotificationService {
       })
     );
   }
+
+  clear(): void {
+    this.notificationsSignal.set([]);
+  }
 }
