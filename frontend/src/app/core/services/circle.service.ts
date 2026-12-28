@@ -48,4 +48,28 @@ export class CircleService {
   getCircleSummary(id: number): Observable<CircleSummary> {
     return this.http.get<CircleSummary>(`${this.baseUrl}/${id}/summary`);
   }
+
+  joinByInviteCode(inviteCode: string): Observable<Circle> {
+    return this.http.post<Circle>(`${this.baseUrl}/join-by-code`, { inviteCode });
+  }
+
+  pauseCircle(id: number): Observable<Circle> {
+    return this.http.post<Circle>(`${this.baseUrl}/${id}/pause`, {});
+  }
+
+  resumeCircle(id: number): Observable<Circle> {
+    return this.http.post<Circle>(`${this.baseUrl}/${id}/resume`, {});
+  }
+
+  cancelCircle(id: number): Observable<Circle> {
+    return this.http.post<Circle>(`${this.baseUrl}/${id}/cancel`, {});
+  }
+
+  regenerateInviteCode(id: number): Observable<{ inviteCode: string }> {
+    return this.http.post<{ inviteCode: string }>(`${this.baseUrl}/${id}/regenerate-code`, {});
+  }
+
+  leaveCircle(id: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/${id}/leave`, {});
+  }
 }
