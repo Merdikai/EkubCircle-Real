@@ -1,9 +1,10 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService, WalletService, LanguageService } from '../../../core/services';
 import { WalletSummary, WalletTransaction } from '../../../core/models';
+import { extractApiError } from '../../../core/utils/api-error.util';
 import { EtbCurrencyPipe, ToastService, EthiopianDatePipe, RelativeTimePipe } from '../../../shared';
 
 @Component({
@@ -77,9 +78,19 @@ export class WalletTransactionsComponent implements OnInit {
     this.isWithdrawModalOpen.set(false);
   }
 
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if ((this.isDepositModalOpen() || this.isWithdrawModalOpen()) && !this.isSubmitting()) {
+      this.closeModals();
+    }
+  }
+
   confirmDeposit(): void {
     const amt = Number(this.amountInput());
-    if (amt <= 0) return;
+    if (!amt || amt <= 0) {
+      this.toastService.warning('Validation', 'Please enter a valid deposit amount greater than 0 ETB.');
+      return;
+    }
     this.isSubmitting.set(true);
 
     this.walletService.deposit({
@@ -95,14 +106,22 @@ export class WalletTransactionsComponent implements OnInit {
       },
       error: err => {
         this.isSubmitting.set(false);
-        this.toastService.error('Deposit Failed', err.error?.message || 'Could not process deposit.');
+        this.toastService.error('Deposit Failed', extractApiError(err, 'Could not process deposit.'));
       }
     });
   }
 
   confirmWithdraw(): void {
     const amt = Number(this.amountInput());
-    if (amt <= 0) return;
+    const available = this.summary()?.balance ?? 0;
+    if (!amt || amt <= 0) {
+      this.toastService.warning('Validation', 'Please enter a valid withdrawal amount greater than 0 ETB.');
+      return;
+    }
+    if (amt > available) {
+      this.toastService.warning('Insufficient Balance', `You can withdraw up to ETB ${available.toLocaleString()}.`);
+      return;
+    }
     this.isSubmitting.set(true);
 
     this.walletService.withdraw({
@@ -118,7 +137,7 @@ export class WalletTransactionsComponent implements OnInit {
       },
       error: err => {
         this.isSubmitting.set(false);
-        this.toastService.error('Withdrawal Failed', err.error?.message || 'Insufficient funds or server error.');
+        this.toastService.error('Withdrawal Failed', extractApiError(err, 'Insufficient funds or server error.'));
       }
     });
   }
