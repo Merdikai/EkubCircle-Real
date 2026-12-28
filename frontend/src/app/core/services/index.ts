@@ -1,5 +1,4 @@
 export * from './auth.service';
-export * from './mock-db.service';
 export * from './circle.service';
 export * from './member.service';
 export * from './round.service';
