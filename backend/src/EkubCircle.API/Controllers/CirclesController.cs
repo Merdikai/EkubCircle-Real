@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using AutoMapper;
 using EkubCircle.Application.Commands.Circles;
 using EkubCircle.Application.Queries.Circles;
 using EkubCircle.Application.DTOs.Circles;
@@ -13,24 +11,18 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class CirclesController : ControllerBase
+public class CirclesController : ApiControllerBase
 {
     private readonly ISender _sender;
-    private readonly IMapper _mapper;
     private readonly IMemoryCache _cache;
 
-    public CirclesController(ISender sender, IMapper mapper, IMemoryCache cache)
+    public CirclesController(ISender sender, IMemoryCache cache)
     {
         _sender = sender;
-        _mapper = mapper;
         _cache = cache;
     }
 
-    private int GetCurrentUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.Parse(claim!);
-    }
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     /// <summary>
     /// Create a new Ekub circle
@@ -56,7 +48,10 @@ public class CirclesController : ControllerBase
                 request.Description,
                 request.Category,
                 request.IsPublic,
-                request.MaxMembers
+                request.MaxMembers,
+                request.GracePeriodHours,
+                request.LateFeePercent,
+                request.OrganizerFeePercent
             );
             var circle = await _sender.Send(command);
             return CreatedAtAction(nameof(GetCircleById), new { id = circle.Id }, circle);
@@ -243,6 +238,75 @@ public class CirclesController : ControllerBase
     }
 
     /// <summary>
+    /// Join a forming Ekub circle directly using its unique invite code
+    /// </summary>
+    [HttpPost("join-by-code")]
+    [ProducesResponseType(typeof(CircleDetailDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> JoinByInviteCode([FromBody] JoinByInviteCodeRequestDto request)
+    {
+        var circle = await _sender.Send(new JoinCircleByInviteCodeCommand(GetCurrentUserId(), request.InviteCode));
+        return Ok(circle);
+    }
+
+    /// <summary>
+    /// Pause an active circle temporarily (Organizer only)
+    /// </summary>
+    [HttpPost("{id:int}/pause")]
+    [ProducesResponseType(typeof(CircleDetailDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> PauseCircle(int id)
+    {
+        var circle = await _sender.Send(new PauseCircleCommand(id, GetCurrentUserId()));
+        _cache.Remove($"circle-summary-{id}");
+        return Ok(circle);
+    }
+
+    /// <summary>
+    /// Resume a paused circle (Organizer only)
+    /// </summary>
+    [HttpPost("{id:int}/resume")]
+    [ProducesResponseType(typeof(CircleDetailDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResumeCircle(int id)
+    {
+        var circle = await _sender.Send(new ResumeCircleCommand(id, GetCurrentUserId()));
+        _cache.Remove($"circle-summary-{id}");
+        return Ok(circle);
+    }
+
+    /// <summary>
+    /// Cancel a forming/active/paused circle and refund open-round contributions (Creator only)
+    /// </summary>
+    [HttpPost("{id:int}/cancel")]
+    [ProducesResponseType(typeof(CircleDetailDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> CancelCircle(int id)
+    {
+        var circle = await _sender.Send(new CancelCircleCommand(id, GetCurrentUserId()));
+        _cache.Remove($"circle-summary-{id}");
+        return Ok(circle);
+    }
+
+    /// <summary>
+    /// Regenerate the shareable invite code for a circle (Organizer only)
+    /// </summary>
+    [HttpPost("{id:int}/regenerate-code")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> RegenerateInviteCode(int id)
+    {
+        var code = await _sender.Send(new RegenerateInviteCodeCommand(id, GetCurrentUserId()));
+        return Ok(new { inviteCode = code });
+    }
+
+    /// <summary>
+    /// Leave a forming circle (non-creator members)
+    /// </summary>
+    [HttpPost("{id:int}/leave")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> LeaveCircle(int id)
+    {
+        await _sender.Send(new LeaveCircleCommand(id, GetCurrentUserId()));
+        return NoContent();
+    }
+
+    /// <summary>
     /// Update settings for a forming circle (Organizer only)
     /// </summary>
     [HttpPut("{id:int}")]
@@ -261,7 +325,10 @@ public class CirclesController : ControllerBase
                 request.IsPublic,
                 request.ContributionAmount,
                 request.MeetingLabel,
-                request.MaxMembers
+                request.MaxMembers,
+                request.GracePeriodHours,
+                request.LateFeePercent,
+                request.OrganizerFeePercent
             ));
             _cache.Remove($"circle-summary-{id}");
             return Ok(updated);
@@ -323,13 +390,9 @@ public class CirclesController : ControllerBase
         try
         {
             var userId = GetCurrentUserId();
-            var cacheKey = $"circle-summary-{id}-u{userId}";
-            if (_cache.TryGetValue(cacheKey, out CircleSummaryDto? cached) && cached != null)
-            {
-                return Ok(cached);
-            }
-
             var query = new GetCircleSummaryQuery(id, userId);
+            // Authorize via query handler before returning shared cached summary
+            var cacheKey = $"circle-summary-{id}";
             var summary = await _sender.Send(query);
 
             if (string.Equals(summary.Status, "Completed", StringComparison.OrdinalIgnoreCase))
