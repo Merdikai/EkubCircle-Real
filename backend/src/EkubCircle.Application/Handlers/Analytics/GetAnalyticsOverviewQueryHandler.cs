@@ -22,6 +22,7 @@ public class GetAnalyticsOverviewQueryHandler : IRequestHandler<GetAnalyticsOver
             ?? throw new KeyNotFoundException("User not found.");
 
         var circles = await _context.Circles
+            .AsNoTracking()
             .Include(c => c.Members)
             .Include(c => c.Rounds)
                 .ThenInclude(r => r.Payments)
@@ -31,7 +32,7 @@ public class GetAnalyticsOverviewQueryHandler : IRequestHandler<GetAnalyticsOver
         var allPayments = circles
             .SelectMany(c => c.Rounds)
             .SelectMany(r => r.Payments)
-            .Where(p => p.PaymentType == PaymentType.Normal)
+            .Where(p => p.PaymentType == PaymentType.Normal && p.Status == PaymentStatus.Paid)
             .ToList();
 
         var totalPaymentsCount = allPayments.Count;

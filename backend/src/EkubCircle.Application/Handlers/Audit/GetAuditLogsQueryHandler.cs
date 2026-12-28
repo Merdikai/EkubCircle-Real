@@ -18,7 +18,7 @@ public class GetAuditLogsQueryHandler : IRequestHandler<GetAuditLogsQuery, List<
     public async Task<List<AuditLogDto>> Handle(GetAuditLogsQuery request, CancellationToken cancellationToken)
     {
         var take = Math.Clamp(request.Limit, 1, 200);
-        var query = _context.AuditLogs.AsQueryable();
+        var query = _context.AuditLogs.AsNoTracking().AsQueryable();
 
         if (request.CircleId.HasValue && request.CircleId.Value > 0)
         {
@@ -36,9 +36,9 @@ public class GetAuditLogsQueryHandler : IRequestHandler<GetAuditLogsQuery, List<
         }
         else
         {
-            var userCircleIds = await _context.CircleMembers
-                .Where(m => m.UserId == request.UserId)
-                .Select(m => m.CircleId)
+            var userCircleIds = await _context.Circles
+                .Where(c => c.CreatedByUserId == request.UserId || c.Members.Any(m => m.UserId == request.UserId))
+                .Select(c => c.Id)
                 .ToListAsync(cancellationToken);
 
             query = query.Where(a => a.ActorUserId == request.UserId || (a.CircleId.HasValue && userCircleIds.Contains(a.CircleId.Value)));
