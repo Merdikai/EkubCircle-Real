@@ -1,9 +1,10 @@
-import { Component, inject, signal, OnInit } from '@angular/core';
+import { Component, inject, signal, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { Router, RouterModule } from '@angular/router';
 import { CircleService, MemberService, LanguageService } from '../../core/services';
 import { Circle } from '../../core/models';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe } from '../../shared';
 
 @Component({
@@ -29,7 +30,28 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
             placeholder="Search by circle name or goal..."
             aria-label="Search open circles"
           />
-          <button class="btn btn-gold" (click)="loadCircles()">Search</button>
+          <button type="button" class="btn btn-gold" (click)="loadCircles()">Search</button>
+        </div>
+      </section>
+
+      <!-- Join Private Circle by Invite Code -->
+      <section class="ekub-card invite-code-bar">
+        <div class="invite-code-info">
+          <strong>🔑 {{ languageService.t().joinByCode }}</strong>
+          <span class="text-muted">Have a shareable code like EK-ARAT-2026? Join a private or forming circle instantly.</span>
+        </div>
+        <div class="invite-code-form">
+          <input
+            type="text"
+            [ngModel]="inviteCode()"
+            (ngModelChange)="inviteCode.set($event.toUpperCase())"
+            (keyup.enter)="joinByCode()"
+            placeholder="EK-XXXX-XXXX"
+            aria-label="Circle invite code"
+          />
+          <button type="button" class="btn btn-primary btn-sm" [disabled]="isJoiningCode() || !inviteCode().trim()" (click)="joinByCode()">
+            {{ isJoiningCode() ? 'Joining...' : 'Join Circle' }}
+          </button>
         </div>
       </section>
 
@@ -112,18 +134,20 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
 
       @if (activeCircle()) {
         <div class="modal-overlay" (click)="activeCircle.set(null)">
-          <div class="modal-box ekub-card" (click)="$event.stopPropagation()">
+          <div class="modal-box ekub-card" role="dialog" aria-modal="true" aria-label="Request to join circle" (click)="$event.stopPropagation()">
             <h3>Request to Join "{{ activeCircle()!.name }}"</h3>
             <p class="text-muted">Introduce yourself to organizer {{ activeCircle()!.createdByUserName }}.</p>
+            <label for="discover-join-msg" style="font-size:12.5px; font-weight:600; color:var(--color-text-muted);">Introduction Message</label>
             <textarea
+              id="discover-join-msg"
               rows="3"
               [ngModel]="requestMessage()"
               (ngModelChange)="requestMessage.set($event)"
               placeholder="Hi! I would love to join this savings circle..."
             ></textarea>
             <div class="modal-btns">
-              <button class="btn btn-outline" (click)="activeCircle.set(null)">Cancel</button>
-              <button class="btn btn-primary" [disabled]="isSending()" (click)="submitRequest()">
+              <button type="button" class="btn btn-outline" [disabled]="isSending()" (click)="activeCircle.set(null)">Cancel</button>
+              <button type="button" class="btn btn-primary" [disabled]="isSending()" (click)="submitRequest()">
                 {{ isSending() ? 'Sending...' : 'Send Join Request' }}
               </button>
             </div>
@@ -149,10 +173,17 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
     .hero-eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #f5dfb0; }
     .hero-copy h2 { font-size: 28px; font-weight: 800; margin: 6px 0; color: #fff !important; }
     .hero-copy p { max-width: 540px; opacity: 0.9; font-size: 14px; }
-    .hero-search-bar { display: flex; gap: 8px; flex: 1; min-width: 260px; max-width: 420px; }
+    .hero-search-bar { display: flex; gap: 8px; flex: 1; min-width: 0; width: 100%; max-width: 420px; flex-wrap: wrap; }
     .hero-search-bar input {
-      flex: 1; padding: 10px 14px; border-radius: var(--radius-md); border: none;
-      background: rgba(255,255,255,0.95); color: #1b191d !important;
+      flex: 1; min-width: 160px; padding: 10px 14px; border-radius: var(--radius-md); border: none;
+      background: rgba(255,255,255,0.95); color: #1b191d;
+    }
+    .invite-code-bar { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px 22px; }
+    .invite-code-info { display: flex; flex-direction: column; gap: 2px; font-size: 13.5px; }
+    .invite-code-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .invite-code-form input {
+      padding: 8px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border-strong);
+      background: var(--color-surface-muted); color: var(--color-text-main); font-weight: 700; letter-spacing: 0.6px; width: 180px;
     }
     .category-chips { display: flex; gap: 8px; flex-wrap: wrap; }
     .chip-btn {
@@ -161,7 +192,7 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
       transition: all 0.18s ease;
     }
     .chip-btn.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
-    .discover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
+    .discover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
     .discover-card { display: flex; flex-direction: column; gap: 14px; }
     .discover-card:hover { transform: translateY(-3px); border-color: var(--color-primary-border); }
     .card-top { display: flex; justify-content: space-between; align-items: center; }
@@ -171,30 +202,59 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
     .meta-label { display: block; font-size: 11px; color: var(--color-text-light); text-transform: uppercase; letter-spacing: 0.4px; }
     .seat-bar { height: 6px; background: var(--color-surface-muted); border-radius: var(--radius-full); overflow: hidden; }
     .seat-fill { height: 100%; background: var(--gradient-gold); border-radius: var(--radius-full); transition: width 0.4s ease; }
-    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--color-border-subtle); gap: 8px; }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--color-border-subtle); gap: 8px; flex-wrap: wrap; }
     .organizer-meta { display: flex; flex-direction: column; font-size: 12px; }
     .empty-box { text-align: center; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 16px; }
-    .modal-box { max-width: 460px; width: 100%; display: flex; flex-direction: column; gap: 14px; }
-    .modal-box textarea { width: 100%; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border-strong); background: var(--color-surface-muted); }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: var(--z-modal, 1100); padding: 16px; }
+    .modal-box { max-width: 460px; width: 100%; max-height: 90dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .modal-box textarea { width: 100%; padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border-strong); background: var(--color-surface-muted); color: var(--color-text-main); }
     .modal-btns { display: flex; justify-content: flex-end; gap: 10px; }
+    @media (max-width: 520px) { .discover-hero { padding: 20px; } .invite-code-form, .invite-code-form input { width: 100%; } }
   `]
 })
 export class DiscoverCirclesComponent implements OnInit {
   private circleService = inject(CircleService);
   private memberService = inject(MemberService);
   private toastService = inject(ToastService);
+  private router = inject(Router);
   languageService = inject(LanguageService);
 
   categories = ['All', 'Community', 'Tech', 'Business', 'Family', 'Diaspora', 'Emergency'];
   selectedCategory = signal('All');
   search = signal('');
+  inviteCode = signal('');
+  isJoiningCode = signal(false);
   circles = signal<Circle[]>([]);
   isLoading = signal(true);
 
   activeCircle = signal<Circle | null>(null);
   requestMessage = signal('Hello! I would love to join this Ekub circle and contribute consistently.');
   isSending = signal(false);
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.activeCircle() && !this.isSending()) {
+      this.activeCircle.set(null);
+    }
+  }
+
+  joinByCode(): void {
+    const code = this.inviteCode().trim().toUpperCase();
+    if (!code) return;
+    this.isJoiningCode.set(true);
+    this.circleService.joinByInviteCode(code).subscribe({
+      next: circle => {
+        this.isJoiningCode.set(false);
+        this.inviteCode.set('');
+        this.toastService.success('Joined Circle!', `Welcome to "${circle.name}"!`);
+        this.router.navigate(['/circles', circle.id]);
+      },
+      error: err => {
+        this.isJoiningCode.set(false);
+        this.toastService.error('Invalid Code', extractApiError(err, 'Could not join circle with that code.'));
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadCircles();
@@ -245,7 +305,7 @@ export class DiscoverCirclesComponent implements OnInit {
       },
       error: err => {
         this.isSending.set(false);
-        this.toastService.error('Cannot Join', err.error?.message || 'Could not submit join request.');
+        this.toastService.error('Cannot Join', extractApiError(err, 'Could not submit join request.'));
       }
     });
   }
