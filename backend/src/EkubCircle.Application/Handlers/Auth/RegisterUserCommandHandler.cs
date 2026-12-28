@@ -26,10 +26,24 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, A
 
     public async Task<AuthResponseDto> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
-        var normalizedEmail = request.Email.Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(request.FullName) || request.FullName.Trim().Length < 2 || request.FullName.Trim().Length > 150)
+        {
+            throw new ArgumentException("Full name must be between 2 and 150 characters.");
+        }
+
+        var normalizedEmail = (request.Email ?? string.Empty).Trim().ToLowerInvariant();
+        if (string.IsNullOrWhiteSpace(normalizedEmail) || !normalizedEmail.Contains('@') || !normalizedEmail.Contains('.'))
+        {
+            throw new ArgumentException("A valid email address is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
+        {
+            throw new ArgumentException("Password must be at least 6 characters long.");
+        }
 
         var existingUser = await _context.Users
-            .AnyAsync(u => u.Email.ToLower() == normalizedEmail, cancellationToken);
+            .AnyAsync(u => u.Email == normalizedEmail, cancellationToken);
 
         if (existingUser)
         {
@@ -42,11 +56,20 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, A
             Email = normalizedEmail,
             Phone = request.PhoneNumber?.Trim(),
             PasswordHash = _passwordHasher.HashPassword(request.Password),
-            Role = UserRole.NormalizeRole(request.Role),
+            Role = UserRole.NormalizePublicRegistrationRole(request.Role),
             CreatedAt = DateTime.UtcNow
         };
 
         _context.Users.Add(user);
+        _context.AuditLogs.Add(new AuditLog
+        {
+            ActorName = user.FullName,
+            Action = "USER_REGISTERED",
+            EntityType = "User",
+            Summary = $"New {user.Role} account registered ({user.Email}).",
+            Severity = AuditSeverity.Info,
+            CreatedAt = DateTime.UtcNow
+        });
         await _context.SaveChangesAsync(cancellationToken);
 
         var tokenResult = _tokenService.GenerateToken(user);
