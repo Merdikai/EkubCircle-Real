@@ -1,4 +1,6 @@
 <div class="ekub-layout-root">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
   <!-- Global Toast Notifications -->
   <app-toast-container></app-toast-container>
 
@@ -8,7 +10,7 @@
   <!-- Mobile & Tablet Slide-Over Drawer (<= 900px) -->
   @if (isMobileDrawerOpen()) {
     <div class="drawer-backdrop" (click)="closeMobileDrawer()">
-      <div class="drawer-panel" (click)="$event.stopPropagation()">
+      <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation menu" (click)="$event.stopPropagation()">
         <button type="button" class="drawer-close-btn" (click)="closeMobileDrawer()" aria-label="Close navigation menu">×</button>
         <app-sidebar></app-sidebar>
       </div>
@@ -18,10 +20,10 @@
   <!-- Main View Container -->
   <div class="ekub-main-viewport">
     <!-- Topbar Header -->
-    <app-topbar (menuToggle)="toggleMobileDrawer()"></app-topbar>
+    <app-topbar (menuToggle)="toggleMobileDrawer()" (mobilePreviewToggle)="showMobilePreview.set(true)"></app-topbar>
 
     <!-- Scrollable Main Content -->
-    <main class="ekub-content-area">
+    <main id="main-content" class="ekub-content-area" tabindex="-1">
       <router-outlet></router-outlet>
     </main>
 
@@ -31,4 +33,10 @@
     <!-- Hackathon Interactive Demo Tour Bar -->
     <app-demo-journey-bar></app-demo-journey-bar>
   </div>
+
+  <!-- Mobile Device Preview Modal (rendered outside topbar sticky stacking context) -->
+  <app-mobile-preview-modal
+    [isOpen]="showMobilePreview()"
+    (close)="showMobilePreview.set(false)"
+  ></app-mobile-preview-modal>
 </div>
