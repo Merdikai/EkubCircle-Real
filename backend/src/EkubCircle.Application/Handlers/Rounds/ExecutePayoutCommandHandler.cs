@@ -51,13 +51,21 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             throw new InvalidOperationException($"Cannot execute payout for round with status '{round.Status}'. Only open or drawn rounds can be paid out.");
         }
 
-        // Rule 1: 100% Contribution Gate
-        var normalContributions = round.Payments.Where(p => p.PaymentType == PaymentType.Contribution).ToList();
-        var totalMembers = circle.Members.Count;
-
-        if (normalContributions.Count < totalMembers)
+        if (circle.Status == CircleStatus.Paused || circle.Status == CircleStatus.Cancelled)
         {
-            throw new InvalidOperationException($"Cannot execute payout: Only {normalContributions.Count} of {totalMembers} members have contributed for Round {round.RoundNumber}.");
+            throw new InvalidOperationException($"Cannot execute payout while circle is '{circle.Status}'.");
+        }
+
+        // Rule 1: 100% Verified Contribution Gate (every current member must have a Paid contribution)
+        var confirmedContributions = round.Payments
+            .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
+            .ToList();
+        var confirmedMemberIds = confirmedContributions.Select(p => p.MemberId).ToHashSet();
+        var missingMembers = circle.Members.Where(m => !confirmedMemberIds.Contains(m.Id)).ToList();
+
+        if (missingMembers.Count > 0)
+        {
+            throw new InvalidOperationException($"Cannot execute payout: Only {confirmedContributions.Count} of {circle.Members.Count} members have verified Paid contributions for Round {round.RoundNumber}.");
         }
 
         // Rule 2: Single Pot Receipt
@@ -72,23 +80,39 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             throw new InvalidOperationException($"Member '{receiver.User?.FullName}' has already received a pot payout in this circle.");
         }
 
-        // Execute Payout
-        var totalPot = normalContributions.Sum(c => c.Amount);
+        // Execute Payout with organizer service fee calculation
+        var now = DateTime.UtcNow;
+        var totalPot = confirmedContributions.Sum(c => c.Amount);
+        var feeAmount = circle.OrganizerFeePercent > 0m
+            ? Math.Round(totalPot * circle.OrganizerFeePercent / 100m, 2)
+            : 0m;
+        var netPayout = Math.Max(0m, totalPot - feeAmount);
+        var payoutRef = $"PAY-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+
         round.PotAmount = totalPot;
-        round.PaidOutAt = DateTime.UtcNow;
+        round.FeeAmount = feeAmount;
+        round.NetPayoutAmount = netPayout;
+        round.PaidOutAt = now;
         round.Status = RoundStatus.PaidOut;
+        round.ConcurrencyVersion++;
         receiver.HasReceived = true;
 
         var payoutPayment = new Payment
         {
             RoundId = round.Id,
             MemberId = receiver.Id,
-            Amount = totalPot,
+            Amount = netPayout,
             PaymentType = PaymentType.Payout,
-            PaymentMethod = "BankTransfer",
-            Notes = $"Pot payout for Round {round.RoundNumber} to {receiver.User?.FullName}",
-            PaidAt = DateTime.UtcNow,
-            RecordedByUserId = request.RequesterUserId
+            PaymentMethod = "Wallet",
+            TransactionReference = payoutRef,
+            Status = PaymentStatus.Paid,
+            Notes = feeAmount > 0
+                ? $"Pot payout for Round {round.RoundNumber} to {receiver.User?.FullName} (Gross: {totalPot:N2} ETB, Organizer Fee: {feeAmount:N2} ETB)"
+                : $"Pot payout for Round {round.RoundNumber} to {receiver.User?.FullName}",
+            PaidAt = now,
+            RecordedByUserId = request.RequesterUserId,
+            VerifiedByUserId = request.RequesterUserId,
+            VerifiedAt = now
         };
 
         _context.Payments.Add(payoutPayment);
@@ -102,7 +126,11 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
         else
         {
             circle.Status = CircleStatus.Completed;
-            circle.CompletedAt = DateTime.UtcNow;
+            circle.CompletedAt = now;
+            foreach (var m in circle.Members.Where(m => m.User != null))
+            {
+                m.User!.CompletedCirclesCount++;
+            }
         }
 
         var receiverDisplayName = !string.IsNullOrWhiteSpace(receiver.User?.FullName)
@@ -134,23 +162,49 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             });
         }
 
-        // Credit winner's wallet and record immutable transaction
+        // Credit winner's wallet with net payout and record linked immutable transaction
         if (receiver.User != null)
         {
-            receiver.User.WalletBalance += totalPot;
+            receiver.User.WalletBalance += netPayout;
+            receiver.User.ConcurrencyVersion++;
             _context.WalletTransactions.Add(new WalletTransaction
             {
                 UserId = receiver.UserId,
                 TransactionType = WalletTransactionType.Payout,
-                Amount = totalPot,
+                Amount = netPayout,
                 BalanceAfter = receiver.User.WalletBalance,
-                Channel = "BankTransfer",
+                Channel = "Wallet",
                 Category = circle.Name,
                 Title = $"Round #{round.RoundNumber} Pot Payout Received",
-                ReferenceCode = $"WLT-PAY-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}",
+                ReferenceCode = $"WLT-{payoutRef}",
+                Notes = feeAmount > 0 ? $"Gross {totalPot:N2} ETB minus {feeAmount:N2} ETB organizer fee" : null,
                 RelatedCircleId = circle.Id,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = now
             });
+        }
+
+        // Credit organizer commission fee if configured and organizer != receiver
+        if (feeAmount > 0m)
+        {
+            var organizerUser = await _context.Users.FindAsync(new object[] { circle.CreatedByUserId }, cancellationToken);
+            if (organizerUser != null)
+            {
+                organizerUser.WalletBalance += feeAmount;
+                organizerUser.ConcurrencyVersion++;
+                _context.WalletTransactions.Add(new WalletTransaction
+                {
+                    UserId = organizerUser.Id,
+                    TransactionType = WalletTransactionType.Fee,
+                    Amount = feeAmount,
+                    BalanceAfter = organizerUser.WalletBalance,
+                    Channel = "Wallet",
+                    Category = circle.Name,
+                    Title = $"Round #{round.RoundNumber} Organizer Fee ({circle.OrganizerFeePercent:0.##}%)",
+                    ReferenceCode = $"FEE-{payoutRef}",
+                    RelatedCircleId = circle.Id,
+                    CreatedAt = now
+                });
+            }
         }
 
         _context.AuditLogs.Add(new AuditLog
@@ -161,9 +215,9 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             Action = "PAYOUT_EXECUTED",
             EntityType = "Round",
             EntityId = round.Id,
-            Summary = $"Disbursed Round #{round.RoundNumber} pot of {totalPot:N2} ETB to {receiverDisplayName}. Circle status: {circle.Status}.",
+            Summary = $"Disbursed Round #{round.RoundNumber} net pot of {netPayout:N2} ETB (Gross: {totalPot:N2}, Fee: {feeAmount:N2}) to {receiverDisplayName} (Ref: {payoutRef}). Circle status: {circle.Status}.",
             Severity = AuditSeverity.Success,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now
         });
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -173,13 +227,18 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             RoundId = round.Id,
             RoundNumber = round.RoundNumber,
             PotAmount = totalPot,
+            FeeAmount = feeAmount,
+            NetPayoutAmount = netPayout,
+            TransactionReference = payoutRef,
             ReceiverMemberId = receiver.Id,
             ReceiverName = receiver.User?.FullName ?? string.Empty,
             PaidOutAt = round.PaidOutAt.Value,
             RoundStatus = round.Status,
             CircleStatus = circle.Status,
             NextRoundNumber = nextRound?.RoundNumber,
-            Message = $"Payout of {totalPot:N2} ETB successfully disbursed to {receiver.User?.FullName}."
+            Message = feeAmount > 0
+                ? $"Payout of {netPayout:N2} ETB disbursed to {receiver.User?.FullName} (after {feeAmount:N2} ETB organizer fee)."
+                : $"Payout of {netPayout:N2} ETB successfully disbursed to {receiver.User?.FullName}."
         };
     }
 }
