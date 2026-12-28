@@ -57,6 +57,20 @@ public class CreateJoinRequestCommandHandler : IRequestHandler<CreateJoinRequest
             targetUserId = userByEmail.Id;
         }
 
+        var isOrganizer = circle.CreatedByUserId == request.CurrentUserId ||
+                          circle.Members.Any(m => m.UserId == request.CurrentUserId && m.RoleInCircle == CircleRole.Organizer);
+        var isSelfRequest = targetUserId == request.CurrentUserId;
+
+        if (isSelfRequest && !circle.IsPublic && !isOrganizer)
+        {
+            throw new UnauthorizedAccessException("This circle is private. Use an invite code or ask the organizer for an invitation.");
+        }
+
+        if (!isSelfRequest && !isOrganizer)
+        {
+            throw new UnauthorizedAccessException("Only the circle organizer can invite other users to this circle.");
+        }
+
         var targetUser = await _context.Users.FindAsync(new object[] { targetUserId }, cancellationToken);
         if (targetUser == null)
         {
@@ -91,6 +105,20 @@ public class CreateJoinRequestCommandHandler : IRequestHandler<CreateJoinRequest
         };
 
         _context.JoinRequests.Add(joinRequest);
+
+        _context.AuditLogs.Add(new AuditLog
+        {
+            CircleId = circle.Id,
+            ActorUserId = request.CurrentUserId,
+            ActorName = currentUser?.FullName ?? "User",
+            Action = targetUserId == request.CurrentUserId ? "JOIN_REQUEST_CREATED" : "MEMBER_INVITED",
+            EntityType = "JoinRequest",
+            Summary = targetUserId == request.CurrentUserId
+                ? $"{currentUser?.FullName ?? "A user"} requested to join '{circle.Name}'."
+                : $"{currentUser?.FullName ?? "Organizer"} invited {targetUser.FullName} to '{circle.Name}'.",
+            Severity = AuditSeverity.Info,
+            CreatedAt = DateTime.UtcNow
+        });
 
         // Create notification
         if (targetUserId == request.CurrentUserId)

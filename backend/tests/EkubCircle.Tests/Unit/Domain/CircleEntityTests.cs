@@ -19,7 +19,7 @@ public class CircleEntityTests
         };
 
         // Assert
-        circle.Status.Should().Be(CircleStatus.Draft);
+        circle.Status.Should().Be(CircleStatus.Forming);
         circle.StartedAt.Should().BeNull();
         circle.CompletedAt.Should().BeNull();
         circle.Members.Should().BeEmpty();

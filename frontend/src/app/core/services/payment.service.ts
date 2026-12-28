@@ -18,9 +18,18 @@ export class PaymentService {
       amount: request.amount,
       paymentMethod: request.paymentMethod || 'Cash',
       notes: request.notes || null,
+      receiptUrl: request.receiptUrl || null,
       isLate: request.isLate || false
     };
     return this.http.post<Payment>(`/api/rounds/${request.roundId}/payments`, payload);
+  }
+
+  verifyPayment(paymentId: number): Observable<Payment> {
+    return this.http.post<Payment>(`/api/payments/${paymentId}/verify`, {});
+  }
+
+  rejectPayment(paymentId: number, reason?: string): Observable<Payment> {
+    return this.http.post<Payment>(`/api/payments/${paymentId}/reject`, { reason: reason || null });
   }
 
   getPayments(filter?: PaymentHistoryFilter): Observable<Payment[]> {

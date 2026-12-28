@@ -1,14 +1,22 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { catchError, throwError } from 'rxjs';
 
 const STORAGE_KEY = 'ekub_auth_session';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
+  const router = inject(Router);
+  let hasToken = false;
+
   if (req.url.startsWith('/api')) {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
         const session = JSON.parse(stored);
-        if (session?.token) {
+        const expired = session?.expiresAt && Date.parse(session.expiresAt) <= Date.now();
+        if (session?.token && !expired) {
+          hasToken = true;
           req = req.clone({
             setHeaders: {
               Authorization: `Bearer ${session.token}`
@@ -21,5 +29,23 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
     }
   }
 
-  return next(req);
+  return next(req).pipe(
+    catchError((err: unknown) => {
+      if (
+        err instanceof HttpErrorResponse &&
+        err.status === 401 &&
+        hasToken &&
+        !req.url.includes('/api/auth/login') &&
+        !req.url.includes('/api/auth/register')
+      ) {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+        if (!router.url.startsWith('/login')) {
+          router.navigate(['/login'], { queryParams: { reason: 'expired' } });
+        }
+      }
+      return throwError(() => err);
+    })
+  );
 };

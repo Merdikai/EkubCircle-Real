@@ -59,9 +59,21 @@ public static class DependencyInjection
             }
             else
             {
+                var envName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                    ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
+                    ?? "Production";
+                var allowFallback = configuration.GetValue<bool?>("Database:AllowSqliteFallback")
+                    ?? !envName.Equals("Production", StringComparison.OrdinalIgnoreCase);
+
+                if (!allowFallback)
+                {
+                    throw new InvalidOperationException(
+                        "PostgreSQL is unavailable or in recovery mode (57P03), and SQLite fallback is disabled in Production.");
+                }
+
                 Console.ForegroundColor = ConsoleColor.Yellow;
                 Console.WriteLine("[EkubCircle Resilient DB] PostgreSQL is offline or in recovery mode (57P03).");
-                Console.WriteLine("[EkubCircle Resilient DB] Automatically engaging SQLite fallback ('Data Source=ekubcircle.db') for zero-downtime availability.");
+                Console.WriteLine("[EkubCircle Resilient DB] Automatically engaging SQLite fallback ('Data Source=ekubcircle.db') for non-production availability.");
                 Console.ResetColor();
 
                 services.AddDbContext<EkubDbContext>(options => options.UseSqlite("Data Source=ekubcircle.db"));

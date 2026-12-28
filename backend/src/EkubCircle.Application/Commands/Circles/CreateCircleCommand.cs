@@ -11,5 +11,8 @@ public record CreateCircleCommand(
     string? Description = null,
     string Category = "Community",
     bool IsPublic = true,
-    int MaxMembers = 10
+    int MaxMembers = 10,
+    int GracePeriodHours = 24,
+    decimal LateFeePercent = 0m,
+    decimal OrganizerFeePercent = 0m
 ) : IRequest<CircleDetailDto>;

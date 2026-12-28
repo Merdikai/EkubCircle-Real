@@ -60,17 +60,20 @@ describe('RoundService (HTTP Mock Spec)', () => {
 
     req.flush({
       roundId: 101,
-      circleId: 5,
+      roundNumber: 2,
       potAmount: 20000,
       receiverMemberId: 2,
-      receiverFullName: 'Solomon Desta',
+      receiverName: 'Solomon Desta',
+      paidOutAt: '2026-12-28T00:00:00Z',
       roundStatus: 'PaidOut',
+      circleStatus: 'Active',
       nextRoundNumber: 3,
-      allRoundsCompleted: false
+      message: 'Payout disbursed.'
     });
 
     const payout = await resultPromise;
     expect(payout.roundStatus).toBe('PaidOut');
+    expect(payout.receiverName).toBe('Solomon Desta');
     expect(payout.potAmount).toBe(20000);
     expect(payout.nextRoundNumber).toBe(3);
   });
@@ -82,10 +85,14 @@ describe('RoundService (HTTP Mock Spec)', () => {
     expect(req.request.method).toBe('POST');
 
     req.flush({
+      roundId: 102,
+      roundNumber: 2,
       winnerMemberId: 7,
       winnerName: 'Abebe Bikila',
+      winnerEmail: 'organizer@ekub.local',
       eligibleCandidatesCount: 5,
-      isFairDraw: true
+      drawnAt: '2026-12-28T00:00:00Z',
+      message: 'Fair draw completed.'
     });
 
     const draw = await resultPromise;

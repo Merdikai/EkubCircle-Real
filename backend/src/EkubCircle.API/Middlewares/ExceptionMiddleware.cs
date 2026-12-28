@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.EntityFrameworkCore;
 using EkubCircle.Application.Exceptions;
 using EkubCircle.Domain.Exceptions;
 
@@ -36,17 +37,26 @@ public class ExceptionMiddleware
         var statusCode = exception switch
         {
             KeyNotFoundException or NotFoundException => HttpStatusCode.NotFound,
-            UnauthorizedAccessException => HttpStatusCode.Unauthorized,
+            UnauthorizedAccessException => HttpStatusCode.Forbidden,
+            DbUpdateConcurrencyException => HttpStatusCode.Conflict,
+            DbUpdateException => HttpStatusCode.Conflict,
             InvalidOperationException or ArgumentException or BusinessRuleViolationException or EkubRuleViolationException => HttpStatusCode.BadRequest,
             _ => HttpStatusCode.InternalServerError
         };
 
         context.Response.StatusCode = (int)statusCode;
 
+        var safeMessage = statusCode switch
+        {
+            HttpStatusCode.InternalServerError => "An unexpected server error occurred.",
+            HttpStatusCode.Conflict => "The request conflicted with a concurrent update or existing record. Please refresh and try again.",
+            _ => exception.Message
+        };
+
         var response = new
         {
             status = (int)statusCode,
-            message = exception.Message
+            message = safeMessage
         };
 
         var json = JsonSerializer.Serialize(response);

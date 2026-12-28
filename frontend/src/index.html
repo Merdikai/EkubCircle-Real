@@ -7,6 +7,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="EkubCircle: Enterprise-grade Ethiopian Rotating Savings and Credit Ledger built with modern Angular and ASP.NET Core">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('ekub_theme_preference');
+        if (t === 'dark' || t === 'light') {
+          document.documentElement.setAttribute('data-theme', t);
+        }
+        var l = localStorage.getItem('ekub_language_preference');
+        if (l === 'am' || l === 'en') {
+          document.documentElement.setAttribute('lang', l);
+        }
+      } catch (e) {}
+    })();
+  </script>
   
   <!-- Google Fonts: Plus Jakarta Sans & Noto Sans Ethiopic -->
   <link rel="preconnect" href="https://fonts.googleapis.com">

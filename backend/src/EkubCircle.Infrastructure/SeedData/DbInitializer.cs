@@ -7,7 +7,7 @@ namespace EkubCircle.Infrastructure.SeedData;
 
 public static class DbInitializer
 {
-    public static async Task SeedAsync(EkubDbContext context)
+    public static async Task SeedAsync(EkubDbContext context, bool seedDemoData = true)
     {
         if (!context.Database.IsRelational() || context.Database.IsNpgsql())
         {
@@ -17,6 +17,11 @@ public static class DbInitializer
         {
             await context.Database.MigrateAsync();
             await EnsureSqliteUpgradeSchemaAsync(context);
+        }
+
+        if (!seedDemoData)
+        {
+            return;
         }
 
         if (await context.Users.AnyAsync())
@@ -117,7 +122,11 @@ public static class DbInitializer
             Description = "Weekly rotating savings circle for Addis tech builders, designers, and engineers.",
             Category = CircleCategory.Tech,
             IsPublic = true,
+            InviteCode = "EK-BOLE-2026",
             ContributionAmount = 1000m,
+            GracePeriodHours = 24,
+            LateFeePercent = 2m,
+            OrganizerFeePercent = 0m,
             Frequency = CircleFrequency.Weekly,
             MaxMembers = 5,
             Status = CircleStatus.Active,
@@ -133,7 +142,11 @@ public static class DbInitializer
             Description = "Monthly capital-building Ekub for local merchants and shop owners around Arat Kilo.",
             Category = CircleCategory.Business,
             IsPublic = true,
+            InviteCode = "EK-ARAT-2026",
             ContributionAmount = 2500m,
+            GracePeriodHours = 48,
+            LateFeePercent = 2.5m,
+            OrganizerFeePercent = 1m,
             Frequency = CircleFrequency.Monthly,
             MaxMembers = 10,
             Status = CircleStatus.Forming,
@@ -362,7 +375,24 @@ public static class DbInitializer
             "ALTER TABLE \"Circles\" ADD COLUMN \"Description\" TEXT NULL;",
             "ALTER TABLE \"Circles\" ADD COLUMN \"Category\" TEXT NOT NULL DEFAULT 'Community';",
             "ALTER TABLE \"Circles\" ADD COLUMN \"IsPublic\" INTEGER NOT NULL DEFAULT 1;",
-            "ALTER TABLE \"Payments\" ADD COLUMN \"TransactionReference\" TEXT NULL;"
+            "ALTER TABLE \"Payments\" ADD COLUMN \"TransactionReference\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"InviteCode\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"GracePeriodHours\" INTEGER NOT NULL DEFAULT 24;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"LateFeePercent\" TEXT NOT NULL DEFAULT '0';",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"OrganizerFeePercent\" TEXT NOT NULL DEFAULT '0';",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"PausedAt\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"CancelledAt\" TEXT NULL;",
+            "ALTER TABLE \"Users\" ADD COLUMN \"ConcurrencyVersion\" INTEGER NOT NULL DEFAULT 0;",
+            "ALTER TABLE \"Users\" ADD COLUMN \"LatePaymentCount\" INTEGER NOT NULL DEFAULT 0;",
+            "ALTER TABLE \"Users\" ADD COLUMN \"CompletedCirclesCount\" INTEGER NOT NULL DEFAULT 0;",
+            "ALTER TABLE \"Rounds\" ADD COLUMN \"FeeAmount\" TEXT NOT NULL DEFAULT '0';",
+            "ALTER TABLE \"Rounds\" ADD COLUMN \"NetPayoutAmount\" TEXT NOT NULL DEFAULT '0';",
+            "ALTER TABLE \"Rounds\" ADD COLUMN \"ConcurrencyVersion\" INTEGER NOT NULL DEFAULT 0;",
+            "ALTER TABLE \"Payments\" ADD COLUMN \"PenaltyAmount\" TEXT NOT NULL DEFAULT '0';",
+            "ALTER TABLE \"Payments\" ADD COLUMN \"ReceiptUrl\" TEXT NULL;",
+            "ALTER TABLE \"Payments\" ADD COLUMN \"RejectionReason\" TEXT NULL;",
+            "ALTER TABLE \"Payments\" ADD COLUMN \"VerifiedByUserId\" INTEGER NULL;",
+            "ALTER TABLE \"Payments\" ADD COLUMN \"VerifiedAt\" TEXT NULL;"
         };
 
         foreach (var alter in alterStatements)
@@ -392,6 +422,22 @@ public static class DbInitializer
         if (member2.WalletBalance == 0m) { member2.WalletBalance = 5000m; }
         if (member3.WalletBalance == 0m) { member3.WalletBalance = 6000m; }
 
+        // Ensure existing seeded circles have invite codes
+        var circlesWithoutCodes = await context.Circles
+            .Where(c => c.InviteCode == null || c.InviteCode == "")
+            .ToListAsync();
+        foreach (var c in circlesWithoutCodes)
+        {
+            c.InviteCode = c.Name switch
+            {
+                "Bole Tech Savings Circle" => "EK-BOLE-2026",
+                "Arat Kilo Traders Ekub" => "EK-ARAT-2026",
+                "Piassa Coffee Guild Ekub" => "EK-PIAS-2026",
+                "CMC Diaspora Unity Ekub" => "EK-CMCD-2026",
+                _ => Circle.GenerateInviteCode()
+            };
+        }
+
         // Seed additional Completed and Public Discovery Circles if absent
         if (!await context.Circles.AnyAsync(c => c.Name == "Piassa Coffee Guild Ekub"))
         {
@@ -401,7 +447,11 @@ public static class DbInitializer
                 Description = "Historic Piassa coffee roasters & cafe owners savings rotation — successfully completed all 3 rounds!",
                 Category = CircleCategory.Business,
                 IsPublic = true,
+                InviteCode = "EK-PIAS-2026",
                 ContributionAmount = 2000m,
+                GracePeriodHours = 24,
+                LateFeePercent = 0m,
+                OrganizerFeePercent = 0m,
                 Frequency = CircleFrequency.Monthly,
                 MaxMembers = 3,
                 Status = CircleStatus.Completed,
@@ -417,7 +467,11 @@ public static class DbInitializer
                 Description = "Open savings circle welcoming diaspora and local families building toward home & education goals.",
                 Category = CircleCategory.Diaspora,
                 IsPublic = true,
+                InviteCode = "EK-CMCD-2026",
                 ContributionAmount = 5000m,
+                GracePeriodHours = 48,
+                LateFeePercent = 1.5m,
+                OrganizerFeePercent = 1m,
                 Frequency = CircleFrequency.Monthly,
                 MaxMembers = 8,
                 Status = CircleStatus.Forming,

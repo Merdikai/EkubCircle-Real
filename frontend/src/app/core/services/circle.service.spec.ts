@@ -109,15 +109,35 @@ describe('CircleService (HTTP Mock Spec)', () => {
     expect(req.request.method).toBe('POST');
 
     req.flush({
-      circleId: 15,
+      id: 15,
+      name: 'Started Circle',
       status: 'Active',
       totalRounds: 5,
-      message: 'Circle started successfully'
+      members: []
     });
 
     const res = await resultPromise;
-    expect(res.circleId).toBe(15);
+    expect(res.id).toBe(15);
     expect(res.status).toBe('Active');
     expect(res.totalRounds).toBe(5);
+  });
+
+  it('joinByInviteCode(code) issues POST /api/circles/join-by-code', async () => {
+    const resultPromise = firstValueFrom(service.joinByInviteCode('EK-TEST-2026'));
+
+    const req = httpMock.expectOne(r => r.url.endsWith('/api/circles/join-by-code'));
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ inviteCode: 'EK-TEST-2026' });
+
+    req.flush({
+      id: 22,
+      name: 'Private Invite Ekub',
+      status: 'Forming',
+      inviteCode: 'EK-TEST-2026'
+    });
+
+    const res = await resultPromise;
+    expect(res.id).toBe(22);
+    expect(res.inviteCode).toBe('EK-TEST-2026');
   });
 });

@@ -10,6 +10,7 @@ public class CircleMemberConfiguration : IEntityTypeConfiguration<CircleMember>
     {
         builder.HasKey(cm => cm.Id);
         builder.HasIndex(cm => new { cm.CircleId, cm.UserId }).IsUnique();
+        builder.HasIndex(cm => new { cm.CircleId, cm.MemberOrder });
         builder.Property(cm => cm.RoleInCircle).IsRequired().HasMaxLength(50);
 
         builder.Ignore(cm => cm.HasWon);

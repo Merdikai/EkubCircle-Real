@@ -19,6 +19,7 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
     public async Task<CircleDetailDto> Handle(GetCircleByIdQuery request, CancellationToken cancellationToken)
     {
         var circle = await _context.Circles
+            .AsNoTracking()
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members)
                 .ThenInclude(m => m.User)
@@ -40,7 +41,7 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
         var currentRound = circle.Rounds.FirstOrDefault(r => r.Status == RoundStatus.Open);
         var totalSaved = circle.Rounds
             .SelectMany(r => r.Payments)
-            .Where(p => p.PaymentType == PaymentType.Contribution)
+            .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
             .Sum(p => p.Amount);
         var nextDue = currentRound?.DueDate;
         int? nextDays = nextDue.HasValue
@@ -54,14 +55,20 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
             Description = circle.Description,
             Category = circle.Category,
             IsPublic = circle.IsPublic,
+            InviteCode = circle.InviteCode,
             MaxMembers = circle.MaxMembers,
             ContributionAmount = circle.ContributionAmount,
+            GracePeriodHours = circle.GracePeriodHours,
+            LateFeePercent = circle.LateFeePercent,
+            OrganizerFeePercent = circle.OrganizerFeePercent,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
             CreatedByUserId = circle.CreatedByUserId,
             CreatedByUserName = circle.CreatedByUser?.FullName ?? string.Empty,
             CreatedAt = circle.CreatedAt,
             StartedAt = circle.StartedAt,
+            PausedAt = circle.PausedAt,
+            CancelledAt = circle.CancelledAt,
             CompletedAt = circle.CompletedAt,
             MemberCount = circle.Members.Count,
             IsCurrentUserMember = isMember,

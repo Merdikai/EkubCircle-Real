@@ -6,7 +6,7 @@
     <div class="hero-left">
       <span class="hero-label">Available Ekub Wallet Balance</span>
       <h2 class="hero-balance">{{ (summary()?.balance ?? authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</h2>
-      <p class="hero-sub">Real-time ledger synced with SQLite/PostgreSQL backend</p>
+      <p class="hero-sub">Real-time ledger secured with immutable transaction references</p>
     </div>
     <div class="hero-actions">
       <button class="btn btn-gold" (click)="openDeposit()">+ {{ languageService.t().deposit }}</button>
@@ -91,20 +91,20 @@
 <!-- Deposit Modal -->
 @if (isDepositModalOpen()) {
   <div class="w-modal-backdrop" (click)="closeModals()">
-    <div class="ekub-card w-modal" (click)="$event.stopPropagation()">
+    <div class="ekub-card w-modal" role="dialog" aria-modal="true" aria-label="Deposit funds to wallet" (click)="$event.stopPropagation()">
       <h3>Deposit Funds to Wallet</h3>
       <p class="text-muted">Instant simulated top-up via Ethiopian digital channels.</p>
-      <label class="w-label">Amount (ETB)</label>
-      <input type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
-      <label class="w-label">Channel</label>
-      <select [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
+      <label for="w-dep-amount" class="w-label">Amount (ETB)</label>
+      <input id="w-dep-amount" type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
+      <label for="w-dep-channel" class="w-label">Channel</label>
+      <select id="w-dep-channel" [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
         @for (ch of channels; track ch) { <option [value]="ch">{{ ch }}</option> }
       </select>
-      <label class="w-label">Notes (optional)</label>
-      <input type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="e.g. Weekly Ekub reserve" class="w-input" />
+      <label for="w-dep-notes" class="w-label">Notes (optional)</label>
+      <input id="w-dep-notes" type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="e.g. Weekly Ekub reserve" class="w-input" />
       <div class="w-modal-actions">
-        <button class="btn btn-outline" (click)="closeModals()">Cancel</button>
-        <button class="btn btn-primary" [disabled]="isSubmitting()" (click)="confirmDeposit()">
+        <button type="button" class="btn btn-outline" [disabled]="isSubmitting()" (click)="closeModals()">Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="isSubmitting()" (click)="confirmDeposit()">
           {{ isSubmitting() ? 'Processing...' : 'Confirm Deposit' }}
         </button>
       </div>
@@ -115,20 +115,20 @@
 <!-- Withdraw Modal -->
 @if (isWithdrawModalOpen()) {
   <div class="w-modal-backdrop" (click)="closeModals()">
-    <div class="ekub-card w-modal" (click)="$event.stopPropagation()">
+    <div class="ekub-card w-modal" role="dialog" aria-modal="true" aria-label="Withdraw funds from wallet" (click)="$event.stopPropagation()">
       <h3>Withdraw Funds</h3>
       <p class="text-muted">Available: {{ (summary()?.balance ?? 0) | etbCurrency }}</p>
-      <label class="w-label">Amount (ETB)</label>
-      <input type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
-      <label class="w-label">Destination Channel</label>
-      <select [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
+      <label for="w-wd-amount" class="w-label">Amount (ETB)</label>
+      <input id="w-wd-amount" type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
+      <label for="w-wd-channel" class="w-label">Destination Channel</label>
+      <select id="w-wd-channel" [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
         @for (ch of channels; track ch) { <option [value]="ch">{{ ch }}</option> }
       </select>
-      <label class="w-label">Notes (optional)</label>
-      <input type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="Account or phone note" class="w-input" />
+      <label for="w-wd-notes" class="w-label">Notes (optional)</label>
+      <input id="w-wd-notes" type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="Account or phone note" class="w-input" />
       <div class="w-modal-actions">
-        <button class="btn btn-outline" (click)="closeModals()">Cancel</button>
-        <button class="btn btn-primary" [disabled]="isSubmitting()" (click)="confirmWithdraw()">
+        <button type="button" class="btn btn-outline" [disabled]="isSubmitting()" (click)="closeModals()">Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="isSubmitting()" (click)="confirmWithdraw()">
           {{ isSubmitting() ? 'Processing...' : 'Confirm Withdrawal' }}
         </button>
       </div>

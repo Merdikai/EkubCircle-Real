@@ -9,7 +9,7 @@ import { ToastService, ToastMessage } from './toast.service';
   template: `
     <div class="toast-container" aria-live="polite">
       @for (t of toastService.toasts(); track t.id) {
-        <div class="toast-item" [ngClass]="'toast-' + t.type">
+        <div class="toast-item" [ngClass]="'toast-' + t.type" [attr.role]="t.type === 'error' ? 'alert' : 'status'" [attr.aria-live]="t.type === 'error' ? 'assertive' : 'polite'">
           <div class="toast-icon">
             @switch (t.type) {
               @case ('success') {
@@ -56,7 +56,7 @@ import { ToastService, ToastMessage } from './toast.service';
       position: fixed;
       top: 24px;
       right: 24px;
-      z-index: 9999;
+      z-index: var(--z-toast, 1200);
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -64,9 +64,18 @@ import { ToastService, ToastMessage } from './toast.service';
       pointer-events: none;
     }
 
+    @media (max-width: 480px) {
+      .toast-container {
+        top: 12px;
+        left: 12px;
+        right: 12px;
+        max-width: none;
+      }
+    }
+
     .toast-item {
       pointer-events: auto;
-      background: #ffffff;
+      background: var(--color-surface-card, #ffffff);
       border-radius: var(--radius-md);
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15), 0 2px 6px rgba(0, 0, 0, 0.05);
       padding: 12px 16px;

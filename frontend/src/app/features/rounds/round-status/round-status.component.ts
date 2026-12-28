@@ -1,20 +1,21 @@
-import { Component, inject, signal, computed, input, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, input, effect, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CircleService, MemberService, RoundService, PaymentService, AuthService } from '../../../core/services';
 import { Circle, CircleMember, CurrentRoundMember, Round } from '../../../core/models';
-import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService } from '../../../shared';
+import { extractApiError } from '../../../core/utils/api-error.util';
+import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent } from '../../../shared';
 import { PayoutConfirmationModalComponent } from '../payout-confirmation-modal/payout-confirmation-modal.component';
 
 @Component({
   selector: 'app-round-status',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, PayoutConfirmationModalComponent],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ConfirmationModalComponent, PayoutConfirmationModalComponent],
   templateUrl: './round-status.component.html',
   styleUrls: ['./round-status.component.css']
 })
-export class RoundStatusComponent implements OnInit {
+export class RoundStatusComponent {
   circleId = input.required<string>();
 
   circleService = inject(CircleService);
@@ -29,7 +30,6 @@ export class RoundStatusComponent implements OnInit {
   currentRound = signal<Round | null>(null);
   isLoading = signal<boolean>(true);
 
-  // Merge real server payment state from currentRound.members (fixes paidThisRound always false bug!)
   roundMembers = computed<CurrentRoundMember[]>(() => {
     const r = this.currentRound();
     if (r?.members && r.members.length > 0) {
@@ -47,6 +47,28 @@ export class RoundStatusComponent implements OnInit {
     }));
   });
 
+  isOrganizerOrAdmin = computed(() =>
+    this.authService.isOrganizerOf(this.circle()) || this.authService.isAdmin()
+  );
+
+  selectableMembers = computed(() => {
+    const list = this.roundMembers();
+    if (this.isOrganizerOrAdmin()) return list;
+    const myId = this.authService.currentUser()?.id;
+    return list.filter(m => m.userId === myId);
+  });
+
+  canOpenTopPaymentButton = computed(() => {
+    const r = this.currentRound();
+    if (!r || r.status !== 'Open') return false;
+    const c = this.circle();
+    if (c && (c.status === 'Paused' || c.status === 'Cancelled')) return false;
+    if (this.isOrganizerOrAdmin()) return true;
+    const myId = this.authService.currentUser()?.id;
+    const mine = this.roundMembers().find(m => m.userId === myId);
+    return !!mine && !mine.hasPaidThisRound && mine.paymentStatus !== 'Pending';
+  });
+
   // Record Payment Modal State
   isPaymentModalOpen = signal<boolean>(false);
   selectedMemberId = signal<number | null>(null);
@@ -55,55 +77,89 @@ export class RoundStatusComponent implements OnInit {
   markAsLate = signal<boolean>(false);
   isSubmittingPayment = signal<boolean>(false);
 
-  // Payout Modal State
+  // Payout & Fair Draw Modal States
   isPayoutModalOpen = signal<boolean>(false);
   isSubmittingPayout = signal<boolean>(false);
+  isDrawModalOpen = signal<boolean>(false);
   isDrawingWinner = signal<boolean>(false);
 
-  ngOnInit(): void {
-    this.loadRoundData();
+  constructor() {
+    effect(() => {
+      const id = this.circleId();
+      if (id) {
+        this.loadRoundData();
+      }
+    });
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isPaymentModalOpen() && !this.isSubmittingPayment()) {
+      this.closePaymentModal();
+    }
   }
 
   loadRoundData(): void {
     const id = parseInt(this.circleId(), 10);
+    if (!id) return;
     this.isLoading.set(true);
 
     this.circleService.getCircleById(id).subscribe({
       next: (c) => {
         this.circle.set(c);
         this.memberService.getCircleMembers(id).subscribe({
-          next: (m) => this.members.set(m)
+          next: (m) => this.members.set(m),
+          error: () => {}
         });
         this.roundService.getCurrentRound(id).subscribe({
           next: (r) => {
             this.currentRound.set(r);
             this.isLoading.set(false);
           },
-          error: () => this.isLoading.set(false)
+          error: () => {
+            this.currentRound.set(null);
+            this.isLoading.set(false);
+          }
         });
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.circle.set(null);
+        this.isLoading.set(false);
+        this.toastService.error('Error', extractApiError(err, 'Could not load circle round.'));
+      }
     });
   }
 
   canPayFor(m: CurrentRoundMember): boolean {
-    if (m.hasPaidThisRound) return false;
+    if (m.hasPaidThisRound || m.paymentStatus === 'Pending') return false;
     if (this.currentRound()?.status !== 'Open') return false;
-    return this.authService.isOrganizerOf(this.circle()) ||
-           this.authService.isAdmin() ||
-           m.userId === this.authService.currentUser()?.id;
+    const c = this.circle();
+    if (c && (c.status === 'Paused' || c.status === 'Cancelled')) return false;
+    return this.isOrganizerOrAdmin() || m.userId === this.authService.currentUser()?.id;
+  }
+
+  isSelfSelectedMember(): boolean {
+    const selId = this.selectedMemberId();
+    const m = this.roundMembers().find(x => x.memberId === selId);
+    return !!m && m.userId === this.authService.currentUser()?.id;
   }
 
   openPaymentModal(memberId?: number): void {
+    this.paymentNotes.set('');
+    this.markAsLate.set(false);
     const list = this.roundMembers();
     if (memberId) {
       this.selectedMemberId.set(memberId);
-    } else if (this.authService.isOrganizerOf(this.circle()) || this.authService.isAdmin()) {
-      const unpaid = list.find(m => !m.hasPaidThisRound);
+    } else if (this.isOrganizerOrAdmin()) {
+      const unpaid = list.find(m => !m.hasPaidThisRound && m.paymentStatus !== 'Pending');
       this.selectedMemberId.set(unpaid ? unpaid.memberId : (list[0]?.memberId ?? null));
     } else {
       const self = list.find(m => m.userId === this.authService.currentUser()?.id);
       this.selectedMemberId.set(self?.memberId ?? null);
+    }
+    // Never default organizer paying another member to Wallet (server forbids it)
+    if (!this.isSelfSelectedMember() && this.selectedPaymentMethod() === 'Wallet') {
+      this.selectedPaymentMethod.set('Telebirr');
     }
     this.isPaymentModalOpen.set(true);
   }
@@ -112,7 +168,11 @@ export class RoundStatusComponent implements OnInit {
     this.isPaymentModalOpen.set(false);
   }
 
-  conductFairDraw(): void {
+  promptFairDraw(): void {
+    this.isDrawModalOpen.set(true);
+  }
+
+  confirmFairDraw(): void {
     const r = this.currentRound();
     if (!r) return;
 
@@ -123,13 +183,37 @@ export class RoundStatusComponent implements OnInit {
     this.roundService.drawWinner(roundId).subscribe({
       next: (res) => {
         this.isDrawingWinner.set(false);
+        this.isDrawModalOpen.set(false);
         this.toastService.success('Fair Draw Completed!', res.message);
         this.loadRoundData();
       },
       error: (err) => {
         this.isDrawingWinner.set(false);
-        this.toastService.error('Draw Blocked', err.error?.detail || err.error?.message || 'Could not conduct draw.');
+        this.isDrawModalOpen.set(false);
+        this.toastService.error('Draw Blocked', extractApiError(err, 'Could not conduct draw.'));
       }
+    });
+  }
+
+  verifyMemberPayment(m: CurrentRoundMember): void {
+    if (!m.paymentId) return;
+    this.paymentService.verifyPayment(m.paymentId).subscribe({
+      next: () => {
+        this.toastService.success('Payment Verified', `${m.fullName}'s contribution is now confirmed.`);
+        this.loadRoundData();
+      },
+      error: (err) => this.toastService.error('Verification Failed', extractApiError(err, 'Could not verify payment.'))
+    });
+  }
+
+  rejectMemberPayment(m: CurrentRoundMember): void {
+    if (!m.paymentId) return;
+    this.paymentService.rejectPayment(m.paymentId, 'Reference could not be verified by organizer.').subscribe({
+      next: () => {
+        this.toastService.info('Payment Rejected', `${m.fullName} has been notified to resubmit.`);
+        this.loadRoundData();
+      },
+      error: (err) => this.toastService.error('Rejection Failed', extractApiError(err, 'Could not reject payment.'))
     });
   }
 
@@ -142,6 +226,7 @@ export class RoundStatusComponent implements OnInit {
     const roundId = r.roundId || r.id;
     if (!roundId) return;
 
+    const paidMember = this.roundMembers().find(m => m.memberId === memId);
     this.isSubmittingPayment.set(true);
     const chosenMethod = this.selectedPaymentMethod();
 
@@ -161,17 +246,23 @@ export class RoundStatusComponent implements OnInit {
         this.isPaymentModalOpen.set(false);
         this.paymentNotes.set('');
         this.markAsLate.set(false);
-        if (chosenMethod === 'Wallet') {
-          this.authService.updateWalletBalance(-payment.amount);
+        // Only deduct current user's wallet balance when paying for SELF
+        if (chosenMethod === 'Wallet' && paidMember?.userId === this.authService.currentUser()?.id) {
+          this.authService.updateWalletBalance(-(payment.amount + (payment.penaltyAmount ?? 0)));
         }
         const refText = payment.transactionReference ? ` (Ref: ${payment.transactionReference})` : '';
-        this.toastService.success('Payment Recorded', `ETB ${payment.amount} recorded via ${payment.paymentMethod || chosenMethod}${refText}.`);
+        const pendingMsg = payment.status === 'Pending'
+          ? ' Submitted for organizer verification.'
+          : '';
+        this.toastService.success(
+          payment.status === 'Pending' ? 'Payment Submitted' : 'Payment Recorded',
+          `ETB ${payment.amount} via ${payment.paymentMethod || chosenMethod}${refText}.${pendingMsg}`
+        );
         this.loadRoundData();
       },
       error: (err) => {
         this.isSubmittingPayment.set(false);
-        const errorDetail = err.error?.detail || err.error?.message || 'Payment failed or was duplicate.';
-        this.toastService.error('Payment Error', errorDetail);
+        this.toastService.error('Payment Error', extractApiError(err, 'Payment failed or was duplicate.'));
       }
     });
   }
@@ -202,7 +293,7 @@ export class RoundStatusComponent implements OnInit {
       },
       error: (err) => {
         this.isSubmittingPayout.set(false);
-        this.toastService.error('Payout Blocked', err.error?.detail || err.error?.message || 'Cannot disburse pot until all members contribute.');
+        this.toastService.error('Payout Blocked', extractApiError(err, 'Cannot disburse pot until all members have verified Paid contributions.'));
       }
     });
   }

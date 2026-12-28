@@ -25,7 +25,7 @@ jobs:
       - name: Build Solution
         run: dotnet build backend/EkubCircle.sln --no-restore -c Release
 
-      - name: Run xUnit Test Suite (91 Tests)
+      - name: Run xUnit Test Suite (97 Tests)
         run: dotnet test backend/EkubCircle.sln --no-build -c Release --verbosity normal
 
   frontend-test:
@@ -51,5 +51,5 @@ jobs:
       - name: Build Angular Application
         run: npm run build
 
-      - name: Run Vitest Unit & Component Specs (25 Tests)
+      - name: Run Vitest Unit & Component Specs (26 Tests)
         run: npm test

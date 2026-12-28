@@ -2,7 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterModule } from '@angular/router';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { CircleService, MemberService, AuthService } from '../../../core/services';
+import { extractApiError } from '../../../core/utils/api-error.util';
 import { ToastService } from '../../../shared';
 
 @Component({
@@ -32,22 +35,19 @@ export class CreateCircleComponent {
   constructor() {
     const user = this.authService.currentUser();
     const orgEmail = user?.email || 'organizer@ekub.local';
-    this.invitedMembers.set([
-      `${orgEmail} (Organizer)`,
-      'member1@ekub.local',
-      'member2@ekub.local'
-    ]);
+    this.invitedMembers.set([`${orgEmail} (Organizer)`]);
 
     this.circleForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
       description: [''],
       category: ['Community', [Validators.required]],
       isPublic: [true],
-      maxMembers: [10, [Validators.required, Validators.min(2)]],
+      maxMembers: [10, [Validators.required, Validators.min(2), Validators.max(200)]],
       contributionAmount: [1000, [Validators.required, Validators.min(100)]],
-      targetAmount: [12000, [Validators.required, Validators.min(500)]],
-      durationMonths: [12, [Validators.required]],
-      meetingLabel: ['Every Sunday at 4:00 PM', [Validators.required]]
+      gracePeriodHours: [24, [Validators.min(0), Validators.max(720)]],
+      lateFeePercent: [0, [Validators.min(0), Validators.max(25)]],
+      organizerFeePercent: [0, [Validators.min(0), Validators.max(15)]],
+      meetingLabel: ['Weekly', [Validators.required]]
     });
   }
 
@@ -70,8 +70,12 @@ export class CreateCircleComponent {
   }
 
   addMember(): void {
-    const val = this.newMemberInput().trim();
-    if (val && !this.invitedMembers().includes(val)) {
+    const val = this.newMemberInput().trim().toLowerCase();
+    if (!val || !val.includes('@')) {
+      this.toastService.warning('Invalid Email', 'Please enter a valid registered member email address.');
+      return;
+    }
+    if (!this.invitedMembers().includes(val)) {
       this.invitedMembers.update(list => [...list, val]);
       this.newMemberInput.set('');
     }
@@ -89,38 +93,53 @@ export class CreateCircleComponent {
     const formVal = this.circleForm.value;
 
     this.circleService.createCircle({
-      name: formVal.name,
+      name: formVal.name.trim(),
       description: formVal.description?.trim() || undefined,
       category: formVal.category,
       isPublic: !!formVal.isPublic,
       maxMembers: Number(formVal.maxMembers),
       contributionAmount: Number(formVal.contributionAmount),
-      meetingLabel: formVal.meetingLabel,
-      durationMonths: Number(formVal.durationMonths),
-      targetAmount: Number(formVal.targetAmount)
+      gracePeriodHours: Number(formVal.gracePeriodHours ?? 24),
+      lateFeePercent: Number(formVal.lateFeePercent ?? 0),
+      organizerFeePercent: Number(formVal.organizerFeePercent ?? 0),
+      meetingLabel: formVal.meetingLabel
     }).subscribe({
       next: (created) => {
-        // Invite members added in step 2 (skipping organizer at index 0)
         const emailsToInvite = this.invitedMembers()
           .slice(1)
           .map(e => e.replace(/\s*\(.*?\)/, '').trim())
-          .filter(e => e.length > 0);
+          .filter(e => e.length > 0 && e.includes('@'));
 
-        if (emailsToInvite.length > 0) {
-          emailsToInvite.forEach(email => {
-            this.memberService.addMember(created.id, { email }).subscribe({
-              error: () => {}
-            });
-          });
+        if (emailsToInvite.length === 0) {
+          this.isLoading.set(false);
+          this.toastService.success('Circle Created', `"${created.name}" is now Forming! Share code ${created.inviteCode || ''}.`);
+          this.router.navigate(['/circles', created.id]);
+          return;
         }
 
-        this.isLoading.set(false);
-        this.toastService.success('Circle Created', `"${created.name}" is now Forming! Invite members to start.`);
-        this.router.navigate(['/circles', created.id]);
+        const failed: string[] = [];
+        const requests = emailsToInvite.map(email =>
+          this.memberService.addMember(created.id, { email }).pipe(
+            catchError(() => {
+              failed.push(email);
+              return of(null);
+            })
+          )
+        );
+
+        forkJoin(requests).subscribe(() => {
+          this.isLoading.set(false);
+          if (failed.length > 0) {
+            this.toastService.warning('Circle Created', `"${created.name}" created, but could not add: ${failed.join(', ')}.`);
+          } else {
+            this.toastService.success('Circle Created', `"${created.name}" is Forming with ${emailsToInvite.length + 1} members!`);
+          }
+          this.router.navigate(['/circles', created.id]);
+        });
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
-        this.toastService.error('Creation Failed', 'Could not create circle. Please try again.');
+        this.toastService.error('Creation Failed', extractApiError(err, 'Could not create circle. Please try again.'));
       }
     });
   }

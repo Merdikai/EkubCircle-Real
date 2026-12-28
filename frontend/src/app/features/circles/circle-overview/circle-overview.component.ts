@@ -1,8 +1,9 @@
-import { Component, inject, signal, OnInit, input } from '@angular/core';
+import { Component, inject, signal, effect, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { CircleService, MemberService, RoundService, AuthService } from '../../../core/services';
 import { Circle, CircleMember, Round } from '../../../core/models';
+import { extractApiError } from '../../../core/utils/api-error.util';
 import { StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, ToastService, EthiopianDatePipe } from '../../../shared';
 import { CircleActivityPanelComponent } from './circle-activity-panel.component';
 
@@ -13,7 +14,7 @@ import { CircleActivityPanelComponent } from './circle-activity-panel.component'
   templateUrl: './circle-overview.component.html',
   styleUrls: ['./circle-overview.component.css']
 })
-export class CircleOverviewComponent implements OnInit {
+export class CircleOverviewComponent {
   circleId = input.required<string>();
 
   circleService = inject(CircleService);
@@ -28,34 +29,49 @@ export class CircleOverviewComponent implements OnInit {
   currentRound = signal<Round | null>(null);
   isLoading = signal<boolean>(true);
 
-  // Start Circle Modal
+  // Modals
   isStartModalOpen = signal<boolean>(false);
   isStarting = signal<boolean>(false);
+  isDeleteModalOpen = signal<boolean>(false);
+  isDeleting = signal<boolean>(false);
 
-  ngOnInit(): void {
-    this.loadCircleData();
+  constructor() {
+    effect(() => {
+      const id = this.circleId();
+      if (id) {
+        this.loadCircleData();
+      }
+    });
   }
 
   loadCircleData(): void {
     const id = parseInt(this.circleId(), 10);
+    if (!id) return;
     this.isLoading.set(true);
 
     this.circleService.getCircleById(id).subscribe({
       next: (c) => {
         this.circle.set(c);
         this.loadMembers(id);
-        this.loadCurrentRound(id);
+        if (c.status !== 'Forming' && c.status !== 'Draft') {
+          this.loadCurrentRound(id);
+        } else {
+          this.currentRound.set(null);
+          this.isLoading.set(false);
+        }
       },
-      error: () => {
+      error: (err) => {
+        this.circle.set(null);
         this.isLoading.set(false);
-        this.toastService.error('Error', 'Circle not found.');
+        this.toastService.error('Error', extractApiError(err, 'Circle not found.'));
       }
     });
   }
 
   loadMembers(id: number): void {
     this.memberService.getCircleMembers(id).subscribe({
-      next: (m) => this.members.set(m)
+      next: (m) => this.members.set(m),
+      error: () => {}
     });
   }
 
@@ -66,6 +82,34 @@ export class CircleOverviewComponent implements OnInit {
         this.isLoading.set(false);
       },
       error: () => this.isLoading.set(false)
+    });
+  }
+
+  copyInviteCode(): void {
+    const code = this.circle()?.inviteCode;
+    if (!code) return;
+    navigator.clipboard?.writeText(code).then(
+      () => this.toastService.success('Copied!', `Invite code ${code} copied to clipboard.`),
+      () => this.toastService.info('Invite Code', code)
+    );
+  }
+
+  togglePause(): void {
+    const c = this.circle();
+    if (!c) return;
+    const req$ = c.status === 'Paused'
+      ? this.circleService.resumeCircle(c.id)
+      : this.circleService.pauseCircle(c.id);
+
+    req$.subscribe({
+      next: (updated) => {
+        this.circle.set(updated);
+        this.toastService.success(
+          updated.status === 'Paused' ? 'Circle Paused' : 'Circle Resumed',
+          `"${updated.name}" is now ${updated.status}.`
+        );
+      },
+      error: (err) => this.toastService.error('Action Failed', extractApiError(err, 'Could not update circle status.'))
     });
   }
 
@@ -97,7 +141,7 @@ export class CircleOverviewComponent implements OnInit {
       },
       error: (err) => {
         this.isStarting.set(false);
-        this.toastService.error('Cannot Start Circle', err.error?.detail || 'Failed to start circle.');
+        this.toastService.error('Cannot Start Circle', extractApiError(err, 'Failed to start circle.'));
       }
     });
   }
@@ -105,15 +149,25 @@ export class CircleOverviewComponent implements OnInit {
   deleteFormingCircle(): void {
     const c = this.circle();
     if (!c || c.status !== 'Forming') return;
-    if (!confirm(`Delete forming circle "${c.name}"? This cannot be undone.`)) return;
+    this.isDeleteModalOpen.set(true);
+  }
+
+  confirmDeleteCircle(): void {
+    const c = this.circle();
+    if (!c) return;
+    this.isDeleting.set(true);
 
     this.circleService.deleteCircle(c.id).subscribe({
       next: () => {
+        this.isDeleting.set(false);
+        this.isDeleteModalOpen.set(false);
         this.toastService.success('Circle Deleted', `"${c.name}" was removed.`);
         this.router.navigate(['/circles']);
       },
       error: err => {
-        this.toastService.error('Cannot Delete', err.error?.message || 'Only the creator can delete a forming circle.');
+        this.isDeleting.set(false);
+        this.isDeleteModalOpen.set(false);
+        this.toastService.error('Cannot Delete', extractApiError(err, 'Only the creator can delete a forming circle.'));
       }
     });
   }

@@ -17,25 +17,30 @@
 
         <form (ngSubmit)="sendInvite()" class="invite-form">
           <div class="form-group">
-            <label class="form-label">Select Circle</label>
+            <label for="jr-circle-select" class="form-label">Select Forming Circle</label>
             <select
+              id="jr-circle-select"
               [ngModel]="selectedCircleId()"
               (ngModelChange)="selectedCircleId.set($event)"
               name="circleSelect"
               class="form-control"
               required
             >
-              @for (c of circles(); track c.id) {
-                <option [value]="c.id">
-                  {{ c.name }} ({{ c.status }})
+              @if (formingCircles().length === 0) {
+                <option [ngValue]="null" disabled>No forming circles available</option>
+              }
+              @for (c of formingCircles(); track c.id) {
+                <option [ngValue]="c.id">
+                  {{ c.name }} ({{ c.memberCount ?? 1 }}/{{ c.maxMembers ?? 10 }})
                 </option>
               }
             </select>
           </div>
 
           <div class="form-group">
-            <label class="form-label">Member Email</label>
+            <label for="jr-invite-email" class="form-label">Member Email</label>
             <input
+              id="jr-invite-email"
               type="email"
               [ngModel]="inviteEmail()"
               (ngModelChange)="inviteEmail.set($event)"
@@ -47,8 +52,9 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label">Invitation Message</label>
+            <label for="jr-invite-message" class="form-label">Invitation Message</label>
             <input
+              id="jr-invite-message"
               type="text"
               [ngModel]="inviteMessage()"
               (ngModelChange)="inviteMessage.set($event)"
@@ -61,7 +67,7 @@
           <button
             type="submit"
             class="btn btn-primary btn-block"
-            [disabled]="isSubmittingInvite() || !inviteEmail().trim()"
+            [disabled]="isSubmittingInvite() || !selectedCircleId() || !inviteEmail().trim()"
           >
             @if (isSubmittingInvite()) {
               Sending Invitation...
@@ -76,8 +82,17 @@
     <!-- Wireframe Screen 5: Pending Invitations & Join Requests List -->
     <div class="requests-list-card">
       <div class="panel-header">
-        <h3 class="panel-title">Pending Requests & Invitations</h3>
-        <span class="badge-count">{{ requests().length }} Active</span>
+        <h3 class="panel-title">Requests & Invitations</h3>
+        <span class="badge-count">{{ pendingCount() }} Pending</span>
+      </div>
+
+      <div class="tabs-row" style="display:flex; gap:8px; margin-bottom:14px;">
+        <button type="button" class="btn btn-sm" [class.btn-primary]="activeTab() === 'pending'" [class.btn-outline]="activeTab() !== 'pending'" (click)="activeTab.set('pending')">
+          Pending ({{ pendingCount() }})
+        </button>
+        <button type="button" class="btn btn-sm" [class.btn-primary]="activeTab() === 'history'" [class.btn-outline]="activeTab() !== 'history'" (click)="activeTab.set('history')">
+          History ({{ historyCount() }})
+        </button>
       </div>
 
       @if (isLoading()) {
@@ -85,7 +100,7 @@
           <div class="spinner"></div>
           <p>Loading join requests...</p>
         </div>
-      } @else if (requests().length === 0) {
+      } @else if (visibleRequests().length === 0) {
         <div class="empty-state">
           <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
             <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -93,12 +108,12 @@
             <line x1="20" y1="8" x2="20" y2="14"/>
             <line x1="23" y1="11" x2="17" y2="11"/>
           </svg>
-          <h4>No Pending Requests</h4>
-          <p>There are no outstanding membership requests or invitations at this moment.</p>
+          <h4>{{ activeTab() === 'pending' ? 'No Pending Requests' : 'No History Yet' }}</h4>
+          <p>{{ activeTab() === 'pending' ? 'There are no outstanding membership requests or invitations at this moment.' : 'Accepted and declined requests will appear here.' }}</p>
         </div>
       } @else {
         <div class="requests-list">
-          @for (req of requests(); track req.id) {
+          @for (req of visibleRequests(); track req.id) {
             <div class="request-item">
               <div class="request-main-row">
                 <div class="request-user-info">
@@ -115,13 +130,15 @@
 
               <div class="request-actions-row">
                 <span class="req-date">
-                  {{ req.createdAt | date:'mediumDate' }}
+                  {{ req.createdAt | ethiopianDate }}
                 </span>
-                @if (req.status === 'Pending') {
+                @if (canRespond(req)) {
                   <div class="action-buttons">
-                    <button class="btn btn-sm btn-outline" (click)="reject(req)">Decline</button>
-                    <button class="btn btn-sm btn-primary" (click)="accept(req)">Accept</button>
+                    <button type="button" class="btn btn-sm btn-outline" (click)="reject(req)">Decline</button>
+                    <button type="button" class="btn btn-sm btn-primary" (click)="accept(req)">Accept</button>
                   </div>
+                } @else if (req.status === 'Pending') {
+                  <span class="circle-tag">Awaiting response</span>
                 }
               </div>
             </div>

@@ -1,6 +1,6 @@
 import { CircleMember } from './member.model';
 
-export type CircleStatus = 'Forming' | 'Active' | 'Completed';
+export type CircleStatus = 'Draft' | 'Forming' | 'Active' | 'Paused' | 'Completed' | 'Cancelled';
 
 export interface Circle {
   id: number;
@@ -8,7 +8,10 @@ export interface Circle {
   description?: string | null;
   category?: string;
   isPublic?: boolean;
-  maxMembers?: number;
+  inviteCode?: string | null;
+  gracePeriodHours?: number;
+  lateFeePercent?: number;
+  organizerFeePercent?: number;
   contributionAmount: number; // In ETB / Birr
   meetingLabel: string; // e.g. "Weekly", "Monthly", descriptive label only
   status: CircleStatus;
@@ -16,7 +19,10 @@ export interface Circle {
   createdByUserName?: string;
   createdAt: string;
   startedAt?: string | null;
+  pausedAt?: string | null;
+  cancelledAt?: string | null;
   completedAt?: string | null;
+  maxMembers?: number;
   isCurrentUserMember?: boolean;
   hasPendingJoinRequest?: boolean;
   
@@ -38,10 +44,11 @@ export interface CreateCircleRequest {
   category?: string;
   isPublic?: boolean;
   maxMembers?: number;
+  gracePeriodHours?: number;
+  lateFeePercent?: number;
+  organizerFeePercent?: number;
   contributionAmount: number;
   meetingLabel: string;
-  durationMonths?: number;
-  targetAmount?: number;
 }
 
 export interface StartCircleResponse {

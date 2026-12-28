@@ -26,6 +26,12 @@ import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
             <div class="skeleton-box" style="height: 118px;"></div>
           }
         </div>
+      } @else if (errorMessage()) {
+        <div class="ekub-card" style="text-align:center; padding:40px 24px;">
+          <h3>Could not load analytics</h3>
+          <p class="text-muted" style="margin:8px 0 16px;">{{ errorMessage() }}</p>
+          <button type="button" class="btn btn-primary btn-sm" (click)="load()">Retry</button>
+        </div>
       } @else if (data()) {
         <!-- KPI Cards -->
         <section class="kpi-grid">
@@ -152,14 +158,14 @@ import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
     .kpi-value { font-size: 26px; font-weight: 800; color: var(--color-text-main); }
     .text-success { color: var(--color-status-success); }
     .kpi-sub { font-size: 12.5px; color: var(--color-text-muted); }
-    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; }
+    .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
     .chart-card { display: flex; flex-direction: column; gap: 18px; }
     .chart-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
     .legend { display: flex; gap: 12px; font-size: 12px; color: var(--color-text-muted); }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
     .dot-burgundy { background: var(--color-primary); }
     .dot-gold { background: var(--color-accent-gold); }
-    .bar-chart { display: flex; justify-content: space-around; align-items: flex-end; height: 210px; padding: 12px 8px 4px; border-bottom: 1px solid var(--color-border-subtle); gap: 12px; }
+    .bar-chart { display: flex; justify-content: space-around; align-items: flex-end; height: 210px; padding: 12px 8px 4px; border-bottom: 1px solid var(--color-border-subtle); gap: 10px; overflow-x: auto; }
     .bar-group { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; height: 100%; justify-content: flex-end; }
     .bars-pair { display: flex; align-items: flex-end; gap: 6px; height: 165px; width: 100%; justify-content: center; }
     .bar { width: 22px; min-height: 4px; border-radius: 6px 6px 0 0; transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -192,6 +198,7 @@ export class AnalyticsDashboardComponent implements OnInit {
 
   data = signal<AnalyticsOverview | null>(null);
   isLoading = signal(true);
+  errorMessage = signal('');
 
   ngOnInit(): void {
     this.load();
@@ -199,12 +206,16 @@ export class AnalyticsDashboardComponent implements OnInit {
 
   load(): void {
     this.isLoading.set(true);
+    this.errorMessage.set('');
     this.analyticsService.getOverview().subscribe({
       next: res => {
         this.data.set(res);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false)
+      error: () => {
+        this.isLoading.set(false);
+        this.errorMessage.set('Unable to retrieve analytics metrics right now. Please try again.');
+      }
     });
   }
 

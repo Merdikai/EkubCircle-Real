@@ -24,6 +24,7 @@ public class GetWalletSummaryQueryHandler : IRequestHandler<GetWalletSummaryQuer
             ?? throw new KeyNotFoundException("User not found.");
 
         var allTx = await _context.WalletTransactions
+            .AsNoTracking()
             .Where(t => t.UserId == request.UserId)
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync(cancellationToken);
@@ -75,6 +76,7 @@ public class DepositWalletCommandHandler : IRequestHandler<DepositWalletCommand,
             ?? throw new KeyNotFoundException("User not found.");
 
         user.WalletBalance += request.Amount;
+        user.ConcurrencyVersion++;
         var channel = string.IsNullOrWhiteSpace(request.Channel) ? "Telebirr" : request.Channel.Trim();
         var refCode = $"WLT-DEP-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
 
@@ -93,6 +95,16 @@ public class DepositWalletCommandHandler : IRequestHandler<DepositWalletCommand,
         };
 
         _context.WalletTransactions.Add(tx);
+        _context.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = user.Id,
+            ActorName = user.FullName,
+            Action = "WALLET_DEPOSIT",
+            EntityType = "WalletTransaction",
+            Summary = $"Deposited {request.Amount:N2} ETB via {channel} (Ref: {refCode}).",
+            Severity = AuditSeverity.Info,
+            CreatedAt = DateTime.UtcNow
+        });
         _context.Notifications.Add(new Notification
         {
             UserId = user.Id,
@@ -142,6 +154,7 @@ public class WithdrawWalletCommandHandler : IRequestHandler<WithdrawWalletComman
             throw new InvalidOperationException($"Insufficient wallet balance ({user.WalletBalance:N2} ETB available).");
 
         user.WalletBalance -= request.Amount;
+        user.ConcurrencyVersion++;
         var channel = string.IsNullOrWhiteSpace(request.Channel) ? "BankTransfer" : request.Channel.Trim();
         var refCode = $"WLT-WDR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
 
@@ -160,6 +173,16 @@ public class WithdrawWalletCommandHandler : IRequestHandler<WithdrawWalletComman
         };
 
         _context.WalletTransactions.Add(tx);
+        _context.AuditLogs.Add(new AuditLog
+        {
+            ActorUserId = user.Id,
+            ActorName = user.FullName,
+            Action = "WALLET_WITHDRAWAL",
+            EntityType = "WalletTransaction",
+            Summary = $"Withdrew {request.Amount:N2} ETB to {channel} (Ref: {refCode}).",
+            Severity = AuditSeverity.Info,
+            CreatedAt = DateTime.UtcNow
+        });
         _context.Notifications.Add(new Notification
         {
             UserId = user.Id,

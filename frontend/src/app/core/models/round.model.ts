@@ -8,11 +8,15 @@ export interface CurrentRoundMember {
   memberOrder: number;
   hasReceived: boolean;
   hasPaidThisRound: boolean;
+  paymentId?: number | null;
+  paymentStatus?: string | null;
   amountPaid?: number | null;
+  penaltyAmount?: number | null;
   paidAt?: string | null;
   paymentMethod?: string | null;
   transactionReference?: string | null;
   notes?: string | null;
+  rejectionReason?: string | null;
   isLate: boolean;
 }
 
@@ -35,6 +39,8 @@ export interface Round {
   contributionAmount?: number;
   targetPotAmount?: number;
   currentPotAmount?: number;
+  feeAmount?: number;
+  netPayoutAmount?: number;
   potAmount?: number;
   totalMembers?: number;
   totalMembersCount?: number;
@@ -58,6 +64,9 @@ export interface PayoutRoundResponse {
   roundId: number;
   roundNumber: number;
   potAmount: number;
+  feeAmount?: number;
+  netPayoutAmount?: number;
+  transactionReference?: string | null;
   receiverMemberId: number;
   receiverName: string;
   paidOutAt: string;

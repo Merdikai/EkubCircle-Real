@@ -44,10 +44,12 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
             throw new NotFoundException("Circle not found.");
         }
 
-        // Authorization: organizer/creator approves self-requests; invitee responds to invitations
+        // Authorization: organizer/creator approves self-requests; invitee responds ONLY to organizer-created invitations
         var isOrganizer = circle.CreatedByUserId == request.CurrentUserId ||
                           circle.Members.Any(m => m.UserId == request.CurrentUserId && m.RoleInCircle == CircleRole.Organizer);
-        var isInvitation = joinRequest.RequestedByUserId != joinRequest.RequestedUserId;
+        var createdByOrganizer = joinRequest.RequestedByUserId == circle.CreatedByUserId ||
+                                 circle.Members.Any(m => m.UserId == joinRequest.RequestedByUserId && m.RoleInCircle == CircleRole.Organizer);
+        var isInvitation = joinRequest.RequestedByUserId != joinRequest.RequestedUserId && createdByOrganizer;
         var isInvitee = joinRequest.RequestedUserId == request.CurrentUserId;
 
         if (!(isOrganizer || (isInvitation && isInvitee)))
@@ -60,7 +62,16 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
             throw new EkubRuleViolationException("Cannot respond to join request for a circle that is already Active or Completed.");
         }
 
-        bool isAccepted = request.Status.Equals("Accepted", StringComparison.OrdinalIgnoreCase);
+        var normalizedStatus = (request.Status ?? string.Empty).Trim();
+        bool isAccepted = normalizedStatus.Equals("Accepted", StringComparison.OrdinalIgnoreCase);
+        bool isRejected = normalizedStatus.Equals("Rejected", StringComparison.OrdinalIgnoreCase);
+        if (!isAccepted && !isRejected)
+        {
+            throw new ArgumentException("Status must be either 'Accepted' or 'Rejected'.");
+        }
+
+        var actor = await _context.Users.FindAsync(new object[] { request.CurrentUserId }, cancellationToken);
+        var actorName = actor?.FullName ?? (isOrganizer ? "Organizer" : "Member");
 
         if (isAccepted)
         {
@@ -103,7 +114,7 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
             {
                 CircleId = circle.Id,
                 ActorUserId = request.CurrentUserId,
-                ActorName = joinRequest.RequestedUser?.FullName ?? "Member",
+                ActorName = actorName,
                 Action = "JOIN_REQUEST_ACCEPTED",
                 EntityType = "JoinRequest",
                 EntityId = joinRequest.Id,
@@ -130,7 +141,7 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
             {
                 CircleId = circle.Id,
                 ActorUserId = request.CurrentUserId,
-                ActorName = "Organizer",
+                ActorName = actorName,
                 Action = "JOIN_REQUEST_REJECTED",
                 EntityType = "JoinRequest",
                 EntityId = joinRequest.Id,

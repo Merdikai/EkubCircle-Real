@@ -12,9 +12,17 @@ public class RoundConfiguration : IEntityTypeConfiguration<Round>
         builder.HasIndex(r => new { r.CircleId, r.RoundNumber }).IsUnique();
         builder.Property(r => r.Status).IsRequired().HasMaxLength(50);
         builder.Property(r => r.PotAmount).HasPrecision(18, 2);
+        builder.Property(r => r.FeeAmount).HasPrecision(18, 2).HasDefaultValue(0m);
+        builder.Property(r => r.NetPayoutAmount).HasPrecision(18, 2).HasDefaultValue(0m);
+        builder.Property(r => r.ConcurrencyVersion).IsConcurrencyToken().HasDefaultValue(0);
         builder.Property(r => r.DueDate);
         builder.Property(r => r.DrawnAt);
         builder.Property(r => r.WinnerMemberId);
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "\"PotAmount\" >= 0");
+        });
 
         builder.Ignore(r => r.PaidOutAt);
         builder.Ignore(r => r.ReceiverMember);

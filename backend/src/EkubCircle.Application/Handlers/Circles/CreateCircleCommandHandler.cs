@@ -18,10 +18,37 @@ public class CreateCircleCommandHandler : IRequestHandler<CreateCircleCommand, C
 
     public async Task<CircleDetailDto> Handle(CreateCircleCommand request, CancellationToken cancellationToken)
     {
-        if (request.ContributionAmount <= 0)
+        if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Trim().Length < 2)
         {
-            throw new ArgumentException("Contribution amount must be greater than zero.");
+            throw new ArgumentException("Circle name must be at least 2 characters.");
         }
+
+        if (request.ContributionAmount <= 0 || request.ContributionAmount > 10_000_000m)
+        {
+            throw new ArgumentException("Contribution amount must be between 1 and 10,000,000 ETB.");
+        }
+
+        if (request.MaxMembers < 2 || request.MaxMembers > 200)
+        {
+            throw new ArgumentException("Max members must be between 2 and 200.");
+        }
+
+        if (request.GracePeriodHours < 0 || request.GracePeriodHours > 720)
+        {
+            throw new ArgumentException("Grace period must be between 0 and 720 hours.");
+        }
+
+        if (request.LateFeePercent < 0m || request.LateFeePercent > 25m)
+        {
+            throw new ArgumentException("Late fee percent must be between 0% and 25%.");
+        }
+
+        if (request.OrganizerFeePercent < 0m || request.OrganizerFeePercent > 15m)
+        {
+            throw new ArgumentException("Organizer fee percent must be between 0% and 15%.");
+        }
+
+        var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken);
 
         var circle = new Circle
         {
@@ -29,9 +56,13 @@ public class CreateCircleCommandHandler : IRequestHandler<CreateCircleCommand, C
             Description = request.Description?.Trim(),
             Category = string.IsNullOrWhiteSpace(request.Category) ? CircleCategory.Community : request.Category.Trim(),
             IsPublic = request.IsPublic,
+            InviteCode = Circle.GenerateInviteCode(),
             ContributionAmount = request.ContributionAmount,
+            GracePeriodHours = request.GracePeriodHours,
+            LateFeePercent = request.LateFeePercent,
+            OrganizerFeePercent = request.OrganizerFeePercent,
             MeetingLabel = string.IsNullOrWhiteSpace(request.MeetingLabel) ? "Weekly" : request.MeetingLabel.Trim(),
-            MaxMembers = request.MaxMembers > 1 ? request.MaxMembers : 10,
+            MaxMembers = request.MaxMembers,
             Status = CircleStatus.Forming,
             CreatedByUserId = request.UserId,
             CreatedAt = DateTime.UtcNow
@@ -50,23 +81,18 @@ public class CreateCircleCommandHandler : IRequestHandler<CreateCircleCommand, C
         circle.Members.Add(organizerMember);
 
         _context.Circles.Add(circle);
-        await _context.SaveChangesAsync(cancellationToken);
-
-        // Fetch user info for DTO
-        var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken);
-
         _context.AuditLogs.Add(new AuditLog
         {
-            CircleId = circle.Id,
+            Circle = circle,
             ActorUserId = request.UserId,
             ActorName = user?.FullName ?? "Organizer",
             Action = "CIRCLE_CREATED",
             EntityType = "Circle",
-            EntityId = circle.Id,
-            Summary = $"Created Ekub circle '{circle.Name}' ({circle.ContributionAmount:N2} ETB, {circle.MeetingLabel}).",
+            Summary = $"Created Ekub circle '{circle.Name}' ({circle.ContributionAmount:N2} ETB, {circle.MeetingLabel}, Code: {circle.InviteCode}).",
             Severity = AuditSeverity.Success,
             CreatedAt = DateTime.UtcNow
         });
+
         await _context.SaveChangesAsync(cancellationToken);
 
         return new CircleDetailDto
@@ -76,8 +102,12 @@ public class CreateCircleCommandHandler : IRequestHandler<CreateCircleCommand, C
             Description = circle.Description,
             Category = circle.Category,
             IsPublic = circle.IsPublic,
+            InviteCode = circle.InviteCode,
             MaxMembers = circle.MaxMembers,
             ContributionAmount = circle.ContributionAmount,
+            GracePeriodHours = circle.GracePeriodHours,
+            LateFeePercent = circle.LateFeePercent,
+            OrganizerFeePercent = circle.OrganizerFeePercent,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
             CreatedByUserId = circle.CreatedByUserId,

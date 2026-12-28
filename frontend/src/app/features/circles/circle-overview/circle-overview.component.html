@@ -50,18 +50,41 @@
               }
             </div>
 
-            <!-- Start / Delete Circle Actions for Organizer (if Forming) -->
-            @if (circle()!.status === 'Forming' && (authService.isOrganizerOf(circle()) || authService.isAdmin())) {
+            <!-- Circle Lifecycle Actions for Organizer -->
+            @if (authService.isOrganizerOf(circle()) || authService.isAdmin()) {
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button class="btn btn-primary btn-sm start-btn" (click)="openStartCircleModal()">
-                  Start Circle
-                </button>
-                <button class="btn btn-danger btn-sm" (click)="deleteFormingCircle()">
-                  Delete
-                </button>
+                @if (circle()!.status === 'Forming') {
+                  <button type="button" class="btn btn-primary btn-sm start-btn" (click)="openStartCircleModal()">
+                    Start Circle
+                  </button>
+                  <button type="button" class="btn btn-danger btn-sm" (click)="deleteFormingCircle()">
+                    Delete
+                  </button>
+                } @else if (circle()!.status === 'Active' || circle()!.status === 'Paused') {
+                  <button type="button" class="btn btn-outline btn-sm" (click)="togglePause()">
+                    {{ circle()!.status === 'Paused' ? '▶ Resume Circle' : '⏸ Pause Circle' }}
+                  </button>
+                }
               </div>
             }
           </div>
+
+          <!-- Invite Code & Fee Rules Strip -->
+          @if (circle()!.inviteCode || (circle()!.lateFeePercent ?? 0) > 0 || (circle()!.organizerFeePercent ?? 0) > 0) {
+            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px;">
+              @if (circle()!.inviteCode) {
+                <button type="button" class="btn btn-outline btn-sm" (click)="copyInviteCode()" title="Copy shareable invite code">
+                  🔑 Invite Code: <strong>{{ circle()!.inviteCode }}</strong>
+                </button>
+              }
+              @if ((circle()!.lateFeePercent ?? 0) > 0) {
+                <span class="badge badge-warning">Late Fee: {{ circle()!.lateFeePercent }}% ({{ circle()!.gracePeriodHours ?? 24 }}h grace)</span>
+              }
+              @if ((circle()!.organizerFeePercent ?? 0) > 0) {
+                <span class="badge badge-info">Organizer Fee: {{ circle()!.organizerFeePercent }}%</span>
+              }
+            </div>
+          }
 
           <!-- 3 Stat Pills (Current Savings, Target Amount, Next Contribution) -->
           <div class="stat-pills-row">
@@ -188,8 +211,26 @@
       [circleId]="circle()!.id"
       [isOrganizer]="authService.isOrganizerOf(circle()) || authService.isAdmin()"
     ></app-circle-activity-panel>
+  } @else {
+    <div class="empty-state">
+      <h4>Unable to load circle</h4>
+      <p>The circle could not be found or you do not have access.</p>
+      <a routerLink="/circles" class="btn btn-outline btn-sm">Back to My Circles</a>
+    </div>
   }
 </div>
+
+<!-- Delete Forming Circle Confirmation Modal -->
+<app-confirmation-modal
+  [isOpen]="isDeleteModalOpen()"
+  title="Delete Forming Circle?"
+  [message]="'Permanently delete &quot;' + (circle()?.name || '') + '&quot;? This action cannot be undone.'"
+  confirmText="Delete Circle"
+  variant="danger"
+  [isLoading]="isDeleting()"
+  (confirm)="confirmDeleteCircle()"
+  (cancel)="isDeleteModalOpen.set(false)"
+></app-confirmation-modal>
 
 <!-- Start Circle Confirmation Modal (Commit 28) -->
 <app-confirmation-modal

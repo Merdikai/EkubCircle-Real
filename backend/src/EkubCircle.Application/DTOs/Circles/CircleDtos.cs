@@ -9,6 +9,9 @@ public class CreateCircleRequestDto
     public decimal ContributionAmount { get; set; }
     public string MeetingLabel { get; set; } = "Weekly";
     public int MaxMembers { get; set; } = 10;
+    public int GracePeriodHours { get; set; } = 24;
+    public decimal LateFeePercent { get; set; } = 0m;
+    public decimal OrganizerFeePercent { get; set; } = 0m;
 }
 
 public class UpdateCircleRequestDto
@@ -20,6 +23,14 @@ public class UpdateCircleRequestDto
     public decimal ContributionAmount { get; set; }
     public string MeetingLabel { get; set; } = "Weekly";
     public int MaxMembers { get; set; } = 10;
+    public int GracePeriodHours { get; set; } = 24;
+    public decimal LateFeePercent { get; set; } = 0m;
+    public decimal OrganizerFeePercent { get; set; } = 0m;
+}
+
+public class JoinByInviteCodeRequestDto
+{
+    public string InviteCode { get; set; } = string.Empty;
 }
 
 public class AddMemberRequestDto
@@ -46,7 +57,11 @@ public class CircleDto
     public string? Description { get; set; }
     public string Category { get; set; } = "Community";
     public bool IsPublic { get; set; } = true;
+    public string? InviteCode { get; set; }
     public decimal ContributionAmount { get; set; }
+    public int GracePeriodHours { get; set; } = 24;
+    public decimal LateFeePercent { get; set; } = 0m;
+    public decimal OrganizerFeePercent { get; set; } = 0m;
     public string MeetingLabel { get; set; } = string.Empty;
     public int MaxMembers { get; set; } = 10;
     public string Status { get; set; } = string.Empty;
@@ -54,6 +69,8 @@ public class CircleDto
     public string CreatedByUserName { get; set; } = string.Empty;
     public DateTime CreatedAt { get; set; }
     public DateTime? StartedAt { get; set; }
+    public DateTime? PausedAt { get; set; }
+    public DateTime? CancelledAt { get; set; }
     public DateTime? CompletedAt { get; set; }
     public int MemberCount { get; set; }
     public int TotalRounds { get; set; }

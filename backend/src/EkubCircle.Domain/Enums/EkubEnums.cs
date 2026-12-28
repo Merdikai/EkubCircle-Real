@@ -5,7 +5,9 @@ public static class CircleStatus
     public const string Draft = "Draft";
     public const string Forming = "Forming";
     public const string Active = "Active";
+    public const string Paused = "Paused";
     public const string Completed = "Completed";
+    public const string Cancelled = "Cancelled";
 }
 
 public static class CircleFrequency
@@ -42,6 +44,7 @@ public static class PaymentStatus
     public const string Pending = "Pending";
     public const string Paid = "Paid";
     public const string Failed = "Failed";
+    public const string Rejected = "Rejected";
 }
 
 public static class JoinRequestStatus
@@ -58,6 +61,8 @@ public static class WalletTransactionType
     public const string Withdrawal = "Withdrawal";
     public const string Contribution = "Contribution";
     public const string Payout = "Payout";
+    public const string Refund = "Refund";
+    public const string Fee = "Fee";
 }
 
 public static class AuditSeverity
@@ -84,6 +89,15 @@ public static class UserRole
     public const string Organizer = "Organizer";
     public const string Admin = "Admin";
     public const string User = "User";
+
+    public static string NormalizePublicRegistrationRole(string? role)
+    {
+        // Public self-registration can never escalate to Admin.
+        if (string.IsNullOrWhiteSpace(role)) return Member;
+        var r = role.Trim().ToLowerInvariant();
+        if (r is "organizer" or "organizers") return Organizer;
+        return Member;
+    }
 
     public static string NormalizeRole(string? role)
     {

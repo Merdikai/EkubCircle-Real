@@ -77,6 +77,9 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Category")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -106,10 +109,25 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("GracePeriodHours")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(24);
+
+                    b.Property<string>("InviteCode")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<bool>("IsPublic")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(true);
+
+                    b.Property<decimal>("LateFeePercent")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(0m);
 
                     b.Property<int>("MaxMembers")
                         .ValueGeneratedOnAdd()
@@ -119,6 +137,15 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("OrganizerFeePercent")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(0m);
+
+                    b.Property<DateTime?>("PausedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("StartDate")
@@ -133,7 +160,18 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedByUserId");
 
-                    b.ToTable("Circles");
+                    b.HasIndex("InviteCode")
+                        .IsUnique()
+                        .HasFilter("\"InviteCode\" IS NOT NULL");
+
+                    b.HasIndex("Status", "IsPublic", "Category");
+
+                    b.ToTable("Circles", t =>
+                        {
+                            t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "\"ContributionAmount\" > 0");
+
+                            t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
+                        });
                 });
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.CircleMember", b =>
@@ -165,6 +203,8 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("CircleId", "MemberOrder");
 
                     b.HasIndex("CircleId", "UserId")
                         .IsUnique();
@@ -249,6 +289,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CircleId", "RequestedUserId");
 
+                    b.HasIndex("CircleId", "RequestedUserId", "Status")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 'Pending'");
+
                     b.ToTable("JoinRequests");
                 });
 
@@ -291,6 +335,8 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
 
                     b.HasIndex("UserId", "IsRead");
 
@@ -337,8 +383,22 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("PenaltyAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(0m);
+
+                    b.Property<string>("ReceiptUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("RecordedByUserId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("RejectionReason")
+                        .HasMaxLength(400)
+                        .HasColumnType("TEXT");
 
                     b.Property<int>("RoundId")
                         .HasColumnType("INTEGER");
@@ -352,16 +412,29 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("VerifiedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("VerifiedByUserId")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CircleMemberId");
 
                     b.HasIndex("RecordedByUserId");
 
+                    b.HasIndex("TransactionReference")
+                        .IsUnique()
+                        .HasFilter("\"TransactionReference\" IS NOT NULL");
+
                     b.HasIndex("RoundId", "CircleMemberId", "PaymentType")
                         .IsUnique();
 
-                    b.ToTable("Payments");
+                    b.ToTable("Payments", t =>
+                        {
+                            t.HasCheckConstraint("CK_Payments_Amount_Positive", "\"Amount\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.Round", b =>
@@ -373,11 +446,29 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.Property<int>("CircleId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime?>("DrawnAt")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DueDate")
                         .HasColumnType("TEXT");
+
+                    b.Property<decimal>("FeeAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("NetPayoutAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("TEXT")
+                        .HasDefaultValue(0m);
 
                     b.Property<decimal>("PotAmount")
                         .HasPrecision(18, 2)
@@ -401,7 +492,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasIndex("CircleId", "RoundNumber")
                         .IsUnique();
 
-                    b.ToTable("Rounds");
+                    b.ToTable("Rounds", t =>
+                        {
+                            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "\"PotAmount\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.User", b =>
@@ -418,6 +512,17 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("CompletedCirclesCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("ConcurrencyVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -433,6 +538,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("LastLoginAt")
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("LatePaymentCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -465,7 +575,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", t =>
+                        {
+                            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "\"WalletBalance\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.WalletTransaction", b =>
@@ -525,6 +638,8 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasIndex("ReferenceCode")
                         .IsUnique();
 
+                    b.HasIndex("RelatedCircleId");
+
                     b.HasIndex("UserId", "CreatedAt");
 
                     b.ToTable("WalletTransactions");
@@ -540,7 +655,7 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasOne("EkubCircle.Domain.Entities.Circle", "Circle")
                         .WithMany("AuditLogs")
                         .HasForeignKey("CircleId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("ActorUser");
 
@@ -684,7 +799,7 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasOne("EkubCircle.Domain.Entities.User", "User")
                         .WithMany("WalletTransactions")
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("User");

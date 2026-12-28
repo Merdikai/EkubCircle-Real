@@ -16,19 +16,48 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApplicationServices();
 builder.Services.AddInfrastructureServices(builder.Configuration);
 
-// 2. Add CORS policy to support Angular frontend dev server
+// 2. Add CORS policy supporting explicit origins in Production and flexible dev origins
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAll", policy =>
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyHeader()
-              .AllowAnyMethod();
+        if (configuredOrigins is { Length: > 0 })
+        {
+            policy.WithOrigins(configuredOrigins)
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+        else if (builder.Environment.IsDevelopment() || builder.Environment.IsEnvironment("Testing"))
+        {
+            policy.AllowAnyOrigin()
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
+        else
+        {
+            policy.WithOrigins("http://localhost:4200", "https://localhost:4200")
+                  .AllowAnyHeader()
+                  .AllowAnyMethod();
+        }
     });
 });
 
 // 3. Configure JWT Authentication
-var jwtKey = builder.Configuration["Jwt:Key"] ?? "EkubCircle_Super_Secret_Key_For_Hackathon_2026_Minimum_32_Bytes!";
+var configuredJwtKey = builder.Configuration["Jwt:Key"];
+string jwtKey;
+if (!string.IsNullOrWhiteSpace(configuredJwtKey) && configuredJwtKey.Length >= 32)
+{
+    jwtKey = configuredJwtKey;
+}
+else if (builder.Environment.IsProduction())
+{
+    throw new InvalidOperationException("Jwt:Key must be configured with at least 32 characters in Production.");
+}
+else
+{
+    jwtKey = "EkubCircle_Dev_Only_Signing_Key_Change_In_Prod_2026!";
+}
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "EkubCircleAPI";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "EkubCircleClient";
 
@@ -59,17 +88,20 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddMemoryCache();
 builder.Services.AddHealthChecks();
 
-// 3b. Rate Limiting to protect auth endpoints from brute-force attempts
+// 3b. Per-IP Rate Limiting to protect auth endpoints from brute-force attempts
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddFixedWindowLimiter("auth", limiter =>
-    {
-        limiter.PermitLimit = 30;
-        limiter.Window = TimeSpan.FromMinutes(1);
-        limiter.QueueLimit = 2;
-        limiter.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
-    });
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 30,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 2,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            }));
 });
 
 // 4. Configure Swagger with JWT Bearer Definition
@@ -98,7 +130,9 @@ var app = builder.Build();
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<EkubDbContext>();
-    await DbInitializer.SeedAsync(db);
+    var seedDemoData = builder.Configuration.GetValue<bool?>("Database:SeedDemoData")
+        ?? !app.Environment.IsProduction();
+    await DbInitializer.SeedAsync(db, seedDemoData);
 }
 
 // 6. Security Headers & Exception Handling Middleware

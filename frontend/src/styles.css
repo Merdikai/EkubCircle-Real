@@ -36,8 +36,18 @@
   /* Typography Colors */
   --color-text-main: #1b191d;
   --color-text-muted: #65616d;
-  --color-text-light: #938e9c;
+  --color-text-light: #6b6574;
   --color-text-white: #ffffff;
+
+  /* Z-Index Scale */
+  --z-sticky: 40;
+  --z-sidebar: 50;
+  --z-bottom-nav: 100;
+  --z-dropdown: 200;
+  --z-demo-bar: 300;
+  --z-drawer: 1000;
+  --z-modal: 1100;
+  --z-toast: 1200;
 
   /* Semantic Status Colors */
   --color-status-success: #186a3b;
@@ -119,7 +129,7 @@
 
   --color-text-main: #f4eff3;
   --color-text-muted: #b0a8b8;
-  --color-text-light: #7c7484;
+  --color-text-light: #9c94a6;
   --color-text-white: #ffffff;
 
   --color-status-success: #4ade80;
@@ -428,6 +438,23 @@ a {
   border-radius: var(--radius-full);
 }
 
+/* Skip-to-content accessibility link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: var(--z-toast);
+  background: var(--color-primary);
+  color: #ffffff;
+  padding: 10px 18px;
+  border-radius: var(--radius-md);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus {
+  left: 12px;
+}
+
 /* Shared Dark Mode Overrides for legacy hardcoded card classes */
 [data-theme="dark"] .ekub-sidebar,
 [data-theme="dark"] .ekub-topbar,
@@ -440,7 +467,23 @@ a {
 [data-theme="dark"] .summary-section-card,
 [data-theme="dark"] .round-hero-card,
 [data-theme="dark"] .modal-card,
-[data-theme="dark"] .dropdown-menu {
+[data-theme="dark"] .dropdown-menu,
+[data-theme="dark"] .login-card,
+[data-theme="dark"] .add-member-card,
+[data-theme="dark"] .members-table-card,
+[data-theme="dark"] .join-requests-card,
+[data-theme="dark"] .invite-panel-card,
+[data-theme="dark"] .requests-list-card,
+[data-theme="dark"] .notification-card,
+[data-theme="dark"] .wizard-container,
+[data-theme="dark"] .group-details-card,
+[data-theme="dark"] .circle-quick-nav,
+[data-theme="dark"] .loading-state,
+[data-theme="dark"] .empty-state,
+[data-theme="dark"] .preview-dialog,
+[data-theme="dark"] .tour-panel,
+[data-theme="dark"] .toast-item,
+[data-theme="dark"] .theme-white {
   background-color: var(--color-surface-card) !important;
   border-color: var(--color-border-subtle) !important;
   color: var(--color-text-main) !important;
@@ -449,17 +492,70 @@ a {
 [data-theme="dark"] .metric-card,
 [data-theme="dark"] .round-metric-box,
 [data-theme="dark"] .stat-box,
-[data-theme="dark"] .roster-item,
+[data-theme="dark"] .roster-item:not(.is-receiver),
 [data-theme="dark"] .transaction-item,
 [data-theme="dark"] .round-history-item,
 [data-theme="dark"] .winner-row,
 [data-theme="dark"] .shortcut-card,
-[data-theme="dark"] .circle-selector-item,
+[data-theme="dark"] .circle-selector-item:not(.active),
 [data-theme="dark"] .forming-circle-hero-card,
-[data-theme="dark"] .no-circle-hero-card {
+[data-theme="dark"] .no-circle-hero-card,
+[data-theme="dark"] .auth-tabs,
+[data-theme="dark"] .input-wrap,
+[data-theme="dark"] .role-option:not(.active),
+[data-theme="dark"] .request-item,
+[data-theme="dark"] .member-invite-item,
+[data-theme="dark"] .review-card,
+[data-theme="dark"] .stat-pill,
+[data-theme="dark"] .circle-nav-pill,
+[data-theme="dark"] .modal-notice-box,
+[data-theme="dark"] .circle-stats-row,
+[data-theme="dark"] .panel-header,
+[data-theme="dark"] .receiver-card,
+[data-theme="dark"] .pot-summary-table,
+[data-theme="dark"] .payout-summary-box,
+[data-theme="dark"] .rec-pill,
+[data-theme="dark"] .history-header,
+[data-theme="dark"] .month-selector-wrap,
+[data-theme="dark"] .tab-btn:not(.active),
+[data-theme="dark"] .switch-pill,
+[data-theme="dark"] .ekub-table th,
+[data-theme="dark"] .audit-table th,
+[data-theme="dark"] .topbar-search,
+[data-theme="dark"] .icon-btn,
+[data-theme="dark"] .demo-pill,
+[data-theme="dark"] .auth-tab.active,
+[data-theme="dark"] .round-number-pill,
+[data-theme="dark"] .order-badge,
+[data-theme="dark"] .shortcut-icon {
   background-color: var(--color-surface-muted) !important;
   border-color: var(--color-border-subtle) !important;
   color: var(--color-text-main) !important;
+}
+
+[data-theme="dark"] .circle-item-name,
+[data-theme="dark"] .shortcut-text strong,
+[data-theme="dark"] .audit-table td,
+[data-theme="dark"] .form-label,
+[data-theme="dark"] .circle-tag,
+[data-theme="dark"] .ekub-table td,
+[data-theme="dark"] .hero-search-bar input {
+  color: var(--color-text-main) !important;
+}
+
+/* Keep light phone mockup frame readable in dark mode */
+[data-theme="dark"] .smartphone-frame h1,
+[data-theme="dark"] .smartphone-frame h2,
+[data-theme="dark"] .smartphone-frame h3,
+[data-theme="dark"] .smartphone-frame h4,
+[data-theme="dark"] .smartphone-frame .m-title,
+[data-theme="dark"] .smartphone-frame .m-greet-title,
+[data-theme="dark"] .smartphone-frame .m-card-val {
+  color: #1b191d !important;
+}
+
+[data-theme="dark"] .notification-card.unread {
+  background-color: rgba(201, 70, 88, 0.14) !important;
 }
 
 [data-theme="dark"] .welcome-title,
@@ -475,6 +571,7 @@ a {
 [data-theme="dark"] .winner-name,
 [data-theme="dark"] .user-name,
 [data-theme="dark"] .brand-title,
+[data-theme="dark"] .toast-title,
 [data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3, [data-theme="dark"] h4 {
   color: var(--color-text-main);
 }
@@ -499,8 +596,31 @@ a {
 [data-theme="dark"] .user-pill-btn,
 [data-theme="dark"] .search-input,
 [data-theme="dark"] .filter-pill:not(.active),
-[data-theme="dark"] .round-counter-pill {
+[data-theme="dark"] .round-counter-pill,
+[data-theme="dark"] .role-badge-pill,
+[data-theme="dark"] .remove-member-btn {
   background-color: var(--color-surface-muted) !important;
   border-color: var(--color-border-subtle) !important;
   color: var(--color-text-main) !important;
+}
+
+[data-theme="dark"] .locked-banner,
+[data-theme="dark"] .winner-ongoing-badge,
+[data-theme="dark"] .badge-count {
+  background-color: var(--color-primary-subtle) !important;
+  border-color: var(--color-primary-border) !important;
+  color: var(--color-primary-light) !important;
+}
+
+[data-theme="dark"] .badge-success,
+[data-theme="dark"] .success-banner {
+  background-color: var(--color-status-success-bg) !important;
+  border-color: var(--color-status-success-border) !important;
+  color: var(--color-status-success) !important;
+}
+
+[data-theme="dark"] .warning-alert {
+  background-color: var(--color-status-warning-bg) !important;
+  border-color: var(--color-status-warning-border) !important;
+  color: var(--color-status-warning) !important;
 }

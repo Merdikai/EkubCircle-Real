@@ -78,19 +78,22 @@
 
       <!-- Action Buttons Bar -->
       <div class="round-actions-bar">
-        <button class="btn btn-outline" (click)="openPaymentModal()">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="4" width="20" height="16" rx="2"/>
-            <line x1="2" y1="10" x2="22" y2="10"/>
-          </svg>
-          Record Member Contribution
-        </button>
+        @if (canOpenTopPaymentButton()) {
+          <button type="button" class="btn btn-outline" (click)="openPaymentModal()">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <line x1="2" y1="10" x2="22" y2="10"/>
+            </svg>
+            {{ isOrganizerOrAdmin() ? 'Record Member Contribution' : 'Pay My Contribution' }}
+          </button>
+        }
 
         <!-- Payout Button: Disabled unless all members paid (Rule: Non-negotiable) -->
-        @if (authService.isOrganizerOf(circle()) || authService.isAdmin()) {
+        @if (isOrganizerOrAdmin()) {
           <button
+            type="button"
             class="btn btn-primary"
-            [disabled]="!currentRound()!.isEligibleForPayout || currentRound()!.status === 'Paid Out'"
+            [disabled]="!currentRound()!.isEligibleForPayout || currentRound()!.status === 'PaidOut' || currentRound()!.status === 'Paid Out'"
             (click)="openPayoutModal()"
           >
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
@@ -98,20 +101,23 @@
               <rect x="2" y="7" width="20" height="5"/>
               <line x1="12" y1="22" x2="12" y2="7"/>
             </svg>
-            @if (currentRound()!.isEligibleForPayout) {
+            @if (currentRound()!.status === 'PaidOut' || currentRound()!.status === 'Paid Out') {
+              ✓ Round Paid Out
+            } @else if (currentRound()!.isEligibleForPayout) {
               Disburse Pot to {{ currentRound()!.receiverName }}
             } @else {
-              Payout Locked (Pending All Contributions)
+              Payout Locked (Pending Verified Payments)
             }
           </button>
 
-          <!-- Server-Side Fair Draw Simulator (Innovation) -->
-          @if (currentRound()!.status === 'Open') {
+          <!-- Server-Side Fair Draw Simulator (One-time per round, confirmed) -->
+          @if (currentRound()!.status === 'Open' && !currentRound()!.drawnAt) {
             <button
+              type="button"
               class="btn btn-secondary draw-btn"
               [disabled]="isDrawingWinner()"
-              (click)="conductFairDraw()"
-              title="Conduct cryptographically fair lottery draw among paid, eligible members"
+              (click)="promptFairDraw()"
+              title="Conduct one-time cryptographically fair lottery draw among verified paid members"
             >
               @if (isDrawingWinner()) {
                 Drawing Winner...
@@ -170,22 +176,32 @@
                   <span class="badge badge-info">{{ m.paymentMethod }}</span>
                 }
                 @if (m.isLate) {
-                  <span class="badge badge-warning">Late</span>
+                  <span class="badge badge-warning">Late{{ m.penaltyAmount ? ' (+' + (m.penaltyAmount | etbCurrency) + ')' : '' }}</span>
                 }
+              } @else if (m.paymentStatus === 'Pending') {
+                <span class="badge badge-pending">Pending Verification</span>
+                @if (m.paymentMethod) {
+                  <span class="badge badge-info">{{ m.paymentMethod }}</span>
+                }
+              } @else if (m.paymentStatus === 'Rejected') {
+                <span class="badge badge-unpaid">Rejected</span>
               } @else {
                 <span class="badge badge-unpaid">Unpaid</span>
               }
             </div>
 
-            <div class="roster-actions">
-              @if (canPayFor(m)) {
-                <button class="btn btn-sm btn-outline pay-btn" (click)="openPaymentModal(m.memberId)">
+            <div class="roster-actions" style="display:flex; gap:6px; flex-wrap:wrap;">
+              @if (m.paymentStatus === 'Pending' && isOrganizerOrAdmin()) {
+                <button type="button" class="btn btn-sm btn-primary" (click)="verifyMemberPayment(m)">Verify</button>
+                <button type="button" class="btn btn-sm btn-outline" (click)="rejectMemberPayment(m)">Reject</button>
+              } @else if (canPayFor(m)) {
+                <button type="button" class="btn btn-sm btn-outline pay-btn" (click)="openPaymentModal(m.memberId)">
                   {{ m.userId === authService.currentUser()?.id ? 'Pay My Turn' : 'Record Payment' }}
                 </button>
               } @else if (m.hasPaidThisRound) {
-                <span class="paid-check-label">✓ Recorded</span>
+                <span class="paid-check-label">✓ Verified</span>
               } @else {
-                <span class="text-muted" style="font-size: 12px;">Pending</span>
+                <span class="text-muted" style="font-size: 12px;">{{ m.paymentStatus === 'Pending' ? 'Awaiting Organizer' : 'Pending' }}</span>
               }
             </div>
           </div>
@@ -200,9 +216,10 @@
   }
 </div>
 
-<!-- Record Payment Modal (Commit 32) -->
-<div class="modal-backdrop" *ngIf="isPaymentModalOpen()" (click)="closePaymentModal()">
-  <div class="modal-card" (click)="$event.stopPropagation()">
+<!-- Record Payment Modal -->
+@if (isPaymentModalOpen()) {
+<div class="modal-backdrop" (click)="closePaymentModal()">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-label="Record member contribution" style="max-height:90dvh; overflow-y:auto;" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3 class="modal-title">Record Member Contribution</h3>
       <p class="modal-subtitle">
@@ -219,26 +236,28 @@
           (ngModelChange)="selectedMemberId.set($event)"
           class="form-control-select"
         >
-          @for (m of roundMembers(); track m.memberId) {
+          @for (m of selectableMembers(); track m.memberId) {
             <option [ngValue]="m.memberId">
-              #{{ m.memberOrder }} - {{ m.fullName }} ({{ m.hasPaidThisRound ? 'Already Paid' : 'Unpaid' }})
+              #{{ m.memberOrder }} - {{ m.fullName }} ({{ m.hasPaidThisRound ? 'Already Paid' : (m.paymentStatus === 'Pending' ? 'Pending Verification' : 'Unpaid') }})
             </option>
           }
         </select>
       </div>
 
-      <!-- Payment Method Simulation (Wallet, Cash, Telebirr, Chapa, CBEBirr) -->
+      <!-- Payment Method Selection -->
       <div class="form-group">
         <label class="form-label">Payment Channel</label>
         <div style="display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap;">
-          <button
-            type="button"
-            class="btn btn-sm"
-            [ngClass]="selectedPaymentMethod() === 'Wallet' ? 'btn-primary' : 'btn-outline'"
-            (click)="selectedPaymentMethod.set('Wallet')"
-          >
-            👛 Ekub Wallet
-          </button>
+          @if (isSelfSelectedMember()) {
+            <button
+              type="button"
+              class="btn btn-sm"
+              [ngClass]="selectedPaymentMethod() === 'Wallet' ? 'btn-primary' : 'btn-outline'"
+              (click)="selectedPaymentMethod.set('Wallet')"
+            >
+              👛 Ekub Wallet
+            </button>
+          }
           <button
             type="button"
             class="btn btn-sm"
@@ -321,8 +340,8 @@
     </div>
 
     <div class="modal-actions">
-      <button class="btn btn-outline" (click)="closePaymentModal()">Cancel</button>
-      <button class="btn btn-primary" (click)="submitPayment()" [disabled]="isSubmittingPayment()">
+      <button type="button" class="btn btn-outline" [disabled]="isSubmittingPayment()" (click)="closePaymentModal()">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="submitPayment()" [disabled]="isSubmittingPayment()">
         @if (isSubmittingPayment()) {
           Recording...
         } @else {
@@ -332,6 +351,18 @@
     </div>
   </div>
 </div>
+}
+
+<!-- Fair Draw Confirmation Modal -->
+<app-confirmation-modal
+  [isOpen]="isDrawModalOpen()"
+  title="Conduct Fair Draw?"
+  [message]="'Run a one-time cryptographically fair lottery draw for Round #' + (currentRound()?.roundNumber || '') + ' among verified paid members who have not yet received a pot? This cannot be re-run.'"
+  confirmText="Run Fair Draw"
+  [isLoading]="isDrawingWinner()"
+  (confirm)="confirmFairDraw()"
+  (cancel)="isDrawModalOpen.set(false)"
+></app-confirmation-modal>
 
 <!-- Payout Confirmation Modal (Phase 17) -->
 @if (isPayoutModalOpen() && currentRound() && circle()) {
