@@ -33,7 +33,19 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
         }
         if (request.AvatarUrl != null)
         {
-            user.AvatarUrl = string.IsNullOrWhiteSpace(request.AvatarUrl) ? null : request.AvatarUrl.Trim();
+            var trimmedAvatar = request.AvatarUrl.Trim();
+            if (string.IsNullOrEmpty(trimmedAvatar))
+            {
+                user.AvatarUrl = null;
+            }
+            else if (Uri.TryCreate(trimmedAvatar, UriKind.Absolute, out var uri) && uri.Scheme == "https")
+            {
+                user.AvatarUrl = trimmedAvatar;
+            }
+            else
+            {
+                throw new ArgumentException("Avatar URL must use the https:// scheme.");
+            }
         }
 
         _context.AuditLogs.Add(new AuditLog
@@ -80,8 +92,8 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
     public async Task<bool> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 6)
-            throw new ArgumentException("New password must be at least 6 characters.");
+        if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
+            throw new ArgumentException("New password must be at least 8 characters long.");
 
         var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken)
             ?? throw new KeyNotFoundException("User not found.");
