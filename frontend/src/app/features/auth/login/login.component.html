@@ -152,6 +152,9 @@
                 class="form-control"
               />
             </div>
+            @if (registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched) {
+              <span class="field-error">Full name is required (at least 2 characters).</span>
+            }
           </div>
 
           <!-- Email -->
@@ -172,6 +175,9 @@
                 class="form-control"
               />
             </div>
+            @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
+              <span class="field-error">Please enter a valid email address.</span>
+            }
           </div>
 
           <!-- Phone Number -->
@@ -210,12 +216,27 @@
                 placeholder="Minimum 6 characters"
                 class="form-control"
               />
+              <button
+                type="button"
+                class="toggle-pass-btn"
+                (click)="togglePasswordVisibility()"
+                aria-label="Toggle password visibility"
+              >
+                @if (showPassword()) {
+                  <span>Hide</span>
+                } @else {
+                  <span>Show</span>
+                }
+              </button>
             </div>
+            @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
+              <span class="field-error">Password must be at least 6 characters.</span>
+            }
           </div>
 
-          <!-- Role Selection (Member / Organizer / Admin) -->
+          <!-- Role Selection (Member / Organizer — Admin reserved for server provisioning) -->
           <div class="form-group">
-            <label class="form-label">Select System Role</label>
+            <label class="form-label">Select Account Role</label>
             <div class="role-selector-row">
               <label class="role-option" [class.selected]="registerForm.get('role')?.value === 'Member'">
                 <input type="radio" formControlName="role" value="Member" class="role-radio" />
@@ -227,12 +248,6 @@
                 <input type="radio" formControlName="role" value="Organizer" class="role-radio" />
                 <span class="role-title">Organizer</span>
                 <span class="role-desc">Create & Manage</span>
-              </label>
-
-              <label class="role-option" [class.selected]="registerForm.get('role')?.value === 'Admin'">
-                <input type="radio" formControlName="role" value="Admin" class="role-radio" />
-                <span class="role-title">Admin</span>
-                <span class="role-desc">Full Oversight</span>
               </label>
             </div>
           </div>
