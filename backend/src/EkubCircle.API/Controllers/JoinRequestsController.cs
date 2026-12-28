@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using AutoMapper;
 using EkubCircle.Application.Commands.JoinRequests;
 using EkubCircle.Application.DTOs.JoinRequests;
 using EkubCircle.Application.Queries.JoinRequests;
@@ -13,22 +11,16 @@ namespace EkubCircle.API.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Route("api/join-requests")]
-public class JoinRequestsController : ControllerBase
+public class JoinRequestsController : ApiControllerBase
 {
     private readonly ISender _sender;
-    private readonly IMapper _mapper;
 
-    public JoinRequestsController(ISender sender, IMapper mapper)
+    public JoinRequestsController(ISender sender)
     {
         _sender = sender;
-        _mapper = mapper;
     }
 
-    private int GetCurrentUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.Parse(claim!);
-    }
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     /// <summary>
     /// Submit a request to join a circle or invite a user to a circle
@@ -92,15 +84,8 @@ public class JoinRequestsController : ControllerBase
             CurrentUserId = GetCurrentUserId()
         };
 
-        try
-        {
-            var result = await _sender.Send(command);
-            return Ok(new { success = true, message = "Join request accepted successfully." });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-        }
+        var result = await _sender.Send(command);
+        return Ok(result);
     }
 
     /// <summary>
@@ -118,15 +103,8 @@ public class JoinRequestsController : ControllerBase
             CurrentUserId = GetCurrentUserId()
         };
 
-        try
-        {
-            var result = await _sender.Send(command);
-            return Ok(new { success = true, message = "Join request rejected." });
-        }
-        catch (UnauthorizedAccessException ex)
-        {
-            return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
-        }
+        var result = await _sender.Send(command);
+        return Ok(result);
     }
 
     /// <summary>
