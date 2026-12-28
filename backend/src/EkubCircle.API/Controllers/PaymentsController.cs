@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using AutoMapper;
 using EkubCircle.Application.Commands.Payments;
 using EkubCircle.Application.Queries.Payments;
 using EkubCircle.Application.DTOs.Payments;
@@ -12,22 +10,16 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class PaymentsController : ControllerBase
+public class PaymentsController : ApiControllerBase
 {
     private readonly ISender _sender;
-    private readonly IMapper _mapper;
 
-    public PaymentsController(ISender sender, IMapper mapper)
+    public PaymentsController(ISender sender)
     {
         _sender = sender;
-        _mapper = mapper;
     }
 
-    private int GetCurrentUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.Parse(claim!);
-    }
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     /// <summary>
     /// Record a member contribution payment for a round (Organizer/Admin only).
@@ -59,7 +51,8 @@ public class PaymentsController : ControllerBase
                 request.Amount,
                 request.PaymentMethod,
                 request.Notes,
-                request.IsLate
+                request.IsLate,
+                request.ReceiptUrl
             );
             var payment = await _sender.Send(command);
             return StatusCode(StatusCodes.Status201Created, payment);
@@ -83,6 +76,28 @@ public class PaymentsController : ControllerBase
     }
 
     /// <summary>
+    /// Verify a pending member self-payment (Organizer only)
+    /// </summary>
+    [HttpPost("{id:int}/verify")]
+    [ProducesResponseType(typeof(PaymentDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> VerifyPayment(int id)
+    {
+        var payment = await _sender.Send(new VerifyPaymentCommand(id, GetCurrentUserId()));
+        return Ok(payment);
+    }
+
+    /// <summary>
+    /// Reject a pending member self-payment with optional reason (Organizer only)
+    /// </summary>
+    [HttpPost("{id:int}/reject")]
+    [ProducesResponseType(typeof(PaymentDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RejectPayment(int id, [FromBody] RejectPaymentRequestDto? request = null)
+    {
+        var payment = await _sender.Send(new RejectPaymentCommand(id, GetCurrentUserId(), request?.Reason));
+        return Ok(payment);
+    }
+
+    /// <summary>
     /// Get payment audit history filtered by circleId or roundId
     /// </summary>
     [HttpGet]
@@ -98,7 +113,7 @@ public class PaymentsController : ControllerBase
     }
 
     /// <summary>
-    /// Export payment audit history as RFC 4180 CSV file
+    /// Export payment audit history as RFC 4180 CSV file (formula-injection hardened)
     /// </summary>
     [HttpGet("export")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
@@ -108,11 +123,19 @@ public class PaymentsController : ControllerBase
         var payments = await _sender.Send(new GetPaymentsQuery(circleId, roundId, userId));
 
         var sb = new System.Text.StringBuilder();
-        sb.AppendLine("Id,RoundNumber,MemberName,AmountETB,Type,Method,Reference,IsLate,Status,PaidAtUtc,Notes");
+        sb.AppendLine("Id,RoundNumber,MemberName,AmountETB,PenaltyETB,Type,Method,Reference,IsLate,Status,PaidAtUtc,Notes");
         foreach (var p in payments)
         {
-            static string Esc(string? s) => $"\"{(s ?? string.Empty).Replace("\"", "\"\"")}\"";
-            sb.AppendLine($"{p.Id},{p.RoundNumber},{Esc(p.MemberName)},{p.Amount:F2},{Esc(p.PaymentType)},{Esc(p.PaymentMethod)},{Esc(p.TransactionReference)},{p.IsLate},{Esc(p.Status)},{p.PaidAt:O},{Esc(p.Notes)}");
+            static string Esc(string? s)
+            {
+                var raw = s ?? string.Empty;
+                if (raw.Length > 0 && raw[0] is '=' or '+' or '-' or '@' or '\t' or '\r')
+                {
+                    raw = "'" + raw;
+                }
+                return $"\"{raw.Replace("\"", "\"\"")}\"";
+            }
+            sb.AppendLine($"{p.Id},{p.RoundNumber},{Esc(p.MemberName)},{p.Amount:F2},{p.PenaltyAmount:F2},{Esc(p.PaymentType)},{Esc(p.PaymentMethod)},{Esc(p.TransactionReference)},{p.IsLate},{Esc(p.Status)},{p.PaidAt:O},{Esc(p.Notes)}");
         }
 
         var bytes = System.Text.Encoding.UTF8.GetBytes(sb.ToString());
