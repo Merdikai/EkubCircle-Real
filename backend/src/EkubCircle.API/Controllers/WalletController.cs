@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using EkubCircle.Application.Commands.Wallet;
 using EkubCircle.Application.DTOs.Wallet;
 using EkubCircle.Application.Queries.Wallet;
@@ -11,7 +10,7 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class WalletController : ControllerBase
+public class WalletController : ApiControllerBase
 {
     private readonly ISender _sender;
 
@@ -20,7 +19,7 @@ public class WalletController : ControllerBase
         _sender = sender;
     }
 
-    private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     [HttpGet]
     [ProducesResponseType(typeof(WalletSummaryDto), StatusCodes.Status200OK)]
