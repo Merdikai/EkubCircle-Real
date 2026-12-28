@@ -34,6 +34,28 @@ export interface Translations {
   withdraw: string;
   darkMode: string;
   lightMode: string;
+  paused: string;
+  cancelled: string;
+  pending: string;
+  rejected: string;
+  verify: string;
+  reject: string;
+  joinByCode: string;
+  editCircle: string;
+  leaveCircle: string;
+  pauseCircle: string;
+  resumeCircle: string;
+  inviteCode: string;
+  copyCode: string;
+  lateFee: string;
+  organizerFee: string;
+  gracePeriod: string;
+  cancel: string;
+  confirm: string;
+  saveChanges: string;
+  loading: string;
+  retry: string;
+  markAllRead: string;
 }
 
 const EN_TRANSLATIONS: Translations = {
@@ -67,7 +89,29 @@ const EN_TRANSLATIONS: Translations = {
   deposit: 'Deposit',
   withdraw: 'Withdraw',
   darkMode: 'Night Mode',
-  lightMode: 'Day Mode'
+  lightMode: 'Day Mode',
+  paused: 'Paused',
+  cancelled: 'Cancelled',
+  pending: 'Pending',
+  rejected: 'Rejected',
+  verify: 'Verify',
+  reject: 'Reject',
+  joinByCode: 'Join by Invite Code',
+  editCircle: 'Edit Circle',
+  leaveCircle: 'Leave Circle',
+  pauseCircle: 'Pause Circle',
+  resumeCircle: 'Resume Circle',
+  inviteCode: 'Invite Code',
+  copyCode: 'Copy Code',
+  lateFee: 'Late Fee',
+  organizerFee: 'Organizer Fee',
+  gracePeriod: 'Grace Period',
+  cancel: 'Cancel',
+  confirm: 'Confirm',
+  saveChanges: 'Save Changes',
+  loading: 'Loading...',
+  retry: 'Retry',
+  markAllRead: 'Mark All as Read'
 };
 
 const AM_TRANSLATIONS: Translations = {
@@ -101,7 +145,29 @@ const AM_TRANSLATIONS: Translations = {
   deposit: 'ገቢ አድርግ',
   withdraw: 'ወጪ አድርግ',
   darkMode: 'የሌሊት ገጽታ',
-  lightMode: 'የቀን ገጽታ'
+  lightMode: 'የቀን ገጽታ',
+  paused: 'የቆመ',
+  cancelled: 'የተሰረዘ',
+  pending: 'በመጠባበቅ ላይ',
+  rejected: 'ውድቅ የተደረገ',
+  verify: 'አረጋግጥ',
+  reject: 'ውድቅ አድርግ',
+  joinByCode: 'በመጋበዣ ኮድ ተቀላቀል',
+  editCircle: 'ዕቁቡን አርትዕ',
+  leaveCircle: 'ከዕቁቡ ውጣ',
+  pauseCircle: 'ዕቁቡን አቁም',
+  resumeCircle: 'ዕቁቡን ቀጥል',
+  inviteCode: 'የመጋበዣ ኮድ',
+  copyCode: 'ኮድ ቅዳ',
+  lateFee: 'የዘገየ ክፍያ ቅጣት',
+  organizerFee: 'የአደራጅ አገልግሎት ክፍያ',
+  gracePeriod: 'የተጨማሪ ጊዜ ገደብ',
+  cancel: 'ሰርዝ',
+  confirm: 'አረጋግጥ',
+  saveChanges: 'ለውጦችን አስቀምጥ',
+  loading: 'በመጫን ላይ...',
+  retry: 'እንደገና ሞክር',
+  markAllRead: 'ሁሉንም እንደተነበበ ምልክት አድርግ'
 };
 
 @Injectable({
@@ -127,6 +193,9 @@ export class LanguageService {
     this.currentLang.set(lang);
     try {
       localStorage.setItem(this.STORAGE_KEY, lang);
+      if (typeof document !== 'undefined') {
+        document.documentElement.setAttribute('lang', lang);
+      }
     } catch {}
   }
 
