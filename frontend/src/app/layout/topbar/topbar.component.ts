@@ -4,12 +4,11 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService, DEMO_USERS, NotificationService, LanguageService, ThemeService, CircleService } from '../../core/services';
 import { User, EkubNotification, Circle } from '../../core/models';
-import { MobilePreviewModalComponent } from '../../shared/components';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MobilePreviewModalComponent],
+  imports: [CommonModule, FormsModule, RouterModule],
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css']
 })
@@ -23,6 +22,7 @@ export class TopbarComponent implements OnInit {
   router = inject(Router);
 
   menuToggle = output<void>();
+  mobilePreviewToggle = output<void>();
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
@@ -42,7 +42,6 @@ export class TopbarComponent implements OnInit {
 
   showUserMenu = signal(false);
   showNotifications = signal(false);
-  showMobilePreview = signal(false);
   showSearchResults = signal(false);
   searchQuery = signal('');
   allCircles = signal<Circle[]>([]);
@@ -74,7 +73,7 @@ export class TopbarComponent implements OnInit {
 
   onSearchFocus(): void {
     this.showSearchResults.set(true);
-    if (this.allCircles().length === 0 && this.authService.isAuthenticated()) {
+    if (this.authService.isAuthenticated()) {
       this.circleService.getCircles().subscribe({
         next: list => this.allCircles.set(list),
         error: () => {}
@@ -114,8 +113,14 @@ export class TopbarComponent implements OnInit {
     this.authService.loginWithDemoUser(user).subscribe({
       next: () => {
         this.showUserMenu.set(false);
-        this.router.navigate(['/dashboard']).then(() => {
-          window.location.reload();
+        this.allCircles.set([]);
+        this.circleService.getCircles().subscribe({
+          next: list => this.allCircles.set(list),
+          error: () => {}
+        });
+        this.notificationService.getNotifications().subscribe({ error: () => {} });
+        this.router.navigateByUrl('/login', { skipLocationChange: true }).then(() => {
+          this.router.navigate(['/dashboard']);
         });
       },
       error: () => {
