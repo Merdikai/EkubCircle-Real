@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 @Component({
@@ -8,7 +8,7 @@ import { CommonModule } from '@angular/common';
   template: `
     @if (isOpen()) {
       <div class="modal-backdrop" (click)="onCancel()">
-        <div class="modal-card" (click)="$event.stopPropagation()">
+        <div class="modal-card" role="dialog" aria-modal="true" [attr.aria-label]="title()" (click)="$event.stopPropagation()">
           <div class="modal-header">
             <div class="modal-icon-wrap" [ngClass]="'icon-' + variant()">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
@@ -57,7 +57,7 @@ import { CommonModule } from '@angular/common';
       inset: 0;
       background: rgba(30, 30, 36, 0.6);
       backdrop-filter: blur(4px);
-      z-index: 1000;
+      z-index: var(--z-modal, 1100);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -71,10 +71,12 @@ import { CommonModule } from '@angular/common';
     }
 
     .modal-card {
-      background: #ffffff;
+      background: var(--color-surface-card, #ffffff);
       border-radius: var(--radius-xl);
       max-width: 480px;
       width: 100%;
+      max-height: 90dvh;
+      overflow-y: auto;
       padding: var(--space-6);
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
       animation: scaleUp 0.15s ease-out;
@@ -102,8 +104,8 @@ import { CommonModule } from '@angular/common';
       flex-shrink: 0;
     }
 
-    .icon-primary { background: #fcf1f2; color: #791e2a; }
-    .icon-danger { background: #fef2f2; color: #b91c1c; }
+    .icon-primary { background: var(--color-primary-subtle, #fcf1f2); color: var(--color-primary, #791e2a); }
+    .icon-danger { background: var(--color-status-danger-bg, #fef2f2); color: var(--color-status-danger, #b91c1c); }
 
     .modal-title {
       font-size: 17px;
@@ -161,6 +163,13 @@ export class ConfirmationModalComponent {
 
   confirm = output<void>();
   cancel = output<void>();
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isOpen() && !this.isLoading()) {
+      this.onCancel();
+    }
+  }
 
   onConfirm(): void {
     this.confirm.emit();
