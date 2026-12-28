@@ -14,8 +14,11 @@ public class User
     [JsonIgnore]
     public string PasswordHash { get; set; } = string.Empty;
 
-    public string Role { get; set; } = UserRole.User;
+    public string Role { get; set; } = UserRole.Member;
     public decimal WalletBalance { get; set; } = 0m;
+    public int ConcurrencyVersion { get; set; } = 0;
+    public int LatePaymentCount { get; set; } = 0;
+    public int CompletedCirclesCount { get; set; } = 0;
     public string PreferredLanguage { get; set; } = "en";
     public string? AvatarUrl { get; set; }
     public string? Bio { get; set; }

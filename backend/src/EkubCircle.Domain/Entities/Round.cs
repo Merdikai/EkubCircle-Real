@@ -10,6 +10,9 @@ public class Round
     public int RoundNumber { get; set; }
     public DateTime? DueDate { get; set; }
     public decimal PotAmount { get; set; } = 0m;
+    public decimal FeeAmount { get; set; } = 0m;
+    public decimal NetPayoutAmount { get; set; } = 0m;
+    public int ConcurrencyVersion { get; set; } = 0;
     public string Status { get; set; } = RoundStatus.Pending;
     public DateTime? DrawnAt { get; set; }
     public DateTime? PaidOutAt { get => DrawnAt; set => DrawnAt = value; }
