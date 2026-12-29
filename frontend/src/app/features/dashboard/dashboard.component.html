@@ -11,34 +11,39 @@
         Your Ethiopian Rotating Savings & Credit Ledger (ዕቁብ)
       </p>
     </div>
-    <div class="role-badge-pill" [class.organizer-pill]="authService.isOrganizer()">
-      <span class="role-dot"></span>
-      <span>Role: <strong>{{ authService.currentUser()?.role || 'Member' }}</strong></span>
+    <div class="welcome-actions-right">
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadDashboard()" [disabled]="isLoading()">
+        ↻ Refresh
+      </button>
+      <div class="role-badge-pill" [class.organizer-pill]="authService.isOrganizer()">
+        <span class="role-dot"></span>
+        <span>Role: <strong>{{ authService.currentUser()?.role || 'Member' }}</strong></span>
+      </div>
     </div>
   </section>
 
   <!-- Executive KPI Summary Strip -->
   @if (!isLoading()) {
-    <section class="kpi-strip" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
-      <a routerLink="/circles" class="ekub-card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
-        <span style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); font-weight: 700;">Total Circles</span>
-        <strong style="font-size: 24px; font-weight: 800;">{{ circles().length }}</strong>
-        <span style="font-size: 12px; color: var(--color-text-muted);">{{ activeCircles().length }} active • {{ formingCircles().length }} forming</span>
+    <section class="kpi-strip">
+      <a routerLink="/circles" class="ekub-card kpi-mini-card">
+        <span class="kpi-mini-label">Total Circles</span>
+        <strong class="kpi-mini-value">{{ circles().length }}</strong>
+        <span class="kpi-mini-sub">{{ activeCircles().length }} active • {{ formingCircles().length }} forming</span>
       </a>
-      <a routerLink="/analytics" class="ekub-card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
-        <span style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); font-weight: 700;">Projected Pot Volume</span>
-        <strong style="font-size: 24px; font-weight: 800;" class="text-burgundy">{{ totalSavedAcrossCircles() | etbCurrency }}</strong>
-        <span style="font-size: 12px; color: var(--color-text-muted);">View live analytics →</span>
+      <a routerLink="/analytics" class="ekub-card kpi-mini-card">
+        <span class="kpi-mini-label">Total Saved Volume</span>
+        <strong class="kpi-mini-value text-burgundy">{{ totalSavedAcrossCircles() | etbCurrency }}</strong>
+        <span class="kpi-mini-sub">View live analytics →</span>
       </a>
-      <a routerLink="/wallet" class="ekub-card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
-        <span style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); font-weight: 700;">Ekub Wallet Balance</span>
-        <strong style="font-size: 24px; font-weight: 800;" class="text-gold">{{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</strong>
-        <span style="font-size: 12px; color: var(--color-text-muted);">Deposit or cash out →</span>
+      <a routerLink="/wallet" class="ekub-card kpi-mini-card">
+        <span class="kpi-mini-label">Ekub Wallet Balance</span>
+        <strong class="kpi-mini-value text-gold">{{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</strong>
+        <span class="kpi-mini-sub">Deposit or cash out →</span>
       </a>
-      <a routerLink="/discover" class="ekub-card" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 4px;">
-        <span style="font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--color-text-muted); font-weight: 700;">Open Marketplace</span>
-        <strong style="font-size: 20px; font-weight: 800;">Discover Circles</strong>
-        <span style="font-size: 12px; color: var(--color-text-muted);">Find forming Ekubs →</span>
+      <a routerLink="/discover" class="ekub-card kpi-mini-card">
+        <span class="kpi-mini-label">Open Marketplace</span>
+        <strong class="kpi-mini-value kpi-mini-title">Discover Circles</strong>
+        <span class="kpi-mini-sub">Find forming Ekubs →</span>
       </a>
     </section>
   }
@@ -113,10 +118,10 @@
                 <span class="status-text">UNPAID</span>
               </div>
               <select
+                class="quick-pay-select"
                 [ngModel]="selectedPayMethod()"
                 (ngModelChange)="selectedPayMethod.set($event)"
                 aria-label="Payment channel"
-                style="padding: 5px 8px; border-radius: 8px; border: 1px solid var(--color-border-strong); font-size: 12px; margin: 6px 0;"
               >
                 <option value="Wallet">👛 Ekub Wallet</option>
                 <option value="Telebirr">📱 Telebirr</option>
