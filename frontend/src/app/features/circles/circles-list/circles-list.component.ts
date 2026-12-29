@@ -18,20 +18,29 @@ export class CirclesListComponent implements OnInit {
   authService = inject(AuthService);
 
   circles = signal<Circle[]>([]);
-  activeFilter = signal<'All' | 'Active' | 'Forming' | 'Completed'>('All');
+  activeFilter = signal<'All' | 'Active' | 'Forming' | 'Paused' | 'Completed' | 'Cancelled'>('All');
+  sortBy = signal<'newest' | 'amount' | 'members' | 'name'>('newest');
   searchQuery = signal<string>('');
   isLoading = signal<boolean>(true);
 
   filteredCircles = computed(() => {
     const f = this.activeFilter();
     const q = this.searchQuery().trim().toLowerCase();
-    return this.circles().filter(c => {
+    const sort = this.sortBy();
+    const filtered = this.circles().filter(c => {
       const matchesFilter = f === 'All' || c.status === f;
       const matchesSearch = !q ||
         c.name.toLowerCase().includes(q) ||
+        (c.category && c.category.toLowerCase().includes(q)) ||
         (c.meetingLabel && c.meetingLabel.toLowerCase().includes(q)) ||
         (c.createdByUserName && c.createdByUserName.toLowerCase().includes(q));
       return matchesFilter && matchesSearch;
+    });
+    return [...filtered].sort((a, b) => {
+      if (sort === 'amount') return b.contributionAmount - a.contributionAmount;
+      if (sort === 'members') return (b.memberCount ?? 0) - (a.memberCount ?? 0);
+      if (sort === 'name') return a.name.localeCompare(b.name);
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
   });
 
@@ -50,7 +59,7 @@ export class CirclesListComponent implements OnInit {
     });
   }
 
-  setFilter(filter: 'All' | 'Active' | 'Forming' | 'Completed'): void {
+  setFilter(filter: 'All' | 'Active' | 'Forming' | 'Paused' | 'Completed' | 'Cancelled'): void {
     this.activeFilter.set(filter);
   }
 }
