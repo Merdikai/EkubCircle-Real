@@ -14,5 +14,7 @@ public record CreateCircleCommand(
     int MaxMembers = 10,
     int GracePeriodHours = 24,
     decimal LateFeePercent = 0m,
-    decimal OrganizerFeePercent = 0m
+    decimal OrganizerFeePercent = 0m,
+    string? MeetingLocation = null,
+    string? Rules = null
 ) : IRequest<CircleDetailDto>;

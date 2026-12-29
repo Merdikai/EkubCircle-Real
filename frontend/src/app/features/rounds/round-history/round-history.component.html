@@ -1,8 +1,8 @@
-<div class="history-page">
+<div class="history-page animate-in">
   <!-- Back Button Navigation -->
   <div class="page-top-bar">
     <a [routerLink]="['/circles', circleId()]" class="back-link">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
         <line x1="19" y1="12" x2="5" y2="12"/>
         <polyline points="12 19 5 12 12 5"/>
       </svg>
@@ -12,8 +12,11 @@
 
   <div class="history-card-container">
     <div class="history-header">
-      <div class="history-tabs">
+      <div class="history-tabs" role="tablist" aria-label="History sections">
         <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="selectedTab() === 'contributions'"
           class="tab-btn"
           [class.active]="selectedTab() === 'contributions'"
           (click)="setTab('contributions')"
@@ -21,6 +24,9 @@
           Member Contributions
         </button>
         <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="selectedTab() === 'payouts'"
           class="tab-btn"
           [class.active]="selectedTab() === 'payouts'"
           (click)="setTab('payouts')"
@@ -30,13 +36,18 @@
       </div>
 
       <!-- Month Filter Dropdown & CSV Export -->
-      <div class="history-tools-group" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+      <div class="history-tools-group">
         <button type="button" class="btn btn-outline btn-sm no-print" [disabled]="isExporting()" (click)="exportCsv()">
-          {{ isExporting() ? 'Exporting...' : '⬇ ' + languageService.t().exportCsv }}
+          @if (isExporting()) {
+            <span class="btn-spinner"></span>
+            Exporting...
+          } @else {
+            ⬇ {{ languageService.t().exportCsv }}
+          }
         </button>
         @if (selectedTab() === 'contributions') {
           <div class="month-selector-wrap">
-            <span class="calendar-icon">
+            <span class="calendar-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
                 <line x1="16" y1="2" x2="16" y2="6"/>
@@ -59,16 +70,14 @@
       </div>
     </div>
 
-    <!-- TAB 1: Contributions List (Matching Exact Mockup UI) -->
+    <!-- TAB 1: Contributions List -->
     @if (selectedTab() === 'contributions') {
       <div class="transactions-list">
         @for (payment of filteredPayments(); track payment.id) {
           <div class="transaction-item">
-            <img
-              [src]="payment.memberAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-              [alt]="payment.memberName || 'Member'"
-              class="tx-avatar"
-            />
+            <div class="avatar-initials tx-avatar" aria-hidden="true">
+              {{ getInitials(payment.memberName) }}
+            </div>
             <div class="tx-info-col">
               <div class="tx-title-row">
                 <h4 class="tx-name">{{ payment.memberName }}</h4>
@@ -90,11 +99,11 @@
               </span>
             </div>
             <div class="tx-status-col">
-              <span class="badge badge-completed">{{ payment.status || 'Paid' }}</span>
+              <app-status-badge [status]="payment.status || 'Paid'"></app-status-badge>
             </div>
           </div>
         } @empty {
-          <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+          <div class="empty-inline">
             No contributions recorded for {{ selectedMonth() }}.
           </div>
         }
@@ -115,26 +124,30 @@
             </div>
 
             <div class="recipient-col">
-              <span class="rec-label">Payout Recipient:</span>
+              <span class="rec-label">Recipient:</span>
               <div class="rec-pill">
-                <img
-                  [src]="r.receiverAvatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-                  [alt]="r.receiverName"
-                  class="rec-avatar"
-                />
-                <span class="rec-name">{{ r.receiverName }}</span>
+                <div class="avatar-initials rec-avatar" aria-hidden="true">
+                  {{ getInitials(r.receiverName) }}
+                </div>
+                <span class="rec-name">{{ r.receiverName || 'Pending Draw' }}</span>
               </div>
             </div>
 
             <div class="round-status-col">
               <app-status-badge [status]="r.status"></app-status-badge>
               @if (r.paidOutAt) {
-                <span class="paid-out-time">Disbursed on {{ r.paidOutAt | date:'mediumDate' }} ({{ r.paidOutAt | ethiopianDate }})</span>
+                <span class="paid-out-time">Disbursed {{ r.paidOutAt | date:'mediumDate' }} ({{ r.paidOutAt | ethiopianDate }})</span>
+              }
+              @if (r.disbursementReference) {
+                <span class="paid-out-time">Ref: {{ r.disbursementReference }}</span>
+              }
+              @if (r.winnerConfirmedAt) {
+                <span class="badge badge-completed">✓ Winner Confirmed</span>
               }
             </div>
           </div>
         } @empty {
-          <div style="text-align: center; padding: 32px; color: var(--color-text-muted);">
+          <div class="empty-inline">
             No payout rounds recorded yet for this circle.
           </div>
         }

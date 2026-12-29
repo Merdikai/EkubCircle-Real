@@ -15,19 +15,32 @@
 .topbar-search {
   display: flex;
   align-items: center;
-  background-color: #f0e9e1;
+  background-color: var(--color-surface-muted);
   border-radius: var(--radius-full);
   padding: 8px 18px;
   width: 420px;
   max-width: 100%;
-  border: 1px solid transparent;
-  transition: all 0.2s ease;
+  border: 1px solid var(--color-border-subtle);
+  transition: all 0.2s var(--ease-out-snappy);
 }
 
 .topbar-search:focus-within {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border-color: var(--color-primary-border);
-  box-shadow: 0 2px 8px rgba(121, 30, 42, 0.08);
+  box-shadow: 0 4px 14px rgba(122, 28, 40, 0.1);
+}
+
+.search-dropdown {
+  left: 0;
+  right: auto;
+  top: calc(100% + 8px);
+  width: 100%;
+  min-width: 260px;
+}
+
+.search-result-option {
+  width: 100%;
+  text-align: left;
 }
 
 .search-icon {
@@ -62,19 +75,27 @@
   height: 40px;
   border-radius: var(--radius-full);
   border: 1px solid var(--color-border-subtle);
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   color: var(--color-text-main);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   position: relative;
-  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s var(--ease-out-snappy);
 }
 
 .icon-btn:hover {
   background-color: var(--color-surface-muted);
-  border-color: var(--color-border-strong);
+  border-color: var(--color-primary-border);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.icon-btn:active {
+  transform: scale(0.95);
 }
 
 .notification-badge {
@@ -100,16 +121,18 @@
   align-items: center;
   gap: var(--space-3);
   padding: 5px 14px 5px 6px;
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-full);
   cursor: pointer;
-  transition: all 0.2s ease;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.18s var(--ease-out-snappy);
 }
 
 .user-pill-btn:hover {
   border-color: var(--color-primary-border);
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
 }
 
 .user-avatar {
@@ -150,11 +173,11 @@
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  background: #ffffff;
+  background: var(--color-surface-card);
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-lg);
-  width: 290px;
+  width: 300px;
   padding: var(--space-3);
   z-index: var(--z-dropdown, 200);
   animation: dropdownFade 0.15s ease-out;
@@ -399,12 +422,14 @@
     min-width: 36px;
     height: 36px;
   }
-  .dropdown-menu {
+  .dropdown-menu,
+  .search-dropdown {
     position: fixed;
     top: 66px;
     right: 12px;
     left: 12px;
     width: auto;
+    min-width: 0;
     max-width: calc(100vw - 24px);
   }
 }

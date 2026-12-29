@@ -1,12 +1,12 @@
-<div class="circle-overview-page">
+<div class="circle-overview-page animate-in">
   <!-- Back Button Navigation -->
   <div class="back-nav-bar">
     <a routerLink="/circles" class="back-link">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
         <line x1="19" y1="12" x2="5" y2="12"/>
         <polyline points="12 19 5 12 12 5"/>
       </svg>
-      <span>Group Details</span>
+      <span>Back to Circles</span>
     </a>
   </div>
 
@@ -17,7 +17,7 @@
     </div>
   } @else if (circle()) {
     <div class="overview-grid">
-      <!-- Main Column: Group Details Card (Exact UI Shape from Mockup) -->
+      <!-- Main Column: Group Details Card -->
       <div class="group-details-card">
         <!-- Engraved Landmark Cover -->
         <div class="details-cover-art" [ngClass]="'accent-' + (circle()?.accentColor || 'burgundy')">
@@ -26,9 +26,9 @@
         </div>
 
         <div class="details-content">
-          <!-- Header Info Row with Group Icon, Title, and Metadata -->
+          <!-- Header Info Row -->
           <div class="group-header-row">
-            <div class="group-avatar-wrap">
+            <div class="group-avatar-wrap" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
                 <circle cx="9" cy="7" r="4"/>
@@ -36,65 +36,106 @@
               </svg>
             </div>
             <div class="group-title-col">
-              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div class="title-badge-row">
                 <h2 class="group-title">{{ circle()!.name }}</h2>
                 @if (circle()!.category) {
                   <span class="badge badge-gold">{{ circle()!.category }}</span>
                 }
-              </div>
-              <p class="group-meta">
-                {{ circle()!.memberCount }} members • Created {{ circle()!.createdAt | date:'mediumDate' }} ({{ circle()!.createdAt | ethiopianDate }})
-              </p>
-              @if (circle()!.description) {
-                <p style="font-size: 13px; color: var(--color-text-muted); margin-top: 4px;">{{ circle()!.description }}</p>
-              }
-            </div>
-
-            <!-- Circle Lifecycle Actions for Organizer -->
-            @if (authService.isOrganizerOf(circle()) || authService.isAdmin()) {
-              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                @if (circle()!.status === 'Forming') {
-                  <button type="button" class="btn btn-primary btn-sm start-btn" (click)="openStartCircleModal()">
-                    Start Circle
-                  </button>
-                  <button type="button" class="btn btn-danger btn-sm" (click)="deleteFormingCircle()">
-                    Delete
-                  </button>
-                } @else if (circle()!.status === 'Active' || circle()!.status === 'Paused') {
-                  <button type="button" class="btn btn-outline btn-sm" (click)="togglePause()">
-                    {{ circle()!.status === 'Paused' ? '▶ Resume Circle' : '⏸ Pause Circle' }}
-                  </button>
+                @if (circle()!.isPublic === false) {
+                  <span class="badge badge-info">Private</span>
                 }
               </div>
-            }
+              <p class="group-meta">
+                {{ circle()!.memberCount }} / {{ circle()!.maxMembers ?? 10 }} members • {{ circle()!.meetingLabel }} • Created {{ circle()!.createdAt | date:'mediumDate' }} ({{ circle()!.createdAt | ethiopianDate }})
+              </p>
+              @if (circle()!.description) {
+                <p class="group-desc">{{ circle()!.description }}</p>
+              }
+            </div>
           </div>
 
-          <!-- Invite Code & Fee Rules Strip -->
-          @if (circle()!.inviteCode || (circle()!.lateFeePercent ?? 0) > 0 || (circle()!.organizerFeePercent ?? 0) > 0) {
-            <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px;">
-              @if (circle()!.inviteCode) {
-                <button type="button" class="btn btn-outline btn-sm" (click)="copyInviteCode()" title="Copy shareable invite code">
-                  🔑 Invite Code: <strong>{{ circle()!.inviteCode }}</strong>
+          <!-- Circle Lifecycle Action Bar -->
+          @if (isOrganizerOrAdmin() || canLeaveCircle()) {
+            <div class="lifecycle-actions-bar">
+              @if (isOrganizerOrAdmin() && circle()!.status === 'Forming') {
+                <button type="button" class="btn btn-primary btn-sm" (click)="openStartCircleModal()">
+                  Start Circle & Lock Roster
                 </button>
+                <button type="button" class="btn btn-outline btn-sm" (click)="openEditModal()">
+                  Edit Settings
+                </button>
+                @if (isCreator()) {
+                  <button type="button" class="btn btn-danger-outline btn-sm" (click)="deleteFormingCircle()">
+                    Delete Circle
+                  </button>
+                }
+              } @else if (isOrganizerOrAdmin() && (circle()!.status === 'Active' || circle()!.status === 'Paused')) {
+                <button type="button" class="btn btn-outline btn-sm" (click)="togglePause()">
+                  {{ circle()!.status === 'Paused' ? '▶ Resume Circle' : '⏸ Pause Circle' }}
+                </button>
+                @if (isCreator()) {
+                  <button type="button" class="btn btn-danger-outline btn-sm" (click)="isCancelModalOpen.set(true)">
+                    Cancel Circle & Refund
+                  </button>
+                }
+              }
+              @if (canLeaveCircle()) {
+                <button type="button" class="btn btn-danger-outline btn-sm" (click)="isLeaveModalOpen.set(true)">
+                  Leave Circle
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Invite Code & Fee Rules Strip -->
+          @if (circle()!.inviteCode || (circle()!.lateFeePercent ?? 0) > 0 || (circle()!.organizerFeePercent ?? 0) > 0 || circle()!.meetingLocation) {
+            <div class="rules-strip">
+              @if (circle()!.inviteCode) {
+                <div class="invite-code-group">
+                  <button type="button" class="btn btn-soft btn-sm" (click)="copyInviteCode()" title="Copy shareable invite code">
+                    <span>🔑 Code: <strong>{{ circle()!.inviteCode }}</strong></span>
+                  </button>
+                  @if (isOrganizerOrAdmin() && circle()!.status !== 'Completed' && circle()!.status !== 'Cancelled') {
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-icon btn-sm"
+                      (click)="isRegenModalOpen.set(true)"
+                      title="Regenerate invite code"
+                      aria-label="Regenerate invite code"
+                    >
+                      ↻
+                    </button>
+                  }
+                </div>
+              }
+              @if (circle()!.meetingLocation) {
+                <span class="badge badge-info">📍 {{ circle()!.meetingLocation }}</span>
               }
               @if ((circle()!.lateFeePercent ?? 0) > 0) {
                 <span class="badge badge-warning">Late Fee: {{ circle()!.lateFeePercent }}% ({{ circle()!.gracePeriodHours ?? 24 }}h grace)</span>
               }
               @if ((circle()!.organizerFeePercent ?? 0) > 0) {
-                <span class="badge badge-info">Organizer Fee: {{ circle()!.organizerFeePercent }}%</span>
+                <span class="badge badge-gold">Organizer Fee: {{ circle()!.organizerFeePercent }}%</span>
               }
             </div>
           }
 
-          <!-- 3 Stat Pills (Current Savings, Target Amount, Next Contribution) -->
+          @if (circle()!.rules) {
+            <div class="circle-rules-box">
+              <strong class="rules-heading">Circle Charter & Ground Rules</strong>
+              <p class="rules-body">{{ circle()!.rules }}</p>
+            </div>
+          }
+
+          <!-- 3 Stat Pills -->
           <div class="stat-pills-row">
             <div class="stat-pill">
               <span class="pill-value font-bold">{{ (circle()!.totalSaved ?? 0) | etbCurrency }}</span>
-              <span class="pill-label">Current Savings</span>
+              <span class="pill-label">Total Saved</span>
             </div>
             <div class="stat-pill">
-              <span class="pill-value font-bold">{{ (circle()!.targetAmount ?? 0) | etbCurrency }}</span>
-              <span class="pill-label">Target Amount</span>
+              <span class="pill-value font-bold text-burgundy">{{ (circle()!.targetAmount ?? 0) | etbCurrency }}</span>
+              <span class="pill-label">Target Pot / Round</span>
             </div>
             <div class="stat-pill">
               <span class="pill-value font-bold">
@@ -103,14 +144,14 @@
                 } @else if (circle()!.status === 'Completed') {
                   Done
                 } @else {
-                  Not Started
+                  {{ circle()!.status }}
                 }
               </span>
               <span class="pill-label">Next Contribution</span>
             </div>
           </div>
 
-          <!-- Members Stack (Mockup UI Avatar Row) -->
+          <!-- Members Initials Stack -->
           <div class="members-section-card">
             <div class="members-header">
               <h4 class="members-title">Members ({{ members().length }})</h4>
@@ -119,13 +160,15 @@
               </a>
             </div>
             <div class="avatar-stack-row">
-              @for (m of members().slice(0, 10); track m.id) {
-                <div class="avatar-item" [title]="m.fullName + ' (Order #' + m.memberOrder + ')'">
-                  <img
-                    [src]="m.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-                    [alt]="m.fullName"
-                    class="member-stack-avatar"
-                  />
+              @for (m of members().slice(0, 10); track m.id; let i = $index) {
+                <div class="avatar-item" [title]="m.fullName + ' (Turn #' + m.memberOrder + ')'">
+                  <div
+                    class="avatar-initials member-stack-avatar"
+                    [ngClass]="i % 3 === 1 ? 'avatar-blue' : (i % 3 === 2 ? 'avatar-gold' : '')"
+                    [attr.aria-label]="m.fullName"
+                  >
+                    {{ getInitials(m.fullName) }}
+                  </div>
                   @if (m.hasReceived) {
                     <span class="received-badge" title="Already received pot">✓</span>
                   }
@@ -137,35 +180,31 @@
             </div>
           </div>
 
-          <!-- Big Action Button (State-Specific) -->
+          <!-- State-Specific Primary CTA -->
           @if (circle()!.status === 'Active') {
             <a [routerLink]="['/circles', circle()!.id, 'round']" class="btn btn-primary btn-lg btn-block contribute-btn">
               Contribute Now
             </a>
           } @else if (circle()!.status === 'Forming') {
             <a [routerLink]="['/circles', circle()!.id, 'members']" class="btn btn-secondary btn-lg btn-block">
-              Manage Members & Invite Friends
+              Manage Members & Payout Order
             </a>
           } @else if (circle()!.status === 'Paused') {
-            <div class="completed-banner" style="background: var(--color-status-warning-bg); border-color: var(--color-status-warning-border); color: var(--color-status-warning);">
+            <div class="state-banner state-warning">
               <p>⏸ This Ekub circle is temporarily paused. Contributions and payouts resume once the organizer re-opens it.</p>
-              <div class="completed-actions-row">
-                <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
-                  View Contribution History
-                </a>
-              </div>
+              <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
+                View Contribution History
+              </a>
             </div>
           } @else if (circle()!.status === 'Cancelled') {
-            <div class="completed-banner" style="background: var(--color-status-danger-bg); border-color: var(--color-status-danger-border); color: var(--color-status-danger);">
-              <p>✕ This Ekub circle was cancelled. Any confirmed open-round contributions have been refunded to member wallets.</p>
-              <div class="completed-actions-row">
-                <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
-                  View Audit History
-                </a>
-              </div>
+            <div class="state-banner state-danger">
+              <p>✕ This Ekub circle was cancelled. Confirmed open-round contributions have been refunded to member wallets.</p>
+              <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
+                View Audit History
+              </a>
             </div>
           } @else if (circle()!.status === 'Completed') {
-            <div class="completed-banner">
+            <div class="state-banner state-success">
               <p>🎉 This Ekub circle has successfully completed all rounds!</p>
               <div class="completed-actions-row">
                 <a [routerLink]="['/circles', circle()!.id, 'summary']" class="btn btn-primary btn-sm">
@@ -181,7 +220,7 @@
       </div>
 
       <!-- Quick Links Navigation Sidebar -->
-      <div class="circle-quick-nav">
+      <aside class="circle-quick-nav" aria-label="Circle section navigation">
         <h4 class="quick-nav-title">Circle Navigation</h4>
         <div class="nav-pills-list">
           <a
@@ -190,14 +229,14 @@
             [routerLinkActiveOptions]="{ exact: true }"
             class="circle-nav-pill"
           >
-            Overview
+            Overview & Rules
           </a>
           <a
             [routerLink]="['/circles', circle()!.id, 'members']"
             routerLinkActive="active"
             class="circle-nav-pill"
           >
-            Members & Fixed Payout Order
+            Members & Payout Order
           </a>
           <a
             [routerLink]="['/circles', circle()!.id, 'round']"
@@ -211,7 +250,7 @@
             routerLinkActive="active"
             class="circle-nav-pill"
           >
-            Contribution History & Payouts
+            Contributions & Payouts
           </a>
           <a
             [routerLink]="['/circles', circle()!.id, 'summary']"
@@ -221,13 +260,13 @@
             Audit Summary Report
           </a>
         </div>
-      </div>
+      </aside>
     </div>
 
     <!-- Discussion Board & Immutable Audit Trail -->
     <app-circle-activity-panel
       [circleId]="circle()!.id"
-      [isOrganizer]="authService.isOrganizerOf(circle()) || authService.isAdmin()"
+      [isOrganizer]="isOrganizerOrAdmin()"
     ></app-circle-activity-panel>
   } @else {
     <div class="empty-state">
@@ -238,7 +277,104 @@
   }
 </div>
 
-<!-- Delete Forming Circle Confirmation Modal -->
+<!-- Edit Forming Circle Settings Modal -->
+@if (isEditModalOpen() && circle()) {
+  <div class="edit-modal-backdrop" (click)="isEditModalOpen.set(false)">
+    <div class="edit-modal-card" role="dialog" aria-modal="true" aria-label="Edit circle settings" (click)="$event.stopPropagation()">
+      <div class="edit-modal-header">
+        <div>
+          <h3>Edit Circle Settings</h3>
+          <p class="text-muted">Changes are permitted while the circle is in Forming status.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon" aria-label="Close edit modal" (click)="isEditModalOpen.set(false)">&times;</button>
+      </div>
+
+      <div class="edit-modal-body">
+        <div class="field-group">
+          <label for="edit-name">Circle Name</label>
+          <input id="edit-name" class="ekub-input" type="text" [ngModel]="editName()" (ngModelChange)="editName.set($event)" />
+        </div>
+
+        <div class="grid-two-col">
+          <div class="field-group">
+            <label for="edit-category">Category</label>
+            <select id="edit-category" class="ekub-select" [ngModel]="editCategory()" (ngModelChange)="editCategory.set($event)">
+              @for (cat of categories; track cat) { <option [value]="cat">{{ cat }}</option> }
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="edit-schedule">Schedule</label>
+            <select id="edit-schedule" class="ekub-select" [ngModel]="editMeetingLabel()" (ngModelChange)="editMeetingLabel.set($event)">
+              <option value="Weekly">Weekly</option>
+              <option value="Biweekly">Biweekly</option>
+              <option value="Monthly">Monthly</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid-two-col">
+          <div class="field-group">
+            <label for="edit-contrib">Contribution Amount (ETB)</label>
+            <input id="edit-contrib" class="ekub-input" type="number" min="1" [ngModel]="editContribution()" (ngModelChange)="editContribution.set($event)" />
+          </div>
+          <div class="field-group">
+            <label for="edit-max">Max Members</label>
+            <input id="edit-max" class="ekub-input" type="number" min="2" max="200" [ngModel]="editMaxMembers()" (ngModelChange)="editMaxMembers.set($event)" />
+          </div>
+        </div>
+
+        <div class="grid-three-col">
+          <div class="field-group">
+            <label for="edit-grace">Grace Period (hrs)</label>
+            <input id="edit-grace" class="ekub-input" type="number" min="0" max="720" [ngModel]="editGracePeriodHours()" (ngModelChange)="editGracePeriodHours.set($event)" />
+          </div>
+          <div class="field-group">
+            <label for="edit-late">Late Fee (%)</label>
+            <input id="edit-late" class="ekub-input" type="number" min="0" max="25" step="0.5" [ngModel]="editLateFeePercent()" (ngModelChange)="editLateFeePercent.set($event)" />
+          </div>
+          <div class="field-group">
+            <label for="edit-org">Organizer Fee (%)</label>
+            <input id="edit-org" class="ekub-input" type="number" min="0" max="15" step="0.5" [ngModel]="editOrganizerFeePercent()" (ngModelChange)="editOrganizerFeePercent.set($event)" />
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="edit-loc">Meeting Location (Optional)</label>
+          <input id="edit-loc" class="ekub-input" type="text" placeholder="e.g. Bole Medhanialem Café or Telegram Group" [ngModel]="editMeetingLocation()" (ngModelChange)="editMeetingLocation.set($event)" />
+        </div>
+
+        <div class="field-group">
+          <label for="edit-desc">Description</label>
+          <textarea id="edit-desc" class="ekub-textarea" rows="2" [ngModel]="editDescription()" (ngModelChange)="editDescription.set($event)"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label for="edit-rules">Ground Rules / Charter (Optional)</label>
+          <textarea id="edit-rules" class="ekub-textarea" rows="2" placeholder="e.g. Payments due before 6 PM EAT; guarantors required above ETB 5,000" [ngModel]="editRules()" (ngModelChange)="editRules.set($event)"></textarea>
+        </div>
+
+        <label class="checkbox-inline-label">
+          <input type="checkbox" [ngModel]="editIsPublic()" (ngModelChange)="editIsPublic.set($event)" />
+          <span>List publicly on Discover marketplace</span>
+        </label>
+      </div>
+
+      <div class="edit-modal-footer">
+        <button type="button" class="btn btn-outline" [disabled]="isSavingEdit()" (click)="isEditModalOpen.set(false)">Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="isSavingEdit()" (click)="saveCircleSettings()">
+          @if (isSavingEdit()) {
+            <span class="btn-spinner"></span>
+            Saving...
+          } @else {
+            Save Changes
+          }
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Delete Forming Circle Modal -->
 <app-confirmation-modal
   [isOpen]="isDeleteModalOpen()"
   title="Delete Forming Circle?"
@@ -250,19 +386,54 @@
   (cancel)="isDeleteModalOpen.set(false)"
 ></app-confirmation-modal>
 
-<!-- Start Circle Confirmation Modal (Commit 28) -->
+<!-- Cancel Circle & Refund Modal -->
+<app-confirmation-modal
+  [isOpen]="isCancelModalOpen()"
+  title="Cancel Circle & Issue Refunds?"
+  [message]="'Cancel &quot;' + (circle()?.name || '') + '&quot;? Any confirmed contributions in open or drawn rounds will be refunded automatically to member wallets.'"
+  confirmText="Cancel Circle"
+  variant="danger"
+  [isLoading]="isCancelling()"
+  (confirm)="confirmCancelCircle()"
+  (cancel)="isCancelModalOpen.set(false)"
+></app-confirmation-modal>
+
+<!-- Leave Forming Circle Modal -->
+<app-confirmation-modal
+  [isOpen]="isLeaveModalOpen()"
+  title="Leave Forming Circle?"
+  [message]="'Leave &quot;' + (circle()?.name || '') + '&quot;? Remaining member turn numbers will be re-indexed.'"
+  confirmText="Leave Circle"
+  variant="danger"
+  [isLoading]="isLeaving()"
+  (confirm)="confirmLeaveCircle()"
+  (cancel)="isLeaveModalOpen.set(false)"
+></app-confirmation-modal>
+
+<!-- Regenerate Invite Code Modal -->
+<app-confirmation-modal
+  [isOpen]="isRegenModalOpen()"
+  title="Regenerate Invite Code?"
+  message="Creating a new invite code immediately invalidates the old code for anyone who has not joined yet."
+  confirmText="Generate New Code"
+  [isLoading]="isRegenerating()"
+  (confirm)="confirmRegenerateCode()"
+  (cancel)="isRegenModalOpen.set(false)"
+></app-confirmation-modal>
+
+<!-- Start Circle Confirmation Modal -->
 <app-confirmation-modal
   [isOpen]="isStartModalOpen()"
-  [title]="'Start Ekub Circle?'"
-  [message]="'Starting the circle locks the member list and fixes the payout order permanently. No more members can be added after start.'"
-  [confirmText]="'Yes, Start Circle'"
-  [cancelText]="'Cancel'"
+  title="Start Ekub Circle?"
+  message="Starting the circle locks the member list and fixes the payout order permanently. No more members can be added after start."
+  confirmText="Yes, Start Circle"
+  cancelText="Cancel"
   [isLoading]="isStarting()"
   (confirm)="confirmStartCircle()"
   (cancel)="closeStartCircleModal()"
 >
   <div class="modal-notice-box">
-    <p><strong>Fixed Payout Order:</strong> Server-defined order will be assigned to all current {{ members().length }} members.</p>
+    <p><strong>Fixed Payout Order:</strong> Turn order will lock for all {{ members().length }} members.</p>
     <p><strong>Round 1:</strong> Will immediately open for Member #1 ({{ members()[0]?.fullName }}).</p>
   </div>
 </app-confirmation-modal>

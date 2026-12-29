@@ -32,6 +32,8 @@ public class CurrentRoundDto
     public DateTime? DueDate { get; set; }
     public DateTime? DrawnAt { get; set; }
     public DateTime? PaidOutAt { get; set; }
+    public DateTime? WinnerConfirmedAt { get; set; }
+    public string? DisbursementReference { get; set; }
     public int ReceiverMemberId { get; set; }
     public string ReceiverFullName { get; set; } = string.Empty;
     public string ReceiverEmail { get; set; } = string.Empty;
@@ -74,6 +76,8 @@ public class RoundSummaryDto
     public decimal PotAmount { get; set; }
     public DateTime? DueDate { get; set; }
     public DateTime? PaidOutAt { get; set; }
+    public DateTime? WinnerConfirmedAt { get; set; }
+    public string? DisbursementReference { get; set; }
     public int PaidCount { get; set; }
     public int TotalMembers { get; set; }
 }

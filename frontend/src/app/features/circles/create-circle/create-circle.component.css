@@ -1,13 +1,13 @@
 .create-circle-page {
   max-width: 980px;
   margin: 0 auto;
-  padding: var(--space-4) 0;
+  padding: var(--space-3) 0;
 }
 
 .wizard-container {
   display: grid;
-  grid-template-columns: 1fr 280px;
-  background: #ffffff;
+  grid-template-columns: 1fr 290px;
+  background: var(--color-surface-card);
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-lg);
@@ -50,15 +50,16 @@
 .step-indicators {
   display: flex;
   align-items: center;
-  margin-bottom: var(--space-8);
+  margin-bottom: var(--space-7, 28px);
 }
 
 .step-node {
   display: flex;
   align-items: center;
   gap: 8px;
-  opacity: 0.45;
+  opacity: 0.48;
   transition: opacity 0.2s ease;
+  flex-shrink: 0;
 }
 
 .step-node.active {
@@ -66,12 +67,13 @@
 }
 
 .step-num {
-  width: 24px;
-  height: 24px;
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-full);
-  background-color: #e5ded7;
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border-strong);
   color: var(--color-text-main);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   display: flex;
   align-items: center;
@@ -79,25 +81,29 @@
 }
 
 .step-node.active .step-num {
-  background-color: var(--color-primary);
+  background: var(--gradient-hero);
+  border-color: transparent;
   color: #ffffff;
+  box-shadow: var(--shadow-btn-primary);
 }
 
 .step-label {
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--color-text-main);
 }
 
 .step-line {
   flex: 1;
-  height: 2px;
-  background-color: #e5ded7;
-  margin: 0 12px;
+  height: 3px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-subtle);
+  margin: 0 10px;
+  transition: background-color 0.25s ease;
 }
 
 .step-line.filled {
-  background-color: var(--color-primary);
+  background: var(--color-primary);
 }
 
 /* Step Content & Forms */
@@ -111,12 +117,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  animation: fadeIn 0.2s ease;
-}
-
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
+  animation: fadeSlideUp 0.22s var(--ease-out-snappy);
 }
 
 .form-group {
@@ -126,7 +127,7 @@
 }
 
 .form-label {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--color-text-main);
 }
@@ -134,21 +135,22 @@
 .form-control-input,
 .form-control-select {
   width: 100%;
-  padding: 11px 14px;
+  min-height: 42px;
+  padding: 10px 14px;
   border-radius: var(--radius-md);
-  border: 1.5px solid var(--color-border-subtle);
-  background-color: #faf7f4;
+  border: 1.5px solid var(--color-border-strong);
+  background: var(--color-surface-muted);
   font-size: 13.5px;
   color: var(--color-text-main);
   outline: none;
-  transition: all 0.2s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 
 .form-control-input:focus,
 .form-control-select:focus {
-  background-color: #ffffff;
+  background: var(--color-surface-card);
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(121, 30, 42, 0.1);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
 }
 
 .field-hint {
@@ -165,13 +167,13 @@
 /* Step 2 Members */
 .sub-step-title {
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .sub-step-desc {
   font-size: 12.5px;
   color: var(--color-text-muted);
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .add-member-bar {
@@ -184,7 +186,7 @@
   flex-direction: column;
   gap: 8px;
   margin-top: var(--space-2);
-  max-height: 220px;
+  max-height: 240px;
   overflow-y: auto;
 }
 
@@ -192,37 +194,46 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 10px 14px;
-  background-color: #faf7f4;
+  background: var(--color-surface-muted);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
 }
 
 .member-order-badge {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 800;
   color: var(--color-primary);
-  margin-right: 8px;
 }
 
 .member-invite-text {
   flex: 1;
   font-size: 13px;
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .btn-remove-member {
-  background: none;
+  background: transparent;
   border: none;
+  border-radius: var(--radius-sm);
+  width: 28px;
+  height: 28px;
   font-size: 18px;
   color: var(--color-status-danger);
   cursor: pointer;
-  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-remove-member:hover {
+  background: var(--color-status-danger-bg);
 }
 
 /* Step 3 Review */
 .review-card {
-  background: #faf7f4;
+  background: var(--color-surface-muted);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
   padding: var(--space-5);
@@ -234,32 +245,26 @@
 .review-row {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   font-size: 13px;
+  flex-wrap: wrap;
 }
 
 .review-label {
   color: var(--color-text-muted);
 }
 
-.text-burgundy {
-  color: var(--color-primary);
-}
-
-.font-bold {
-  font-weight: 700;
-}
-
 .info-alert {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background-color: var(--color-primary-subtle);
+  background: var(--color-primary-subtle);
   border: 1px solid var(--color-primary-border);
   color: var(--color-primary);
-  padding: 12px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
   font-size: 12.5px;
-  line-height: 1.4;
+  line-height: 1.45;
 }
 
 .wizard-actions {
@@ -267,18 +272,18 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-3);
-  margin-top: var(--space-4);
+  margin-top: var(--space-2);
   padding-top: var(--space-4);
   border-top: 1px solid var(--color-border-subtle);
 }
 
 .btn-next {
-  min-width: 140px;
+  min-width: 148px;
 }
 
 /* Right Side Branding Banner */
 .wizard-side-banner {
-  background: linear-gradient(180deg, #791e2a 0%, #5c141e 100%);
+  background: var(--gradient-hero);
   color: #ffffff;
   padding: var(--space-8) var(--space-6);
   display: flex;
@@ -301,16 +306,16 @@
   font-size: 38px;
   font-weight: 800;
   line-height: 1;
-  color: #f7d287; /* Imperial gold */
+  color: #f7d287;
 }
 
 .latin-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   letter-spacing: 2px;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.8);
-  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 4px;
 }
 
 .banner-lion-wrap {
@@ -331,4 +336,24 @@
   line-height: 1.25;
   color: #ffffff;
   letter-spacing: -0.2px;
+}
+
+@media (max-width: 560px) {
+  .wizard-main {
+    padding: var(--space-5) var(--space-4);
+  }
+  .step-label {
+    display: none;
+  }
+  .add-member-bar {
+    flex-direction: column;
+  }
+  .wizard-actions {
+    flex-direction: column-reverse;
+  }
+  .wizard-actions .btn,
+  .btn-next {
+    width: 100%;
+    min-width: 0;
+  }
 }

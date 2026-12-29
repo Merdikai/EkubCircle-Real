@@ -16,10 +16,10 @@
 }
 
 .login-card {
-  background: #ffffff;
+  background: var(--color-surface-card);
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
-  box-shadow: 0 20px 40px rgba(121, 30, 42, 0.08), 0 2px 6px rgba(0, 0, 0, 0.04);
+  box-shadow: var(--shadow-lg);
   padding: var(--space-8);
   position: relative;
   overflow: hidden;
@@ -122,17 +122,17 @@
 .input-wrap {
   display: flex;
   align-items: center;
-  background-color: #faf7f4;
-  border: 1.5px solid var(--color-border-subtle);
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--radius-md);
   padding: 0 12px;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
 .input-wrap:focus-within {
-  background-color: #ffffff;
+  background: var(--color-surface-card);
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(121, 30, 42, 0.12);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
 }
 
 .input-wrap.has-error {
@@ -210,12 +210,12 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px;
+  padding: 9px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
-  background: #ffffff;
+  background: var(--color-surface-muted);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.16s var(--ease-out-snappy);
   text-align: left;
 }
 
@@ -223,6 +223,7 @@
   border-color: var(--color-primary-border);
   background: var(--color-primary-subtle);
   transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
 }
 
 .demo-avatar {
@@ -262,7 +263,7 @@
 /* Auth Tabs */
 .auth-tabs {
   display: flex;
-  background-color: #f1ede8;
+  background: var(--color-surface-muted);
   padding: 4px;
   border-radius: var(--radius-lg);
   margin-bottom: var(--space-4);
@@ -273,25 +274,25 @@
   flex: 1;
   border: none;
   background: transparent;
-  padding: 8px 12px;
+  padding: 9px 12px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--color-text-muted);
   border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.18s ease;
 }
 
 .auth-tab.active {
-  background: #ffffff;
+  background: var(--color-surface-card);
   color: var(--color-primary);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 .success-banner {
-  background-color: #ecfdf5;
-  border: 1px solid #a7f3d0;
-  color: #065f46;
+  background: var(--color-status-success-bg);
+  border: 1px solid var(--color-status-success-border);
+  color: var(--color-status-success);
   padding: 10px 14px;
   border-radius: var(--radius-md);
   font-size: 12.5px;
@@ -314,23 +315,23 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 10px 6px;
-  border: 1.5px solid var(--color-border-subtle);
+  padding: 11px 8px;
+  border: 1.5px solid var(--color-border-strong);
   border-radius: var(--radius-md);
-  background: #faf7f4;
+  background: var(--color-surface-muted);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.16s var(--ease-out-snappy);
 }
 
 .role-option:hover {
   border-color: var(--color-primary-border);
-  background: #fff;
+  background: var(--color-surface-hover);
 }
 
 .role-option.selected {
   border-color: var(--color-primary);
   background: var(--color-primary-subtle);
-  box-shadow: 0 0 0 2px rgba(121, 30, 42, 0.15);
+  box-shadow: 0 0 0 2px var(--color-primary-border);
 }
 
 .role-radio {

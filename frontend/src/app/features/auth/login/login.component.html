@@ -11,9 +11,11 @@
       </div>
 
       <!-- Mode Selector Tabs -->
-      <div class="auth-tabs">
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
         <button
           type="button"
+          role="tab"
+          [attr.aria-selected]="authMode() === 'login'"
           class="auth-tab"
           [class.active]="authMode() === 'login'"
           (click)="setMode('login')"
@@ -22,6 +24,8 @@
         </button>
         <button
           type="button"
+          role="tab"
+          [attr.aria-selected]="authMode() === 'register'"
           class="auth-tab"
           [class.active]="authMode() === 'register'"
           (click)="setMode('register')"
@@ -33,7 +37,7 @@
       <div class="login-divider"></div>
 
       @if (errorMessage()) {
-        <div class="error-banner">
+        <div class="error-banner" role="alert">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10"/>
             <line x1="12" y1="8" x2="12" y2="12"/>
@@ -153,7 +157,7 @@
               />
             </div>
             @if (registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched) {
-              <span class="field-error">Full name is required (at least 2 characters).</span>
+              <span class="field-error">Full name is required (at least 3 characters).</span>
             }
           </div>
 

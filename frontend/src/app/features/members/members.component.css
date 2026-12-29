@@ -36,15 +36,15 @@
 }
 
 .locked-banner {
-  background-color: #fcf1f2;
-  border: 1px solid #f3d4d8;
+  background-color: var(--color-primary-subtle);
+  border: 1px solid var(--color-primary-border);
   color: var(--color-primary);
 }
 .lock-icon-wrap {
   width: 44px;
   height: 44px;
   border-radius: var(--radius-md);
-  background-color: rgba(121, 30, 42, 0.1);
+  background-color: rgba(122, 28, 40, 0.12);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -53,7 +53,7 @@
 
 .forming-banner {
   background-color: var(--color-secondary-subtle);
-  border: 1px solid var(--color-secondary-light);
+  border: 1px solid var(--color-secondary-border);
   color: var(--color-secondary);
 }
 .info-icon-wrap {
@@ -83,7 +83,7 @@
 
 /* Add member card */
 .add-member-card {
-  background: #ffffff;
+  background: var(--color-surface-card);
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   padding: var(--space-5);
@@ -111,21 +111,25 @@
 
 .form-control-input {
   flex: 1;
-  padding: 10px 14px;
+  min-height: 40px;
+  padding: 9px 14px;
   border-radius: var(--radius-md);
-  border: 1.5px solid var(--color-border-subtle);
-  background-color: #faf7f4;
+  border: 1px solid var(--color-border-strong);
+  background-color: var(--color-surface-muted);
+  color: var(--color-text-main);
   outline: none;
   font-size: 13.5px;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
 }
 .form-control-input:focus {
-  background-color: #ffffff;
+  background-color: var(--color-surface-card);
   border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
 }
 
 /* Table Card */
 .members-table-card {
-  background: #ffffff;
+  background: var(--color-surface-card);
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   box-shadow: var(--shadow-card);
@@ -147,10 +151,12 @@
 
 .table-responsive {
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ekub-table {
   width: 100%;
+  min-width: 660px;
   border-collapse: collapse;
   text-align: left;
 }
@@ -162,7 +168,7 @@
   text-transform: uppercase;
   color: var(--color-text-muted);
   letter-spacing: 0.5px;
-  background-color: #faf7f4;
+  background-color: var(--color-surface-muted);
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -179,7 +185,13 @@
 }
 
 .ekub-table tr:hover td {
-  background-color: #faf7f4;
+  background-color: var(--color-surface-hover);
+}
+
+.member-actions-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .order-badge {
@@ -226,7 +238,7 @@
 
 /* Join requests */
 .join-requests-card {
-  background: #ffffff;
+  background: var(--color-surface-card);
   border-radius: var(--radius-xl);
   border: 1px solid var(--color-border-subtle);
   padding: var(--space-5);
@@ -249,8 +261,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
-  background-color: #faf7f4;
+  padding: 12px 14px;
+  background-color: var(--color-surface-muted);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border-subtle);
 }

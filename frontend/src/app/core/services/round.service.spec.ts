@@ -100,4 +100,21 @@ describe('RoundService (HTTP Mock Spec)', () => {
     expect(draw.winnerName).toBe('Abebe Bikila');
     expect(draw.eligibleCandidatesCount).toBe(5);
   });
+
+  it('confirmPayoutReceipt(roundId) issues POST /api/rounds/{id}/confirm-payout', async () => {
+    const resultPromise = firstValueFrom(service.confirmPayoutReceipt(105));
+
+    const req = httpMock.expectOne(r => r.url.endsWith('/api/rounds/105/confirm-payout'));
+    expect(req.request.method).toBe('POST');
+
+    req.flush({
+      roundId: 105,
+      winnerConfirmedAt: '2026-12-29T18:00:00Z',
+      message: 'Payout receipt confirmed.'
+    });
+
+    const res = await resultPromise;
+    expect(res.roundId).toBe(105);
+    expect(res.winnerConfirmedAt).toBe('2026-12-29T18:00:00Z');
+  });
 });

@@ -140,4 +140,48 @@ describe('CircleService (HTTP Mock Spec)', () => {
     expect(res.id).toBe(22);
     expect(res.inviteCode).toBe('EK-TEST-2026');
   });
+
+  it('updateCircle(id, payload) issues PUT /api/circles/{id} including meetingLocation and rules', async () => {
+    const resultPromise = firstValueFrom(service.updateCircle(10, {
+      name: 'Updated Circle',
+      meetingLocation: 'Bole Café',
+      rules: 'Pay before 6 PM'
+    }));
+
+    const req = httpMock.expectOne(r => r.url.endsWith('/api/circles/10'));
+    expect(req.request.method).toBe('PUT');
+    expect(req.request.body.meetingLocation).toBe('Bole Café');
+    expect(req.request.body.rules).toBe('Pay before 6 PM');
+    req.flush({ id: 10, name: 'Updated Circle', status: 'Forming' });
+
+    const res = await resultPromise;
+    expect(res.name).toBe('Updated Circle');
+  });
+
+  it('reorderMembers, regenerateInviteCode, cancelCircle, and leaveCircle target expected endpoints', async () => {
+    const reorderP = firstValueFrom(service.reorderMembers(7, [3, 1, 2]));
+    const reorderReq = httpMock.expectOne(r => r.url.endsWith('/api/circles/7/members/reorder'));
+    expect(reorderReq.request.method).toBe('PUT');
+    expect(reorderReq.request.body).toEqual({ orderedMemberIds: [3, 1, 2] });
+    reorderReq.flush([]);
+    await reorderP;
+
+    const regenP = firstValueFrom(service.regenerateInviteCode(7));
+    const regenReq = httpMock.expectOne(r => r.url.endsWith('/api/circles/7/regenerate-code'));
+    expect(regenReq.request.method).toBe('POST');
+    regenReq.flush({ inviteCode: 'EK-NEW-9999' });
+    expect((await regenP).inviteCode).toBe('EK-NEW-9999');
+
+    const cancelP = firstValueFrom(service.cancelCircle(7));
+    const cancelReq = httpMock.expectOne(r => r.url.endsWith('/api/circles/7/cancel'));
+    expect(cancelReq.request.method).toBe('POST');
+    cancelReq.flush({ id: 7, status: 'Cancelled' });
+    expect((await cancelP).status).toBe('Cancelled');
+
+    const leaveP = firstValueFrom(service.leaveCircle(7));
+    const leaveReq = httpMock.expectOne(r => r.url.endsWith('/api/circles/7/leave'));
+    expect(leaveReq.request.method).toBe('POST');
+    leaveReq.flush(null);
+    await leaveP;
+  });
 });

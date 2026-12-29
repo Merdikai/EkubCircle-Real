@@ -32,14 +32,14 @@
       class="search-input"
     />
     @if (showSearchResults() && searchQuery().trim().length > 0) {
-      <div class="dropdown-menu" style="left: 0; right: 0; top: calc(100% + 8px); width: 100%; min-width: 280px; z-index: 90;">
+      <div class="dropdown-menu search-dropdown">
         @if (filteredSearchResults().length === 0) {
           <div class="notif-empty-row">
             <p>No circles match "{{ searchQuery() }}"</p>
           </div>
         } @else {
           @for (c of filteredSearchResults(); track c.id) {
-            <button type="button" class="user-switch-option" style="width: 100%; text-align: left;" (mousedown)="selectSearchResult(c)">
+            <button type="button" class="user-switch-option search-result-option" (mousedown)="selectSearchResult(c)">
               <div class="switch-info">
                 <span class="switch-name">{{ c.name }}</span>
                 <span class="switch-role">{{ c.category || 'Community' }} • {{ c.status }} • ETB {{ c.contributionAmount | number:'1.0-0' }}</span>
@@ -132,7 +132,7 @@
                   <div class="notif-content">
                     <p class="notif-title">{{ n.title }}</p>
                     <p class="notif-desc">{{ n.message }}</p>
-                    <span class="notif-time">{{ n.createdAt | date:'mediumDate' }}</span>
+                    <span class="notif-time">{{ n.createdAt | date:'mediumDate' }} • {{ n.createdAt | ethiopianDate }}</span>
                   </div>
                 </button>
               }

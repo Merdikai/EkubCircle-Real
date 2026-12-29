@@ -3,7 +3,8 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService, DEMO_USERS } from '../../../core/services';
-import { User, UserRole } from '../../../core/models';
+import { User } from '../../../core/models';
+import { extractApiError } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-login',
@@ -85,8 +86,7 @@ export class LoginComponent {
           this.errorMessage.set('Cannot reach backend server (http://localhost:5000). Check that the API is running.');
           return;
         }
-        const detail = err.error?.message || err.error?.detail || 'Invalid email or password. Please check your credentials.';
-        this.errorMessage.set(detail);
+        this.errorMessage.set(extractApiError(err, 'Invalid email or password. Please check your credentials.'));
       }
     });
   }
@@ -116,8 +116,7 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
-        const detail = err.error?.message || err.error?.detail || 'Failed to register account. Please try again.';
-        this.errorMessage.set(detail);
+        this.errorMessage.set(extractApiError(err, 'Failed to register account. Please try again.'));
       }
     });
   }

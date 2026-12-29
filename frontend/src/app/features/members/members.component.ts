@@ -38,6 +38,7 @@ export class MembersComponent {
   // Confirm member removal
   memberToRemove = signal<CircleMember | null>(null);
   isRemoving = signal<boolean>(false);
+  isReordering = signal<boolean>(false);
 
   constructor() {
     effect(() => {
@@ -114,6 +115,37 @@ export class MembersComponent {
       error: (err) => {
         this.isAdding.set(false);
         this.toastService.error('Failed', extractApiError(err, 'Could not add member.'));
+      }
+    });
+  }
+
+  getInitials(name?: string | null): string {
+    if (!name?.trim()) return 'M';
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : parts[0].slice(0, 2).toUpperCase();
+  }
+
+  moveMember(index: number, direction: -1 | 1): void {
+    const c = this.circle();
+    const list = [...this.members()];
+    const targetIndex = index + direction;
+    if (!c || c.status !== 'Forming' || targetIndex < 0 || targetIndex >= list.length) return;
+
+    [list[index], list[targetIndex]] = [list[targetIndex], list[index]];
+    const orderedIds = list.map(m => m.id);
+    this.isReordering.set(true);
+
+    this.circleService.reorderMembers(c.id, orderedIds).subscribe({
+      next: (updated) => {
+        this.isReordering.set(false);
+        this.members.set(updated);
+        this.toastService.success('Order Updated', 'Payout turn order saved.');
+      },
+      error: (err) => {
+        this.isReordering.set(false);
+        this.toastService.error('Reorder Failed', extractApiError(err, 'Could not reorder payout sequence.'));
       }
     });
   }

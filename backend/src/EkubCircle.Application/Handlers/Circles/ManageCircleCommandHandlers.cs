@@ -25,6 +25,8 @@ internal static class CircleMapper
             GracePeriodHours = circle.GracePeriodHours,
             LateFeePercent = circle.LateFeePercent,
             OrganizerFeePercent = circle.OrganizerFeePercent,
+            MeetingLocation = circle.MeetingLocation,
+            Rules = circle.Rules,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
             CreatedByUserId = circle.CreatedByUserId,
@@ -108,6 +110,8 @@ public class UpdateCircleCommandHandler : IRequestHandler<UpdateCircleCommand, C
         circle.GracePeriodHours = request.GracePeriodHours;
         circle.LateFeePercent = request.LateFeePercent;
         circle.OrganizerFeePercent = request.OrganizerFeePercent;
+        circle.MeetingLocation = string.IsNullOrWhiteSpace(request.MeetingLocation) ? null : request.MeetingLocation.Trim();
+        circle.Rules = string.IsNullOrWhiteSpace(request.Rules) ? null : request.Rules.Trim();
 
         var actor = await _context.Users.FindAsync(new object[] { request.RequesterUserId }, cancellationToken);
         _context.AuditLogs.Add(new AuditLog

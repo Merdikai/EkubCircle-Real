@@ -1,18 +1,19 @@
-import { Component, inject, signal, computed, output, OnInit, HostListener, ElementRef } from '@angular/core';
+import { Component, inject, signal, computed, output, OnInit, OnDestroy, HostListener, ElementRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService, DEMO_USERS, NotificationService, LanguageService, ThemeService, CircleService } from '../../core/services';
 import { User, EkubNotification, Circle } from '../../core/models';
+import { EthiopianDatePipe } from '../../shared';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, EthiopianDatePipe],
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css']
 })
-export class TopbarComponent implements OnInit {
+export class TopbarComponent implements OnInit, OnDestroy {
   authService = inject(AuthService);
   notificationService = inject(NotificationService);
   languageService = inject(LanguageService);
@@ -87,8 +88,18 @@ export class TopbarComponent implements OnInit {
     this.router.navigate(['/circles', circle.id]);
   }
 
+  private searchCloseTimer: ReturnType<typeof setTimeout> | null = null;
+
   closeSearchDelayed(): void {
-    setTimeout(() => this.showSearchResults.set(false), 180);
+    if (this.searchCloseTimer) clearTimeout(this.searchCloseTimer);
+    this.searchCloseTimer = setTimeout(() => {
+      this.showSearchResults.set(false);
+      this.searchCloseTimer = null;
+    }, 180);
+  }
+
+  ngOnDestroy(): void {
+    if (this.searchCloseTimer) clearTimeout(this.searchCloseTimer);
   }
 
   toggleUserMenu(): void {

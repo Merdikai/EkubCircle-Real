@@ -1,6 +1,12 @@
 <div class="demo-dock" [class.expanded]="isExpanded()">
   <!-- Collapsed Trigger Pill -->
-  <button class="dock-toggle-btn" (click)="toggleExpand()" aria-label="Toggle Demo Tour">
+  <button
+    type="button"
+    class="dock-toggle-btn"
+    (click)="toggleExpand()"
+    [attr.aria-expanded]="isExpanded()"
+    aria-label="Toggle Demo Tour"
+  >
     <div class="pulse-indicator"></div>
     <span class="dock-title">🏆 Hackathon Demo Journey</span>
     <span class="step-counter">Step {{ currentStepIndex() + 1 }} of {{ demoSteps.length }}</span>

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { AnalyticsService, LanguageService } from '../../core/services';
 import { AnalyticsOverview } from '../../core/models';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
 
 @Component({
@@ -212,9 +213,9 @@ export class AnalyticsDashboardComponent implements OnInit {
         this.data.set(res);
         this.isLoading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set('Unable to retrieve analytics metrics right now. Please try again.');
+        this.errorMessage.set(extractApiError(err, 'Unable to retrieve analytics metrics right now. Please try again.'));
       }
     });
   }

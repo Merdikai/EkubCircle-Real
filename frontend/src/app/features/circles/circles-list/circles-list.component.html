@@ -20,35 +20,56 @@
   <!-- Filter & Search Bar -->
   <div class="filters-search-row">
     <div class="filters-bar">
-      <button class="filter-pill" [class.active]="activeFilter() === 'All'" (click)="setFilter('All')">
+      <button type="button" class="filter-pill" [class.active]="activeFilter() === 'All'" (click)="setFilter('All')">
         All ({{ circles().length }})
       </button>
-      <button class="filter-pill" [class.active]="activeFilter() === 'Active'" (click)="setFilter('Active')">
+      <button type="button" class="filter-pill" [class.active]="activeFilter() === 'Active'" (click)="setFilter('Active')">
         Active
       </button>
-      <button class="filter-pill" [class.active]="activeFilter() === 'Forming'" (click)="setFilter('Forming')">
+      <button type="button" class="filter-pill" [class.active]="activeFilter() === 'Forming'" (click)="setFilter('Forming')">
         Forming
       </button>
-      <button class="filter-pill" [class.active]="activeFilter() === 'Completed'" (click)="setFilter('Completed')">
+      <button type="button" class="filter-pill" [class.active]="activeFilter() === 'Paused'" (click)="setFilter('Paused')">
+        Paused
+      </button>
+      <button type="button" class="filter-pill" [class.active]="activeFilter() === 'Completed'" (click)="setFilter('Completed')">
         Completed
+      </button>
+      <button type="button" class="filter-pill" [class.active]="activeFilter() === 'Cancelled'" (click)="setFilter('Cancelled')">
+        Cancelled
       </button>
     </div>
 
-    <div class="search-wrap">
-      <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
-      <input
-        type="text"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="searchQuery.set($event)"
-        placeholder="Search circles by name..."
-        class="search-input"
-      />
-      @if (searchQuery()) {
-        <button class="clear-search-btn" (click)="searchQuery.set('')" aria-label="Clear search">×</button>
-      }
+    <div class="tools-right">
+      <select
+        class="sort-select"
+        aria-label="Sort circles"
+        [ngModel]="sortBy()"
+        (ngModelChange)="sortBy.set($event)"
+      >
+        <option value="newest">Sort: Newest</option>
+        <option value="amount">Sort: Highest Amount</option>
+        <option value="members">Sort: Most Members</option>
+        <option value="name">Sort: Name (A–Z)</option>
+      </select>
+
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          type="text"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Search circles by name..."
+          aria-label="Search circles by name"
+          class="search-input"
+        />
+        @if (searchQuery()) {
+          <button type="button" class="clear-search-btn" (click)="searchQuery.set('')" aria-label="Clear search">×</button>
+        }
+      </div>
     </div>
   </div>
 
@@ -83,18 +104,18 @@
 
           <div class="card-body">
             <div class="circle-info-row">
-              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <div class="circle-title-badges">
                 <h3 class="circle-name">{{ c.name }}</h3>
                 @if (c.category) {
                   <span class="badge badge-gold">{{ c.category }}</span>
                 }
               </div>
-              <span class="meeting-label">{{ c.meetingLabel }}</span>
+              <span class="meeting-label">{{ c.meetingLabel }}@if (c.meetingLocation) { • 📍 {{ c.meetingLocation }} }</span>
               @if (c.createdByUserName) {
                 <span class="creator-label">By {{ c.createdByUserName }}</span>
               }
               @if (c.description) {
-                <p style="font-size: 12.5px; color: var(--color-text-muted); margin-top: 6px; line-height: 1.4;">{{ c.description }}</p>
+                <p class="circle-desc-preview">{{ c.description }}</p>
               }
             </div>
 
