@@ -47,6 +47,8 @@ export class CreateCircleComponent {
       gracePeriodHours: [24, [Validators.min(0), Validators.max(720)]],
       lateFeePercent: [0, [Validators.min(0), Validators.max(25)]],
       organizerFeePercent: [0, [Validators.min(0), Validators.max(15)]],
+      meetingLocation: [''],
+      rules: [''],
       meetingLabel: ['Weekly', [Validators.required]]
     });
   }
@@ -102,6 +104,8 @@ export class CreateCircleComponent {
       gracePeriodHours: Number(formVal.gracePeriodHours ?? 24),
       lateFeePercent: Number(formVal.lateFeePercent ?? 0),
       organizerFeePercent: Number(formVal.organizerFeePercent ?? 0),
+      meetingLocation: formVal.meetingLocation?.trim() || undefined,
+      rules: formVal.rules?.trim() || undefined,
       meetingLabel: formVal.meetingLabel
     }).subscribe({
       next: (created) => {
