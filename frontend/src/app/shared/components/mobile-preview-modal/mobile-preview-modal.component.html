@@ -1,27 +1,29 @@
 @if (isOpen()) {
   <div class="modal-backdrop" (click)="onClose()">
-    <div class="preview-dialog" (click)="$event.stopPropagation()">
+    <div class="preview-dialog" role="dialog" aria-modal="true" aria-label="Mobile UI preview" (click)="$event.stopPropagation()">
       <div class="preview-header">
         <div class="header-info">
           <h3 class="preview-title">📱 Mobile UI/UX Preview</h3>
-          <p class="preview-sub">Interactive replica of the smartphone screens from the design specification.</p>
+          <p class="preview-sub">Live preview powered by your active account and Ekub circles.</p>
         </div>
         <div class="screen-switch-pills">
           <button
+            type="button"
             class="switch-pill"
             [class.active]="activePhoneScreen() === 'onboarding'"
             (click)="setScreen('onboarding')"
           >
-            1. Welcome / Onboarding
+            1. Welcome
           </button>
           <button
+            type="button"
             class="switch-pill"
             [class.active]="activePhoneScreen() === 'dashboard'"
             (click)="setScreen('dashboard')"
           >
-            2. Mobile App Dashboard
+            2. Dashboard
           </button>
-          <button class="close-x" (click)="onClose()">&times;</button>
+          <button type="button" class="close-x" aria-label="Close mobile preview" (click)="onClose()">&times;</button>
         </div>
       </div>
 
@@ -80,24 +82,20 @@
                     </svg>
                     <span class="m-red-dot"></span>
                   </div>
-                  <img
-                    src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80"
-                    alt="Amanuel"
-                    class="m-user-avatar"
-                  />
+                  <div class="m-user-avatar-initials" aria-hidden="true">{{ displayInitial() }}</div>
                 </div>
               </div>
 
               <div class="m-scroll-content">
                 <div class="m-greeting">
-                  <h4 class="m-greet-title">Good morning,</h4>
-                  <span class="m-greet-name">Amanuel</span>
+                  <h4 class="m-greet-title">Welcome back,</h4>
+                  <span class="m-greet-name">{{ displayName() }}</span>
                 </div>
 
                 <!-- Total Saved Card -->
                 <div class="m-stat-card-burgundy">
-                  <span class="m-card-label">Total Saved</span>
-                  <h3 class="m-card-val">ETB 12,500</h3>
+                  <span class="m-card-label">Total Saved Across Circles</span>
+                  <h3 class="m-card-val">{{ totalSaved() | etbCurrency }}</h3>
                   <div class="m-cube-icon">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                       <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
@@ -108,54 +106,32 @@
                 <!-- Your Groups Section -->
                 <div class="m-groups-section">
                   <div class="m-sec-header">
-                    <span class="m-sec-title">Your Groups</span>
-                    <span class="m-sec-link">View all &rarr;</span>
+                    <span class="m-sec-title">Your Groups ({{ circles().length }})</span>
+                    <span class="m-sec-link">Live Sync</span>
                   </div>
 
-                  <!-- Group Item 1 -->
-                  <div class="m-group-row">
-                    <div class="m-grp-icon icon-burgundy">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                      </svg>
+                  @for (c of topCircles(); track c.id; let i = $index) {
+                    <div class="m-group-row">
+                      <div class="m-grp-icon" [ngClass]="i % 2 === 0 ? 'icon-burgundy' : 'icon-blue'">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+                          <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                          <circle cx="9" cy="7" r="4"/>
+                        </svg>
+                      </div>
+                      <div class="m-grp-info">
+                        <span class="m-grp-name">{{ c.name }}</span>
+                        <span class="m-grp-prog">{{ (c.totalSaved ?? 0) | etbCurrency }} / {{ (c.targetAmount ?? 0) | etbCurrency }}</span>
+                      </div>
+                      <span class="m-grp-days">{{ c.status === 'Active' && c.nextContributionDays != null ? c.nextContributionDays + 'd left' : c.status }}</span>
                     </div>
-                    <div class="m-grp-info">
-                      <span class="m-grp-name">Addis Family Ekub</span>
-                      <span class="m-grp-prog">ETB 8,000 / 12,000</span>
+                  } @empty {
+                    <div class="m-group-row">
+                      <div class="m-grp-info">
+                        <span class="m-grp-name">No circles yet</span>
+                        <span class="m-grp-prog">Join or create a circle to preview it here.</span>
+                      </div>
                     </div>
-                    <span class="m-grp-days">5 days left</span>
-                  </div>
-
-                  <!-- Group Item 2 -->
-                  <div class="m-group-row">
-                    <div class="m-grp-icon icon-blue">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                      </svg>
-                    </div>
-                    <div class="m-grp-info">
-                      <span class="m-grp-name">Habesha Friends</span>
-                      <span class="m-grp-prog">ETB 4,000 / 8,000</span>
-                    </div>
-                    <span class="m-grp-days">2 days left</span>
-                  </div>
-
-                  <!-- Group Item 3 -->
-                  <div class="m-group-row">
-                    <div class="m-grp-icon icon-burgundy">
-                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                        <circle cx="9" cy="7" r="4"/>
-                      </svg>
-                    </div>
-                    <div class="m-grp-info">
-                      <span class="m-grp-name">Workplace 1</span>
-                      <span class="m-grp-prog">ETB 2,500 / 6,000</span>
-                    </div>
-                    <span class="m-grp-days">6 days left</span>
-                  </div>
+                  }
                 </div>
               </div>
 
