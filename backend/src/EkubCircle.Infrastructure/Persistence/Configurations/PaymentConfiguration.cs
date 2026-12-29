@@ -33,8 +33,8 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_Payments_Amount_Positive", "\"Amount\" > 0");
-            t.HasCheckConstraint("CK_Payments_PenaltyAmount_NonNegative", "\"PenaltyAmount\" >= 0");
+            t.HasCheckConstraint("CK_Payments_Amount_Positive", "CAST(\"Amount\" AS NUMERIC) > 0");
+            t.HasCheckConstraint("CK_Payments_PenaltyAmount_NonNegative", "CAST(\"PenaltyAmount\" AS NUMERIC) >= 0");
             t.HasCheckConstraint("CK_Payments_ChanceCount_Min1", "\"ChanceCount\" >= 1");
         });
 

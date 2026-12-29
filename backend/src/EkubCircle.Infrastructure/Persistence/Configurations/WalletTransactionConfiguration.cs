@@ -24,7 +24,7 @@ public class WalletTransactionConfiguration : IEntityTypeConfiguration<WalletTra
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_WalletTransactions_BalanceAfter_NonNegative", "\"BalanceAfter\" >= 0");
+            t.HasCheckConstraint("CK_WalletTransactions_BalanceAfter_NonNegative", "CAST(\"BalanceAfter\" AS NUMERIC) >= 0");
         });
 
         builder.HasOne<Circle>()

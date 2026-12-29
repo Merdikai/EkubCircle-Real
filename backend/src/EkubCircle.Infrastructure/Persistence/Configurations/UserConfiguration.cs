@@ -25,7 +25,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "\"WalletBalance\" >= 0");
+            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "CAST(\"WalletBalance\" AS NUMERIC) >= 0");
             t.HasCheckConstraint("CK_Users_LatePaymentCount_NonNegative", "\"LatePaymentCount\" >= 0");
             t.HasCheckConstraint("CK_Users_CompletedCirclesCount_NonNegative", "\"CompletedCirclesCount\" >= 0");
         });

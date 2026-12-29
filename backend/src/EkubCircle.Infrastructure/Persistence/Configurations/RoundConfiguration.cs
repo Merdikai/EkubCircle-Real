@@ -23,9 +23,9 @@ public class RoundConfiguration : IEntityTypeConfiguration<Round>
 
         builder.ToTable(t =>
         {
-            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "\"PotAmount\" >= 0");
-            t.HasCheckConstraint("CK_Rounds_FeeAmount_NonNegative", "\"FeeAmount\" >= 0");
-            t.HasCheckConstraint("CK_Rounds_NetPayoutAmount_NonNegative", "\"NetPayoutAmount\" >= 0");
+            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "CAST(\"PotAmount\" AS NUMERIC) >= 0");
+            t.HasCheckConstraint("CK_Rounds_FeeAmount_NonNegative", "CAST(\"FeeAmount\" AS NUMERIC) >= 0");
+            t.HasCheckConstraint("CK_Rounds_NetPayoutAmount_NonNegative", "CAST(\"NetPayoutAmount\" AS NUMERIC) >= 0");
             t.HasCheckConstraint("CK_Rounds_RoundNumber_Min1", "\"RoundNumber\" >= 1");
         });
 
