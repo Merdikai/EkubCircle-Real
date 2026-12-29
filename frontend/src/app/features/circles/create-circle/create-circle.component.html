@@ -66,26 +66,15 @@
               ></textarea>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end;">
+            <div class="grid-two-col">
               <div class="form-group">
                 <label for="maxMembers" class="form-label">Max Members</label>
-                <input id="maxMembers" type="number" min="2" max="100" formControlName="maxMembers" class="form-control-input" />
+                <input id="maxMembers" type="number" min="2" max="200" formControlName="maxMembers" class="form-control-input" />
               </div>
-              <label style="display: flex; align-items: center; gap: 8px; padding-bottom: 12px; cursor: pointer; font-size: 13px;">
+              <label class="checkbox-inline-label">
                 <input type="checkbox" formControlName="isPublic" />
                 <span>List publicly on Discover marketplace</span>
               </label>
-            </div>
-
-            <div class="form-group">
-              <label for="targetAmount" class="form-label">Target Amount (ETB)</label>
-              <input
-                id="targetAmount"
-                type="number"
-                formControlName="targetAmount"
-                placeholder="e.g. 12,000"
-                class="form-control-input"
-              />
             </div>
 
             <div class="form-group">
@@ -97,28 +86,30 @@
                 placeholder="e.g. 1,000"
                 class="form-control-input"
               />
-              <span class="field-hint">Fixed amount each member contributes per round.</span>
+              <span class="field-hint">Fixed amount each member contributes per round. Projected pot: <strong>ETB {{ ((circleForm.get('contributionAmount')?.value || 0) * (circleForm.get('maxMembers')?.value || 2)) | number:'1.0-0' }}</strong>.</span>
+            </div>
+
+            <div class="grid-three-col">
+              <div class="form-group">
+                <label for="gracePeriodHours" class="form-label">Grace Period (hrs)</label>
+                <input id="gracePeriodHours" type="number" min="0" max="720" formControlName="gracePeriodHours" class="form-control-input" />
+              </div>
+              <div class="form-group">
+                <label for="lateFeePercent" class="form-label">Late Fee (%)</label>
+                <input id="lateFeePercent" type="number" min="0" max="25" step="0.5" formControlName="lateFeePercent" class="form-control-input" />
+              </div>
+              <div class="form-group">
+                <label for="organizerFeePercent" class="form-label">Organizer Fee (%)</label>
+                <input id="organizerFeePercent" type="number" min="0" max="15" step="0.5" formControlName="organizerFeePercent" class="form-control-input" />
+              </div>
             </div>
 
             <div class="form-group">
-              <label for="durationMonths" class="form-label">Duration (Months)</label>
-              <select id="durationMonths" formControlName="durationMonths" class="form-control-select">
-                <option [value]="6">6 Months (6 Rounds)</option>
-                <option [value]="12">12 Months (12 Rounds)</option>
-                <option [value]="24">24 Months (24 Rounds)</option>
+              <label for="meetingLabel" class="form-label">Contribution Schedule</label>
+              <select id="meetingLabel" formControlName="meetingLabel" class="form-control-select">
+                <option value="Weekly">Weekly</option>
+                <option value="Monthly">Monthly</option>
               </select>
-            </div>
-
-            <div class="form-group">
-              <label for="meetingLabel" class="form-label">Meeting Label (Descriptive)</label>
-              <input
-                id="meetingLabel"
-                type="text"
-                formControlName="meetingLabel"
-                placeholder="e.g. Every Sunday at 4:00 PM"
-                class="form-control-input"
-              />
-              <span class="field-hint">Descriptive label for members; not an automated scheduler.</span>
             </div>
           </div>
         }
@@ -133,11 +124,12 @@
 
             <div class="add-member-bar">
               <input
-                type="text"
+                type="email"
                 [value]="newMemberInput()"
                 (input)="newMemberInput.set($any($event.target).value)"
                 (keyup.enter)="addMember()"
-                placeholder="Enter member email or phone (e.g. liya@ekub.et)"
+                placeholder="Enter registered member email (e.g. member1@ekub.local)"
+                aria-label="Member email address to invite"
                 class="form-control-input"
               />
               <button type="button" class="btn btn-secondary" (click)="addMember()">Add</button>
@@ -149,7 +141,7 @@
                   <span class="member-order-badge">#{{ i + 1 }}</span>
                   <span class="member-invite-text">{{ m }}</span>
                   @if (i > 0) {
-                    <button type="button" class="btn-remove-member" (click)="removeMember(i)">&times;</button>
+                    <button type="button" class="btn-remove-member" aria-label="Remove invited member" (click)="removeMember(i)">&times;</button>
                   } @else {
                     <span class="badge badge-active">Organizer</span>
                   }
@@ -174,12 +166,16 @@
                 <span class="review-val font-bold text-burgundy">ETB {{ circleForm.get('contributionAmount')?.value }} / round</span>
               </div>
               <div class="review-row">
-                <span class="review-label">Target Pot Amount:</span>
-                <span class="review-val font-bold">ETB {{ circleForm.get('targetAmount')?.value }}</span>
+                <span class="review-label">Projected Full Pot:</span>
+                <span class="review-val font-bold">ETB {{ ((circleForm.get('contributionAmount')?.value || 0) * (circleForm.get('maxMembers')?.value || 2)) | number:'1.0-0' }}</span>
               </div>
               <div class="review-row">
-                <span class="review-label">Duration:</span>
-                <span class="review-val">{{ circleForm.get('durationMonths')?.value }} Months</span>
+                <span class="review-label">Max Members:</span>
+                <span class="review-val">{{ circleForm.get('maxMembers')?.value }} Members</span>
+              </div>
+              <div class="review-row">
+                <span class="review-label">Fee Rules:</span>
+                <span class="review-val">Grace {{ circleForm.get('gracePeriodHours')?.value ?? 24 }}h • Late {{ circleForm.get('lateFeePercent')?.value ?? 0 }}% • Org {{ circleForm.get('organizerFeePercent')?.value ?? 0 }}%</span>
               </div>
               <div class="review-row">
                 <span class="review-label">Meeting Schedule:</span>
