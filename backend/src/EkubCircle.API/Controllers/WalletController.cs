@@ -13,10 +13,12 @@ namespace EkubCircle.API.Controllers;
 public class WalletController : ApiControllerBase
 {
     private readonly ISender _sender;
+    private readonly IConfiguration _configuration;
 
-    public WalletController(ISender sender)
+    public WalletController(ISender sender, IConfiguration configuration)
     {
         _sender = sender;
+        _configuration = configuration;
     }
 
     private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
@@ -33,6 +35,11 @@ public class WalletController : ApiControllerBase
     [ProducesResponseType(typeof(WalletTransactionDto), StatusCodes.Status201Created)]
     public async Task<IActionResult> Deposit([FromBody] WalletActionRequestDto request)
     {
+        if (!_configuration.GetValue("Wallet:AllowDirectDeposits", true))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, new { message = "Direct unverified wallet deposits are disabled in this environment. Use an authorized payment gateway." });
+        }
+
         try
         {
             var tx = await _sender.Send(new DepositWalletCommand(GetCurrentUserId(), request.Amount, request.Channel, request.Notes));
