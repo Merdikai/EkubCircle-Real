@@ -9,7 +9,10 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
     public void Configure(EntityTypeBuilder<Payment> builder)
     {
         builder.HasKey(p => p.Id);
-        builder.HasIndex(p => new { p.RoundId, p.CircleMemberId, p.PaymentType }).IsUnique();
+        builder.HasIndex(p => new { p.RoundId, p.CircleMemberId, p.PaymentType })
+            .IsUnique()
+            .HasFilter("\"Status\" NOT IN ('Rejected', 'Failed')");
+        builder.HasIndex(p => new { p.RoundId, p.Status });
         builder.HasIndex(p => p.TransactionReference)
             .IsUnique()
             .HasFilter("\"TransactionReference\" IS NOT NULL");
@@ -31,6 +34,8 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Payments_Amount_Positive", "\"Amount\" > 0");
+            t.HasCheckConstraint("CK_Payments_PenaltyAmount_NonNegative", "\"PenaltyAmount\" >= 0");
+            t.HasCheckConstraint("CK_Payments_ChanceCount_Min1", "\"ChanceCount\" >= 1");
         });
 
         builder.Ignore(p => p.MemberId);
@@ -49,5 +54,10 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .WithMany(u => u.RecordedPayments)
             .HasForeignKey(p => p.RecordedByUserId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(p => p.VerifiedByUserId)
+            .OnDelete(DeleteBehavior.SetNull);
     }
 }
