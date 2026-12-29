@@ -14,11 +14,9 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
       <div class="ethiopian-ribbon"></div>
 
       <section class="ekub-card profile-hero">
-        <img
-          [src]="avatarUrl() || authService.currentUser()?.avatarUrl || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'"
-          [alt]="fullName()"
-          class="profile-avatar"
-        />
+        <div class="avatar-initials profile-avatar" aria-hidden="true">
+          {{ (authService.currentUser()?.fullName || 'M').charAt(0).toUpperCase() }}
+        </div>
         <div class="hero-meta">
           <h2>{{ authService.currentUser()?.fullName }}</h2>
           <p class="text-muted">{{ authService.currentUser()?.email }} • Member since {{ authService.currentUser()?.createdAt | ethiopianDate }}</p>
@@ -103,7 +101,7 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
   styles: [`
     .profile-page { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; }
     .profile-hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-    .profile-avatar { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 3px solid var(--color-accent-gold); }
+    .profile-avatar { width: 84px; height: 84px; font-size: 30px; border: 3px solid var(--color-accent-gold); }
     .hero-meta h2 { font-size: 24px; font-weight: 800; }
     .hero-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .settings-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
