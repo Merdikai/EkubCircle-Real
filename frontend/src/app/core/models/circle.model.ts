@@ -12,6 +12,8 @@ export interface Circle {
   gracePeriodHours?: number;
   lateFeePercent?: number;
   organizerFeePercent?: number;
+  meetingLocation?: string | null;
+  rules?: string | null;
   contributionAmount: number; // In ETB / Birr
   meetingLabel: string; // e.g. "Weekly", "Monthly", descriptive label only
   status: CircleStatus;
@@ -47,6 +49,8 @@ export interface CreateCircleRequest {
   gracePeriodHours?: number;
   lateFeePercent?: number;
   organizerFeePercent?: number;
+  meetingLocation?: string;
+  rules?: string;
   contributionAmount: number;
   meetingLabel: string;
 }

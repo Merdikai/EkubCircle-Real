@@ -49,6 +49,8 @@ export interface Round {
   isReadyForPayout?: boolean;
   isEligibleForPayout?: boolean;
   paidOutAt?: string | null;
+  winnerConfirmedAt?: string | null;
+  disbursementReference?: string | null;
   members?: CurrentRoundMember[];
 }
 

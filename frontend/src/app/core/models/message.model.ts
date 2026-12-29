@@ -8,6 +8,8 @@ export interface CircleMessage {
   content: string;
   isAnnouncement: boolean;
   isPinned: boolean;
+  pinnedAt?: string | null;
+  updatedAt?: string | null;
   createdAt: string;
 }
 

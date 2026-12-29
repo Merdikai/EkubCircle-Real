@@ -43,4 +43,8 @@ export class RoundService {
   drawWinner(roundId: number): Observable<DrawWinnerResponse> {
     return this.http.post<DrawWinnerResponse>(`/api/rounds/${roundId}/draw`, {});
   }
+
+  confirmPayoutReceipt(roundId: number): Observable<{ roundId: number; winnerConfirmedAt: string; message: string }> {
+    return this.http.post<{ roundId: number; winnerConfirmedAt: string; message: string }>(`/api/rounds/${roundId}/confirm-payout`, {});
+  }
 }
