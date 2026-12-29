@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using EkubCircle.Application.Commands.Messages;
 using EkubCircle.Application.DTOs.Messages;
 using EkubCircle.Application.Queries.Messages;
@@ -11,7 +10,7 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/circles/{circleId:int}/messages")]
-public class CircleMessagesController : ControllerBase
+public class CircleMessagesController : ApiControllerBase
 {
     private readonly ISender _sender;
 
@@ -20,7 +19,7 @@ public class CircleMessagesController : ControllerBase
         _sender = sender;
     }
 
-    private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     [HttpGet]
     [ProducesResponseType(typeof(List<CircleMessageDto>), StatusCodes.Status200OK)]
@@ -62,6 +61,22 @@ public class CircleMessagesController : ControllerBase
         {
             return StatusCode(StatusCodes.Status403Forbidden, new { message = ex.Message });
         }
+    }
+
+    [HttpPut("{messageId:int}")]
+    [ProducesResponseType(typeof(CircleMessageDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> UpdateMessage(int circleId, int messageId, [FromBody] UpdateCircleMessageRequestDto request)
+    {
+        var updated = await _sender.Send(new UpdateCircleMessageCommand(circleId, messageId, GetCurrentUserId(), request.Content));
+        return Ok(updated);
+    }
+
+    [HttpPost("{messageId:int}/pin")]
+    [ProducesResponseType(typeof(CircleMessageDto), StatusCodes.Status200OK)]
+    public async Task<IActionResult> TogglePinMessage(int circleId, int messageId)
+    {
+        var updated = await _sender.Send(new TogglePinCircleMessageCommand(circleId, messageId, GetCurrentUserId()));
+        return Ok(updated);
     }
 
     [HttpDelete("{messageId:int}")]
