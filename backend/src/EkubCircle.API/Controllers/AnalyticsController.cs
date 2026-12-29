@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using EkubCircle.Application.DTOs.Analytics;
 using EkubCircle.Application.Queries.Analytics;
 using MediatR;
@@ -10,7 +9,7 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class AnalyticsController : ControllerBase
+public class AnalyticsController : ApiControllerBase
 {
     private readonly ISender _sender;
 
@@ -19,7 +18,7 @@ public class AnalyticsController : ControllerBase
         _sender = sender;
     }
 
-    private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     [HttpGet("overview")]
     [ProducesResponseType(typeof(AnalyticsOverviewDto), StatusCodes.Status200OK)]

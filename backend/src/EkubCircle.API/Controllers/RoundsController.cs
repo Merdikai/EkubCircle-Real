@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using AutoMapper;
 using EkubCircle.Application.Commands.Rounds;
 using EkubCircle.Application.Queries.Rounds;
 using EkubCircle.Application.DTOs.Rounds;
@@ -12,22 +10,16 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class RoundsController : ControllerBase
+public class RoundsController : ApiControllerBase
 {
     private readonly ISender _sender;
-    private readonly IMapper _mapper;
 
-    public RoundsController(ISender sender, IMapper mapper)
+    public RoundsController(ISender sender)
     {
         _sender = sender;
-        _mapper = mapper;
     }
 
-    private int GetCurrentUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.Parse(claim!);
-    }
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     /// <summary>
     /// Get the current active round for a circle, including member payment statuses and pot calculation
