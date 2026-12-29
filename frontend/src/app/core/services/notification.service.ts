@@ -40,6 +40,14 @@ export class NotificationService {
     );
   }
 
+  deleteNotification(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/notifications/${id}`).pipe(
+      tap(() => {
+        this.notificationsSignal.update(list => list.filter(n => n.id !== id));
+      })
+    );
+  }
+
   clear(): void {
     this.notificationsSignal.set([]);
   }
