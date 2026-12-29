@@ -12,7 +12,7 @@
       </p>
     </div>
     <div class="welcome-actions-right">
-      <button type="button" class="btn btn-outline btn-sm" (click)="loadDashboard()" [disabled]="isLoading()">
+      <button type="button" class="btn btn-outline btn-sm" (click)="loadDashboardData()" [disabled]="isLoading()">
         ↻ Refresh
       </button>
       <div class="role-badge-pill" [class.organizer-pill]="authService.isOrganizer()">
