@@ -74,8 +74,14 @@ export class RoundStatusComponent {
   selectedMemberId = signal<number | null>(null);
   selectedPaymentMethod = signal<'Cash' | 'Wallet' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Telebirr');
   paymentNotes = signal<string>('');
+  receiptUrl = signal<string>('');
   markAsLate = signal<boolean>(false);
   isSubmittingPayment = signal<boolean>(false);
+
+  // Reject Payment Modal State
+  memberToReject = signal<CurrentRoundMember | null>(null);
+  rejectionReason = signal<string>('');
+  isRejectingPayment = signal<boolean>(false);
 
   // Payout & Fair Draw Modal States
   isPayoutModalOpen = signal<boolean>(false);
@@ -144,8 +150,16 @@ export class RoundStatusComponent {
     return !!m && m.userId === this.authService.currentUser()?.id;
   }
 
+  onSelectedMemberChange(memberId: number): void {
+    this.selectedMemberId.set(memberId);
+    if (!this.isSelfSelectedMember() && this.selectedPaymentMethod() === 'Wallet') {
+      this.selectedPaymentMethod.set('Telebirr');
+    }
+  }
+
   openPaymentModal(memberId?: number): void {
     this.paymentNotes.set('');
+    this.receiptUrl.set('');
     this.markAsLate.set(false);
     const list = this.roundMembers();
     if (memberId) {
@@ -208,12 +222,26 @@ export class RoundStatusComponent {
 
   rejectMemberPayment(m: CurrentRoundMember): void {
     if (!m.paymentId) return;
-    this.paymentService.rejectPayment(m.paymentId, 'Reference could not be verified by organizer.').subscribe({
+    this.memberToReject.set(m);
+    this.rejectionReason.set('Reference could not be verified.');
+  }
+
+  confirmRejectPayment(): void {
+    const m = this.memberToReject();
+    if (!m?.paymentId) return;
+    this.isRejectingPayment.set(true);
+    const reason = this.rejectionReason().trim() || 'Reference could not be verified.';
+    this.paymentService.rejectPayment(m.paymentId, reason).subscribe({
       next: () => {
+        this.isRejectingPayment.set(false);
+        this.memberToReject.set(null);
         this.toastService.info('Payment Rejected', `${m.fullName} has been notified to resubmit.`);
         this.loadRoundData();
       },
-      error: (err) => this.toastService.error('Rejection Failed', extractApiError(err, 'Could not reject payment.'))
+      error: (err) => {
+        this.isRejectingPayment.set(false);
+        this.toastService.error('Rejection Failed', extractApiError(err, 'Could not reject payment.'));
+      }
     });
   }
 
@@ -239,7 +267,8 @@ export class RoundStatusComponent {
       paymentType: 'Normal',
       paymentMethod: chosenMethod,
       notes: this.paymentNotes().trim() || undefined,
-      isLate: this.markAsLate()
+      receiptUrl: this.receiptUrl().trim() || undefined,
+      isLate: this.isOrganizerOrAdmin() ? this.markAsLate() : false
     }).subscribe({
       next: (payment) => {
         this.isSubmittingPayment.set(false);
