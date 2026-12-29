@@ -95,6 +95,11 @@
       <h3>Deposit Funds to Wallet</h3>
       <p class="text-muted">Instant simulated top-up via Ethiopian digital channels.</p>
       <label for="w-dep-amount" class="w-label">Amount (ETB)</label>
+      <div class="preset-row">
+        @for (amt of [500, 1000, 2500, 5000]; track amt) {
+          <button type="button" class="btn btn-outline btn-xs" (click)="amountInput.set(amt)">{{ amt | number }}</button>
+        }
+      </div>
       <input id="w-dep-amount" type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
       <label for="w-dep-channel" class="w-label">Channel</label>
       <select id="w-dep-channel" [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
@@ -119,6 +124,11 @@
       <h3>Withdraw Funds</h3>
       <p class="text-muted">Available: {{ (summary()?.balance ?? 0) | etbCurrency }}</p>
       <label for="w-wd-amount" class="w-label">Amount (ETB)</label>
+      <div class="preset-row">
+        @for (amt of [500, 1000, 2500, 5000]; track amt) {
+          <button type="button" class="btn btn-outline btn-xs" (click)="amountInput.set(amt)">{{ amt | number }}</button>
+        }
+      </div>
       <input id="w-wd-amount" type="number" min="1" [ngModel]="amountInput()" (ngModelChange)="amountInput.set($event)" class="w-input" />
       <label for="w-wd-channel" class="w-label">Destination Channel</label>
       <select id="w-wd-channel" [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
