@@ -1,14 +1,15 @@
 .ekub-sidebar {
-  width: 250px;
-  min-width: 250px;
+  width: 256px;
+  min-width: 256px;
   height: 100dvh;
-  background-color: var(--color-primary);
+  background: var(--gradient-hero);
   color: var(--color-text-white);
   display: flex;
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  box-shadow: 4px 0 20px rgba(121, 30, 42, 0.15);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 6px 0 24px rgba(24, 12, 16, 0.18);
   z-index: var(--z-sidebar, 50);
 }
 
