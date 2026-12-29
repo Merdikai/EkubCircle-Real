@@ -11,6 +11,8 @@ public class JoinRequest
     public int RequestedByUserId { get; set; }
     public string Status { get; set; } = JoinRequestStatus.Pending;
     public string? Message { get; set; }
+    public string? GuarantorName { get; set; }
+    public string? GuarantorPhone { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? RespondedAt { get; set; }
 
