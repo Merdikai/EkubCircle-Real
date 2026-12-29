@@ -45,6 +45,16 @@ public class VerifyPaymentCommandHandler : IRequestHandler<VerifyPaymentCommand,
             throw new InvalidOperationException($"Only pending payments can be verified (current status: {payment.Status}).");
         }
 
+        if (circle.Status == CircleStatus.Paused || circle.Status == CircleStatus.Cancelled)
+        {
+            throw new InvalidOperationException($"Cannot verify payments while circle is '{circle.Status}'.");
+        }
+
+        if (round.Status != RoundStatus.Open)
+        {
+            throw new InvalidOperationException($"Cannot verify payments for round with status '{round.Status}'. Only open rounds accept verifications.");
+        }
+
         var now = DateTime.UtcNow;
         payment.Status = PaymentStatus.Paid;
         payment.VerifiedByUserId = request.RequesterUserId;
