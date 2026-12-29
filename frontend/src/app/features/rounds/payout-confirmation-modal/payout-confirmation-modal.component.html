@@ -1,6 +1,6 @@
 @if (isOpen()) {
   <div class="modal-backdrop" (click)="onCancel()">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Disburse Ekub pot confirmation" style="max-height:90dvh; overflow-y:auto;" (click)="$event.stopPropagation()">
+    <div class="modal-card modal-scrollable" role="dialog" aria-modal="true" aria-label="Disburse Ekub pot confirmation" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="header-icon-wrap">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
@@ -20,11 +20,9 @@
       <div class="modal-body">
         <!-- Recipient Highlight Box -->
         <div class="receiver-card">
-          <img
-            [src]="round().receiverAvatar || 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80'"
-            [alt]="round().receiverName || 'Receiver'"
-            class="receiver-avatar"
-          />
+          <div class="avatar-initials receiver-avatar" aria-hidden="true">
+            {{ (round().receiverName || 'R').charAt(0).toUpperCase() }}
+          </div>
           <div class="receiver-details">
             <span class="receiver-sub">Server-Enforced Recipient</span>
             <h4 class="receiver-name">{{ round().receiverName }}</h4>
