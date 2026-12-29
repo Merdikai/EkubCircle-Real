@@ -195,6 +195,17 @@ public class CirclesController : ApiControllerBase
     }
 
     /// <summary>
+    /// Reorder payout rotation sequence for a forming circle (Organizer only)
+    /// </summary>
+    [HttpPut("{id:int}/members/reorder")]
+    [ProducesResponseType(typeof(List<CircleMemberDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReorderMembers(int id, [FromBody] ReorderMembersRequestDto request)
+    {
+        var members = await _sender.Send(new ReorderMembersCommand(id, GetCurrentUserId(), request.OrderedMemberIds));
+        return Ok(members);
+    }
+
+    /// <summary>
     /// Start the circle: locks member list, sets deterministic payout order, and generates rounds
     /// </summary>
     [HttpPost("{id:int}/start")]
