@@ -95,18 +95,20 @@
             </tr>
           </thead>
           <tbody>
-            @for (m of members(); track m.id) {
+            @for (m of members(); track m.id; let i = $index) {
               <tr>
                 <td class="order-cell">
                   <span class="order-badge">#{{ m.memberOrder }}</span>
                 </td>
                 <td class="member-cell">
                   <div class="member-info-row">
-                    <img
-                      [src]="m.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-                      [alt]="m.fullName"
-                      class="table-avatar"
-                    />
+                    <div
+                      class="avatar-initials table-avatar"
+                      [ngClass]="i % 3 === 1 ? 'avatar-blue' : (i % 3 === 2 ? 'avatar-gold' : '')"
+                      aria-hidden="true"
+                    >
+                      {{ getInitials(m.fullName) }}
+                    </div>
                     <div class="member-names">
                       <span class="table-fullname">{{ m.fullName }}</span>
                       <span class="table-email">{{ m.email }}</span>
@@ -135,13 +137,35 @@
                 <td class="date-cell">{{ m.joinedAt | ethiopianDate }}</td>
                 @if (circle()!.status === 'Forming' && (authService.isOrganizerOf(circle()) || authService.isAdmin())) {
                   <td>
-                    @if (m.roleInCircle !== 'Organizer') {
-                      <button type="button" class="btn btn-sm btn-outline remove-member-btn" (click)="promptRemoveMember(m)" title="Remove member before circle starts">
-                        Remove
+                    <div class="member-actions-group">
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-icon btn-sm"
+                        [disabled]="isReordering() || i === 0"
+                        (click)="moveMember(i, -1)"
+                        [attr.aria-label]="'Move ' + m.fullName + ' earlier in payout order'"
+                        title="Move turn earlier"
+                      >
+                        ↑
                       </button>
-                    } @else {
-                      <span class="organizer-badge-tag">Creator</span>
-                    }
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-icon btn-sm"
+                        [disabled]="isReordering() || i === members().length - 1"
+                        (click)="moveMember(i, 1)"
+                        [attr.aria-label]="'Move ' + m.fullName + ' later in payout order'"
+                        title="Move turn later"
+                      >
+                        ↓
+                      </button>
+                      @if (m.roleInCircle !== 'Organizer') {
+                        <button type="button" class="btn btn-danger-outline btn-sm" (click)="promptRemoveMember(m)" title="Remove member before circle starts">
+                          Remove
+                        </button>
+                      } @else {
+                        <span class="organizer-badge-tag">Creator</span>
+                      }
+                    </div>
                   </td>
                 }
               </tr>
