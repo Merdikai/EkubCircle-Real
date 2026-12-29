@@ -698,8 +698,7 @@ a {
   left: 12px;
 }
 
-/* Shared Dark Mode Overrides for legacy hardcoded card classes */
-[data-theme="dark"] .ekub-sidebar,
+/* Shared Dark Mode Compatibility Overrides (excludes brand sidebar & borderless nested inputs) */
 [data-theme="dark"] .ekub-topbar,
 [data-theme="dark"] .member-home-hero-card,
 [data-theme="dark"] .secondary-panel,
@@ -727,14 +726,14 @@ a {
 [data-theme="dark"] .tour-panel,
 [data-theme="dark"] .toast-item,
 [data-theme="dark"] .theme-white {
-  background-color: var(--color-surface-card) !important;
-  border-color: var(--color-border-subtle) !important;
-  color: var(--color-text-main) !important;
+  background-color: var(--color-surface-card);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-main);
 }
 
 [data-theme="dark"] .metric-card,
 [data-theme="dark"] .round-metric-box,
-[data-theme="dark"] .stat-box,
+[data-theme="dark"] .stat-box:not(.highlight-box),
 [data-theme="dark"] .roster-item:not(.is-receiver),
 [data-theme="dark"] .transaction-item,
 [data-theme="dark"] .round-history-item,
@@ -745,12 +744,12 @@ a {
 [data-theme="dark"] .no-circle-hero-card,
 [data-theme="dark"] .auth-tabs,
 [data-theme="dark"] .input-wrap,
-[data-theme="dark"] .role-option:not(.active),
+[data-theme="dark"] .role-option:not(.selected),
 [data-theme="dark"] .request-item,
 [data-theme="dark"] .member-invite-item,
 [data-theme="dark"] .review-card,
 [data-theme="dark"] .stat-pill,
-[data-theme="dark"] .circle-nav-pill,
+[data-theme="dark"] .circle-nav-pill:not(.active),
 [data-theme="dark"] .modal-notice-box,
 [data-theme="dark"] .circle-stats-row,
 [data-theme="dark"] .panel-header,
@@ -761,7 +760,7 @@ a {
 [data-theme="dark"] .history-header,
 [data-theme="dark"] .month-selector-wrap,
 [data-theme="dark"] .tab-btn:not(.active),
-[data-theme="dark"] .switch-pill,
+[data-theme="dark"] .switch-pill:not(.active),
 [data-theme="dark"] .ekub-table th,
 [data-theme="dark"] .audit-table th,
 [data-theme="dark"] .topbar-search,
@@ -771,9 +770,9 @@ a {
 [data-theme="dark"] .round-number-pill,
 [data-theme="dark"] .order-badge,
 [data-theme="dark"] .shortcut-icon {
-  background-color: var(--color-surface-muted) !important;
-  border-color: var(--color-border-subtle) !important;
-  color: var(--color-text-main) !important;
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-main);
 }
 
 [data-theme="dark"] .circle-item-name,
@@ -781,9 +780,8 @@ a {
 [data-theme="dark"] .audit-table td,
 [data-theme="dark"] .form-label,
 [data-theme="dark"] .circle-tag,
-[data-theme="dark"] .ekub-table td,
-[data-theme="dark"] .hero-search-bar input {
-  color: var(--color-text-main) !important;
+[data-theme="dark"] .ekub-table td {
+  color: var(--color-text-main);
 }
 
 /* Screen-reader only utility */
@@ -872,23 +870,30 @@ a {
   color: var(--color-text-muted) !important;
 }
 
-[data-theme="dark"] input,
-[data-theme="dark"] select,
+[data-theme="dark"] input:not(.search-input):not(.month-select):not(.form-control),
+[data-theme="dark"] select:not(.month-select),
 [data-theme="dark"] textarea {
-  background-color: var(--color-surface-muted) !important;
-  border-color: var(--color-border-strong) !important;
-  color: var(--color-text-main) !important;
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border-strong);
+  color: var(--color-text-main);
+}
+
+[data-theme="dark"] .input-wrap input,
+[data-theme="dark"] .topbar-search input,
+[data-theme="dark"] .month-selector-wrap select,
+[data-theme="dark"] .search-wrap .search-input {
+  background-color: transparent;
+  border-color: transparent;
+  color: var(--color-text-main);
 }
 
 [data-theme="dark"] .user-pill-btn,
-[data-theme="dark"] .search-input,
 [data-theme="dark"] .filter-pill:not(.active),
 [data-theme="dark"] .round-counter-pill,
-[data-theme="dark"] .role-badge-pill,
-[data-theme="dark"] .remove-member-btn {
-  background-color: var(--color-surface-muted) !important;
-  border-color: var(--color-border-subtle) !important;
-  color: var(--color-text-main) !important;
+[data-theme="dark"] .role-badge-pill:not(.organizer-pill) {
+  background-color: var(--color-surface-muted);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-main);
 }
 
 [data-theme="dark"] .locked-banner,
