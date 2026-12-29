@@ -26,6 +26,8 @@ public class UserDto
     public string PreferredLanguage { get; set; } = "en";
     public string? AvatarUrl { get; set; }
     public string? Bio { get; set; }
+    public int LatePaymentCount { get; set; }
+    public int CompletedCirclesCount { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public DateTime CreatedAt { get; set; }
 }

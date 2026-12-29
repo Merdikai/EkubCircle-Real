@@ -7,6 +7,8 @@ public class WalletSummaryDto
     public decimal TotalWithdrawn { get; set; }
     public decimal TotalContributed { get; set; }
     public decimal TotalPayoutsReceived { get; set; }
+    public decimal TotalRefunded { get; set; }
+    public decimal TotalFeesPaidOrEarned { get; set; }
     public List<WalletTransactionDto> Transactions { get; set; } = new();
 }
 
@@ -20,6 +22,7 @@ public class WalletTransactionDto
     public string Category { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public string ReferenceCode { get; set; } = string.Empty;
+    public string? DestinationAccount { get; set; }
     public string? Notes { get; set; }
     public int? RelatedCircleId { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -29,5 +32,6 @@ public class WalletActionRequestDto
 {
     public decimal Amount { get; set; }
     public string Channel { get; set; } = "Telebirr";
+    public string? DestinationAccount { get; set; }
     public string? Notes { get; set; }
 }
