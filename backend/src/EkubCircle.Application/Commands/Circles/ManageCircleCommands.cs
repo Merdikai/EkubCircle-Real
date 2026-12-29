@@ -15,7 +15,9 @@ public record UpdateCircleCommand(
     int MaxMembers,
     int GracePeriodHours = 24,
     decimal LateFeePercent = 0m,
-    decimal OrganizerFeePercent = 0m
+    decimal OrganizerFeePercent = 0m,
+    string? MeetingLocation = null,
+    string? Rules = null
 ) : IRequest<CircleDetailDto>;
 
 public record DeleteCircleCommand(int CircleId, int RequesterUserId) : IRequest<bool>;

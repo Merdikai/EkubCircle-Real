@@ -51,7 +51,9 @@ public class CirclesController : ApiControllerBase
                 request.MaxMembers,
                 request.GracePeriodHours,
                 request.LateFeePercent,
-                request.OrganizerFeePercent
+                request.OrganizerFeePercent,
+                request.MeetingLocation,
+                request.Rules
             );
             var circle = await _sender.Send(command);
             return CreatedAtAction(nameof(GetCircleById), new { id = circle.Id }, circle);
@@ -339,7 +341,9 @@ public class CirclesController : ApiControllerBase
                 request.MaxMembers,
                 request.GracePeriodHours,
                 request.LateFeePercent,
-                request.OrganizerFeePercent
+                request.OrganizerFeePercent,
+                request.MeetingLocation,
+                request.Rules
             ));
             _cache.Remove($"circle-summary-{id}");
             return Ok(updated);

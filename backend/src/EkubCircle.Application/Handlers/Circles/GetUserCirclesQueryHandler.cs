@@ -54,6 +54,8 @@ public class GetUserCirclesQueryHandler : IRequestHandler<GetUserCirclesQuery, L
                 GracePeriodHours = c.GracePeriodHours,
                 LateFeePercent = c.LateFeePercent,
                 OrganizerFeePercent = c.OrganizerFeePercent,
+                MeetingLocation = c.MeetingLocation,
+                Rules = c.Rules,
                 MeetingLabel = c.MeetingLabel,
                 Status = c.Status,
                 CreatedByUserId = c.CreatedByUserId,

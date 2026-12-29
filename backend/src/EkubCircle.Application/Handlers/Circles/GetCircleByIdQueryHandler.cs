@@ -61,6 +61,8 @@ public class GetCircleByIdQueryHandler : IRequestHandler<GetCircleByIdQuery, Cir
             GracePeriodHours = circle.GracePeriodHours,
             LateFeePercent = circle.LateFeePercent,
             OrganizerFeePercent = circle.OrganizerFeePercent,
+            MeetingLocation = circle.MeetingLocation,
+            Rules = circle.Rules,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
             CreatedByUserId = circle.CreatedByUserId,

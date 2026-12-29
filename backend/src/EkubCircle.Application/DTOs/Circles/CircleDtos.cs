@@ -12,6 +12,8 @@ public class CreateCircleRequestDto
     public int GracePeriodHours { get; set; } = 24;
     public decimal LateFeePercent { get; set; } = 0m;
     public decimal OrganizerFeePercent { get; set; } = 0m;
+    public string? MeetingLocation { get; set; }
+    public string? Rules { get; set; }
 }
 
 public class UpdateCircleRequestDto
@@ -26,6 +28,8 @@ public class UpdateCircleRequestDto
     public int GracePeriodHours { get; set; } = 24;
     public decimal LateFeePercent { get; set; } = 0m;
     public decimal OrganizerFeePercent { get; set; } = 0m;
+    public string? MeetingLocation { get; set; }
+    public string? Rules { get; set; }
 }
 
 public class JoinByInviteCodeRequestDto
@@ -62,6 +66,8 @@ public class CircleDto
     public int GracePeriodHours { get; set; } = 24;
     public decimal LateFeePercent { get; set; } = 0m;
     public decimal OrganizerFeePercent { get; set; } = 0m;
+    public string? MeetingLocation { get; set; }
+    public string? Rules { get; set; }
     public string MeetingLabel { get; set; } = string.Empty;
     public int MaxMembers { get; set; } = 10;
     public string Status { get; set; } = string.Empty;
