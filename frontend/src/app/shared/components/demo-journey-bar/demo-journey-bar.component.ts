@@ -53,8 +53,8 @@ export class DemoJourneyBarComponent {
     this.isExpanded.set(false);
 
     const needsSwitch =
-      (step.persona === 'Organizer' && this.authService.currentUser()?.role !== 'Organizer') ||
-      (step.persona === 'Member' && this.authService.currentUser()?.role !== 'Member');
+      (step.persona === 'Organizer' && !this.authService.isOrganizer()) ||
+      (step.persona === 'Member' && this.authService.currentUser()?.role?.toLowerCase() !== 'member');
 
     if (needsSwitch) {
       const targetUser = step.persona === 'Organizer' ? DEMO_USERS[0] : DEMO_USERS[1];
