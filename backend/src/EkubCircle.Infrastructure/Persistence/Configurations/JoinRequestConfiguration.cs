@@ -11,6 +11,8 @@ public class JoinRequestConfiguration : IEntityTypeConfiguration<JoinRequest>
         builder.HasKey(jr => jr.Id);
         builder.Property(jr => jr.Status).IsRequired().HasMaxLength(50);
         builder.Property(jr => jr.Message).HasMaxLength(500);
+        builder.Property(jr => jr.GuarantorName).HasMaxLength(150);
+        builder.Property(jr => jr.GuarantorPhone).HasMaxLength(50);
 
         builder.HasOne(jr => jr.Circle)
             .WithMany(c => c.JoinRequests)

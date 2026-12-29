@@ -10,7 +10,9 @@ public class RoundConfiguration : IEntityTypeConfiguration<Round>
     {
         builder.HasKey(r => r.Id);
         builder.HasIndex(r => new { r.CircleId, r.RoundNumber }).IsUnique();
+        builder.HasIndex(r => new { r.Status, r.DueDate });
         builder.Property(r => r.Status).IsRequired().HasMaxLength(50);
+        builder.Property(r => r.DisbursementReference).HasMaxLength(80);
         builder.Property(r => r.PotAmount).HasPrecision(18, 2);
         builder.Property(r => r.FeeAmount).HasPrecision(18, 2).HasDefaultValue(0m);
         builder.Property(r => r.NetPayoutAmount).HasPrecision(18, 2).HasDefaultValue(0m);
@@ -22,6 +24,9 @@ public class RoundConfiguration : IEntityTypeConfiguration<Round>
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "\"PotAmount\" >= 0");
+            t.HasCheckConstraint("CK_Rounds_FeeAmount_NonNegative", "\"FeeAmount\" >= 0");
+            t.HasCheckConstraint("CK_Rounds_NetPayoutAmount_NonNegative", "\"NetPayoutAmount\" >= 0");
+            t.HasCheckConstraint("CK_Rounds_RoundNumber_Min1", "\"RoundNumber\" >= 1");
         });
 
         builder.Ignore(r => r.PaidOutAt);

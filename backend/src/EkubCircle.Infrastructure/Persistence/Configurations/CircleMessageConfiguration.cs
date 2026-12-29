@@ -9,7 +9,7 @@ public class CircleMessageConfiguration : IEntityTypeConfiguration<CircleMessage
     public void Configure(EntityTypeBuilder<CircleMessage> builder)
     {
         builder.HasKey(m => m.Id);
-        builder.HasIndex(m => new { m.CircleId, m.CreatedAt });
+        builder.HasIndex(m => new { m.CircleId, m.IsPinned, m.CreatedAt });
         builder.Property(m => m.Content).IsRequired().HasMaxLength(1000);
         builder.Property(m => m.IsAnnouncement).HasDefaultValue(false);
         builder.Property(m => m.IsPinned).HasDefaultValue(false);

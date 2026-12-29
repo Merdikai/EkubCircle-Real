@@ -18,6 +18,9 @@ public class CircleConfiguration : IEntityTypeConfiguration<Circle>
         builder.Property(c => c.GracePeriodHours).HasDefaultValue(24);
         builder.Property(c => c.LateFeePercent).HasPrecision(5, 2).HasDefaultValue(0m);
         builder.Property(c => c.OrganizerFeePercent).HasPrecision(5, 2).HasDefaultValue(0m);
+        builder.Property(c => c.MeetingLocation).HasMaxLength(200);
+        builder.Property(c => c.Rules).HasMaxLength(1500);
+        builder.Property(c => c.MinMembers).HasDefaultValue(2);
         builder.Property(c => c.Frequency).IsRequired().HasMaxLength(50);
         builder.Property(c => c.MaxMembers).HasDefaultValue(10);
         builder.Property(c => c.Status).IsRequired().HasMaxLength(50);
@@ -34,6 +37,10 @@ public class CircleConfiguration : IEntityTypeConfiguration<Circle>
         {
             t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "\"ContributionAmount\" > 0");
             t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
+            t.HasCheckConstraint("CK_Circles_MinMembers_Min2", "\"MinMembers\" >= 2");
+            t.HasCheckConstraint("CK_Circles_GracePeriodHours_NonNegative", "\"GracePeriodHours\" >= 0");
+            t.HasCheckConstraint("CK_Circles_LateFeePercent_Range", "\"LateFeePercent\" >= 0 AND \"LateFeePercent\" <= 100");
+            t.HasCheckConstraint("CK_Circles_OrganizerFeePercent_Range", "\"OrganizerFeePercent\" >= 0 AND \"OrganizerFeePercent\" <= 100");
         });
 
         builder.Ignore(c => c.MeetingLabel);
