@@ -1,12 +1,14 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
+import { AuthService } from '../services/auth.service';
 
 const STORAGE_KEY = 'ekub_auth_session';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
+  const injector = inject(Injector);
   let hasToken = false;
 
   if (req.url.startsWith('/api')) {
@@ -39,10 +41,14 @@ export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
         !req.url.includes('/api/auth/register')
       ) {
         try {
-          localStorage.removeItem(STORAGE_KEY);
-        } catch {}
-        if (!router.url.startsWith('/login')) {
-          router.navigate(['/login'], { queryParams: { reason: 'expired' } });
+          injector.get(AuthService).logout();
+        } catch {
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {}
+          if (!router.url.startsWith('/login')) {
+            router.navigate(['/login'], { queryParams: { reason: 'expired' } });
+          }
         }
       }
       return throwError(() => err);
