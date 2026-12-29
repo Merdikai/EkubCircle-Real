@@ -95,6 +95,14 @@ export class RoundHistoryComponent {
     this.selectedTab.set(tab);
   }
 
+  getInitials(name?: string | null): string {
+    if (!name?.trim()) return 'M';
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : parts[0].slice(0, 2).toUpperCase();
+  }
+
   exportCsv(): void {
     const id = parseInt(this.circleId(), 10);
     this.isExporting.set(true);
