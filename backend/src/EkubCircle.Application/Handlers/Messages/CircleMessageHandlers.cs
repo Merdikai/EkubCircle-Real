@@ -31,25 +31,36 @@ public class GetCircleMessagesQueryHandler : IRequestHandler<GetCircleMessagesQu
             throw new UnauthorizedAccessException("Only circle members can view circle messages.");
         }
 
-        return await _context.CircleMessages
+        var roleByUserId = circle.Members.ToDictionary(m => m.UserId, m => m.RoleInCircle);
+        if (!roleByUserId.ContainsKey(circle.CreatedByUserId))
+        {
+            roleByUserId[circle.CreatedByUserId] = CircleRole.Organizer;
+        }
+
+        var messages = await _context.CircleMessages
+            .AsNoTracking()
             .Include(m => m.AuthorUser)
             .Where(m => m.CircleId == request.CircleId)
             .OrderByDescending(m => m.IsPinned)
             .ThenByDescending(m => m.CreatedAt)
-            .Select(m => new CircleMessageDto
-            {
-                Id = m.Id,
-                CircleId = m.CircleId,
-                AuthorUserId = m.AuthorUserId,
-                AuthorName = m.AuthorUser != null ? m.AuthorUser.FullName : "Member",
-                AuthorRole = m.AuthorUser != null ? m.AuthorUser.Role : "Member",
-                AuthorAvatarUrl = m.AuthorUser != null ? m.AuthorUser.AvatarUrl : null,
-                Content = m.Content,
-                IsAnnouncement = m.IsAnnouncement,
-                IsPinned = m.IsPinned,
-                CreatedAt = m.CreatedAt
-            })
+            .Take(200)
             .ToListAsync(cancellationToken);
+
+        return messages.Select(m => new CircleMessageDto
+        {
+            Id = m.Id,
+            CircleId = m.CircleId,
+            AuthorUserId = m.AuthorUserId,
+            AuthorName = m.AuthorUser?.FullName ?? "Member",
+            AuthorRole = roleByUserId.TryGetValue(m.AuthorUserId, out var r) ? r : CircleRole.Member,
+            AuthorAvatarUrl = m.AuthorUser?.AvatarUrl,
+            Content = m.Content,
+            IsAnnouncement = m.IsAnnouncement,
+            IsPinned = m.IsPinned,
+            PinnedAt = m.PinnedAt,
+            UpdatedAt = m.UpdatedAt,
+            CreatedAt = m.CreatedAt
+        }).ToList();
     }
 }
 
@@ -84,6 +95,7 @@ public class PostCircleMessageCommandHandler : IRequestHandler<PostCircleMessage
 
         var author = await _context.Users.FindAsync(new object[] { request.AuthorUserId }, cancellationToken);
 
+        var now = DateTime.UtcNow;
         var msg = new CircleMessage
         {
             CircleId = request.CircleId,
@@ -91,7 +103,8 @@ public class PostCircleMessageCommandHandler : IRequestHandler<PostCircleMessage
             Content = request.Content.Trim(),
             IsAnnouncement = isOrganizer && request.IsAnnouncement,
             IsPinned = isOrganizer && request.IsPinned,
-            CreatedAt = DateTime.UtcNow
+            PinnedAt = (isOrganizer && request.IsPinned) ? now : null,
+            CreatedAt = now
         };
 
         _context.CircleMessages.Add(msg);
@@ -107,7 +120,7 @@ public class PostCircleMessageCommandHandler : IRequestHandler<PostCircleMessage
                     Title = $"Announcement in {circle.Name}",
                     Message = msg.Content.Length > 120 ? msg.Content[..120] + "..." : msg.Content,
                     RelatedEntityId = circle.Id,
-                    CreatedAt = DateTime.UtcNow
+                    CreatedAt = now
                 });
             }
         }
@@ -120,11 +133,13 @@ public class PostCircleMessageCommandHandler : IRequestHandler<PostCircleMessage
             CircleId = msg.CircleId,
             AuthorUserId = msg.AuthorUserId,
             AuthorName = author?.FullName ?? "Member",
-            AuthorRole = author?.Role ?? "Member",
+            AuthorRole = isOrganizer ? CircleRole.Organizer : CircleRole.Member,
             AuthorAvatarUrl = author?.AvatarUrl,
             Content = msg.Content,
             IsAnnouncement = msg.IsAnnouncement,
             IsPinned = msg.IsPinned,
+            PinnedAt = msg.PinnedAt,
+            UpdatedAt = msg.UpdatedAt,
             CreatedAt = msg.CreatedAt
         };
     }
@@ -158,5 +173,94 @@ public class DeleteCircleMessageCommandHandler : IRequestHandler<DeleteCircleMes
         _context.CircleMessages.Remove(msg);
         await _context.SaveChangesAsync(cancellationToken);
         return true;
+    }
+}
+
+public class UpdateCircleMessageCommandHandler : IRequestHandler<UpdateCircleMessageCommand, CircleMessageDto>
+{
+    private readonly IEkubDbContext _context;
+    public UpdateCircleMessageCommandHandler(IEkubDbContext context) => _context = context;
+
+    public async Task<CircleMessageDto> Handle(UpdateCircleMessageCommand request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.Content))
+            throw new ArgumentException("Message content cannot be empty.");
+        if (request.Content.Length > 1000)
+            throw new ArgumentException("Message cannot exceed 1000 characters.");
+
+        var msg = await _context.CircleMessages
+            .Include(m => m.AuthorUser)
+            .Include(m => m.Circle).ThenInclude(c => c!.Members)
+            .FirstOrDefaultAsync(m => m.Id == request.MessageId && m.CircleId == request.CircleId, cancellationToken)
+            ?? throw new KeyNotFoundException("Message not found.");
+
+        if (msg.AuthorUserId != request.RequesterUserId)
+            throw new UnauthorizedAccessException("You can only edit your own messages.");
+
+        msg.Content = request.Content.Trim();
+        msg.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var isOrg = msg.Circle != null && (msg.Circle.CreatedByUserId == msg.AuthorUserId ||
+                    msg.Circle.Members.Any(cm => cm.UserId == msg.AuthorUserId && cm.RoleInCircle == CircleRole.Organizer));
+
+        return new CircleMessageDto
+        {
+            Id = msg.Id,
+            CircleId = msg.CircleId,
+            AuthorUserId = msg.AuthorUserId,
+            AuthorName = msg.AuthorUser?.FullName ?? "Member",
+            AuthorRole = isOrg ? CircleRole.Organizer : CircleRole.Member,
+            AuthorAvatarUrl = msg.AuthorUser?.AvatarUrl,
+            Content = msg.Content,
+            IsAnnouncement = msg.IsAnnouncement,
+            IsPinned = msg.IsPinned,
+            PinnedAt = msg.PinnedAt,
+            UpdatedAt = msg.UpdatedAt,
+            CreatedAt = msg.CreatedAt
+        };
+    }
+}
+
+public class TogglePinCircleMessageCommandHandler : IRequestHandler<TogglePinCircleMessageCommand, CircleMessageDto>
+{
+    private readonly IEkubDbContext _context;
+    public TogglePinCircleMessageCommandHandler(IEkubDbContext context) => _context = context;
+
+    public async Task<CircleMessageDto> Handle(TogglePinCircleMessageCommand request, CancellationToken cancellationToken)
+    {
+        var msg = await _context.CircleMessages
+            .Include(m => m.AuthorUser)
+            .Include(m => m.Circle).ThenInclude(c => c!.Members)
+            .FirstOrDefaultAsync(m => m.Id == request.MessageId && m.CircleId == request.CircleId, cancellationToken)
+            ?? throw new KeyNotFoundException("Message not found.");
+
+        var isOrganizer = msg.Circle != null && (msg.Circle.CreatedByUserId == request.RequesterUserId ||
+                          msg.Circle.Members.Any(cm => cm.UserId == request.RequesterUserId && cm.RoleInCircle == CircleRole.Organizer));
+        if (!isOrganizer)
+            throw new UnauthorizedAccessException("Only the circle organizer can pin or unpin messages.");
+
+        msg.IsPinned = !msg.IsPinned;
+        msg.PinnedAt = msg.IsPinned ? DateTime.UtcNow : null;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        var authorIsOrg = msg.Circle!.CreatedByUserId == msg.AuthorUserId ||
+                          msg.Circle.Members.Any(cm => cm.UserId == msg.AuthorUserId && cm.RoleInCircle == CircleRole.Organizer);
+
+        return new CircleMessageDto
+        {
+            Id = msg.Id,
+            CircleId = msg.CircleId,
+            AuthorUserId = msg.AuthorUserId,
+            AuthorName = msg.AuthorUser?.FullName ?? "Member",
+            AuthorRole = authorIsOrg ? CircleRole.Organizer : CircleRole.Member,
+            AuthorAvatarUrl = msg.AuthorUser?.AvatarUrl,
+            Content = msg.Content,
+            IsAnnouncement = msg.IsAnnouncement,
+            IsPinned = msg.IsPinned,
+            PinnedAt = msg.PinnedAt,
+            UpdatedAt = msg.UpdatedAt,
+            CreatedAt = msg.CreatedAt
+        };
     }
 }

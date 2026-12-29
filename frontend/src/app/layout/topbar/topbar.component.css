@@ -8,7 +8,7 @@
   border-bottom: 1px solid var(--color-border-subtle);
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: var(--z-sticky, 40);
 }
 
 /* Search Bar */
@@ -156,7 +156,7 @@
   box-shadow: var(--shadow-lg);
   width: 290px;
   padding: var(--space-3);
-  z-index: 100;
+  z-index: var(--z-dropdown, 200);
   animation: dropdownFade 0.15s ease-out;
 }
 

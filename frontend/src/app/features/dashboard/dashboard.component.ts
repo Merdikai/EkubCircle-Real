@@ -4,7 +4,8 @@ import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { AuthService, CircleService, RoundService, PaymentService } from '../../core/services';
 import { Circle, CurrentRound, CurrentRoundMember } from '../../core/models';
-import { StatCardComponent, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService } from '../../shared';
+import { extractApiError } from '../../core/utils/api-error.util';
+import { EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService } from '../../shared';
 
 @Component({
   selector: 'app-dashboard',
@@ -30,7 +31,6 @@ export class DashboardComponent implements OnInit {
   // Active circle list
   activeCircles = computed(() => this.circles().filter(c => c.status === 'Active'));
   formingCircles = computed(() => this.circles().filter(c => c.status === 'Forming'));
-  completedCircles = computed(() => this.circles().filter(c => c.status === 'Completed'));
 
   // Current user's member record in the active round
   currentUserMember = computed<CurrentRoundMember | null>(() => {
@@ -58,6 +58,7 @@ export class DashboardComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    this.authService.refreshCurrentUser().subscribe({ error: () => {} });
     this.loadDashboardData();
   }
 
@@ -140,7 +141,7 @@ export class DashboardComponent implements OnInit {
       },
       error: (err) => {
         this.isPaying.set(false);
-        this.toastService.error('Payment Error', err.error?.detail || err.error?.message || 'Could not record payment.');
+        this.toastService.error('Payment Error', extractApiError(err, 'Could not record payment.'));
       }
     });
   }

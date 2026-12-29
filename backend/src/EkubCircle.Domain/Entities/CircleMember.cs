@@ -12,6 +12,8 @@ public class CircleMember
     public string RoleInCircle { get; set; } = CircleRole.Member;
     public bool HasReceived { get; set; } = false;
     public bool HasWon { get => HasReceived; set => HasReceived = value; }
+    public string? GuarantorName { get; set; }
+    public string? GuarantorPhone { get; set; }
     public DateTime JoinedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation properties

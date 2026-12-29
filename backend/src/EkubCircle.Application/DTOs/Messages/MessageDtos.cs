@@ -11,6 +11,8 @@ public class CircleMessageDto
     public string Content { get; set; } = string.Empty;
     public bool IsAnnouncement { get; set; }
     public bool IsPinned { get; set; }
+    public DateTime? PinnedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -19,4 +21,9 @@ public class PostCircleMessageRequestDto
     public string Content { get; set; } = string.Empty;
     public bool IsAnnouncement { get; set; } = false;
     public bool IsPinned { get; set; } = false;
+}
+
+public class UpdateCircleMessageRequestDto
+{
+    public string Content { get; set; } = string.Empty;
 }

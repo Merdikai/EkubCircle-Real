@@ -19,6 +19,7 @@ public class GetCircleRoundsQueryHandler : IRequestHandler<GetCircleRoundsQuery,
     public async Task<List<RoundSummaryDto>> Handle(GetCircleRoundsQuery request, CancellationToken cancellationToken)
     {
         var circle = await _context.Circles
+            .AsNoTracking()
             .Include(c => c.Members)
             .Include(c => c.Rounds)
                 .ThenInclude(r => r.Payments)
@@ -49,10 +50,10 @@ public class GetCircleRoundsQueryHandler : IRequestHandler<GetCircleRoundsQuery,
                 Status = r.Status,
                 ReceiverMemberId = r.WinnerMemberId ?? 0,
                 ReceiverName = r.WinnerMember != null && r.WinnerMember.User != null ? r.WinnerMember.User.FullName : string.Empty,
-                PotAmount = r.PotAmount > 0 ? r.PotAmount : r.Payments.Where(p => p.PaymentType == PaymentType.Contribution).Sum(p => p.Amount),
+                PotAmount = r.PotAmount > 0 ? r.PotAmount : r.Payments.Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid).Sum(p => p.Amount),
                 DueDate = r.DueDate,
                 PaidOutAt = r.PaidOutAt,
-                PaidCount = r.Payments.Count(p => p.PaymentType == PaymentType.Contribution),
+                PaidCount = r.Payments.Count(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid),
                 TotalMembers = totalMembers
             }).ToList();
     }

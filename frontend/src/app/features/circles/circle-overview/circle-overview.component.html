@@ -137,7 +137,7 @@
             </div>
           </div>
 
-          <!-- Big Action Button (Contribute Now) -->
+          <!-- Big Action Button (State-Specific) -->
           @if (circle()!.status === 'Active') {
             <a [routerLink]="['/circles', circle()!.id, 'round']" class="btn btn-primary btn-lg btn-block contribute-btn">
               Contribute Now
@@ -146,7 +146,25 @@
             <a [routerLink]="['/circles', circle()!.id, 'members']" class="btn btn-secondary btn-lg btn-block">
               Manage Members & Invite Friends
             </a>
-          } @else {
+          } @else if (circle()!.status === 'Paused') {
+            <div class="completed-banner" style="background: var(--color-status-warning-bg); border-color: var(--color-status-warning-border); color: var(--color-status-warning);">
+              <p>⏸ This Ekub circle is temporarily paused. Contributions and payouts resume once the organizer re-opens it.</p>
+              <div class="completed-actions-row">
+                <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
+                  View Contribution History
+                </a>
+              </div>
+            </div>
+          } @else if (circle()!.status === 'Cancelled') {
+            <div class="completed-banner" style="background: var(--color-status-danger-bg); border-color: var(--color-status-danger-border); color: var(--color-status-danger);">
+              <p>✕ This Ekub circle was cancelled. Any confirmed open-round contributions have been refunded to member wallets.</p>
+              <div class="completed-actions-row">
+                <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
+                  View Audit History
+                </a>
+              </div>
+            </div>
+          } @else if (circle()!.status === 'Completed') {
             <div class="completed-banner">
               <p>🎉 This Ekub circle has successfully completed all rounds!</p>
               <div class="completed-actions-row">

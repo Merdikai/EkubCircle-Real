@@ -7,7 +7,7 @@ import { CommonModule } from '@angular/common';
   imports: [CommonModule],
   template: `
     <span class="badge" [ngClass]="badgeClass">
-      <span class="badge-dot"></span>
+      <span class="badge-dot" aria-hidden="true"></span>
       {{ displayLabel }}
     </span>
   `,
@@ -30,7 +30,7 @@ import { CommonModule } from '@angular/common';
       border-radius: 50%;
       background-color: currentColor;
     }
-    .badge-forming, .badge-pending, .badge-draft {
+    .badge-forming, .badge-pending, .badge-draft, .badge-paused {
       background: var(--color-status-warning-bg);
       color: var(--color-status-warning);
       border: 1px solid var(--color-status-warning-border);

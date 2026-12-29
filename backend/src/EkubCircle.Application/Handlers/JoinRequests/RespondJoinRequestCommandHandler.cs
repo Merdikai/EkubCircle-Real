@@ -99,13 +99,16 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
 
             joinRequest.Status = JoinRequestStatus.Accepted;
 
-            // Notify user
+            // Notify the right party: requester for self-request, or inviter for invitation
+            var acceptNotifyUserId = isInvitation ? joinRequest.RequestedByUserId : joinRequest.RequestedUserId;
             _context.Notifications.Add(new Notification
             {
-                UserId = joinRequest.RequestedUserId,
+                UserId = acceptNotifyUserId,
                 Type = "JoinRequestAccepted",
-                Title = "Join Request Accepted",
-                Message = $"Your request to join '{circle.Name}' has been accepted!",
+                Title = isInvitation ? "Invitation Accepted" : "Join Request Accepted",
+                Message = isInvitation
+                    ? $"{joinRequest.RequestedUser?.FullName ?? "The invited user"} accepted your invitation to join '{circle.Name}'."
+                    : $"Your request to join '{circle.Name}' has been accepted!",
                 RelatedEntityId = circle.Id,
                 CreatedAt = DateTime.UtcNow
             });
@@ -127,12 +130,15 @@ public class RespondJoinRequestCommandHandler : IRequestHandler<RespondJoinReque
         {
             joinRequest.Status = JoinRequestStatus.Rejected;
 
+            var rejectNotifyUserId = isInvitation ? joinRequest.RequestedByUserId : joinRequest.RequestedUserId;
             _context.Notifications.Add(new Notification
             {
-                UserId = joinRequest.RequestedUserId,
+                UserId = rejectNotifyUserId,
                 Type = "JoinRequestRejected",
-                Title = "Join Request Declined",
-                Message = $"Your request to join '{circle.Name}' was not accepted.",
+                Title = isInvitation ? "Invitation Declined" : "Join Request Declined",
+                Message = isInvitation
+                    ? $"{joinRequest.RequestedUser?.FullName ?? "The invited user"} declined your invitation to join '{circle.Name}'."
+                    : $"Your request to join '{circle.Name}' was not accepted.",
                 RelatedEntityId = circle.Id,
                 CreatedAt = DateTime.UtcNow
             });

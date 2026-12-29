@@ -12,6 +12,12 @@ public class CircleMemberConfiguration : IEntityTypeConfiguration<CircleMember>
         builder.HasIndex(cm => new { cm.CircleId, cm.UserId }).IsUnique();
         builder.HasIndex(cm => new { cm.CircleId, cm.MemberOrder });
         builder.Property(cm => cm.RoleInCircle).IsRequired().HasMaxLength(50);
+        builder.Property(cm => cm.GuarantorName).HasMaxLength(150);
+        builder.Property(cm => cm.GuarantorPhone).HasMaxLength(50);
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_CircleMembers_MemberOrder_Min1", "\"MemberOrder\" >= 1");
+        });
 
         builder.Ignore(cm => cm.HasWon);
 

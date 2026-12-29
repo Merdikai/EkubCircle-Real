@@ -72,4 +72,8 @@ export class CircleService {
   leaveCircle(id: number): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/${id}/leave`, {});
   }
+
+  reorderMembers(id: number, orderedMemberIds: number[]): Observable<import('../models').CircleMember[]> {
+    return this.http.put<import('../models').CircleMember[]>(`${this.baseUrl}/${id}/members/reorder`, { orderedMemberIds });
+  }
 }

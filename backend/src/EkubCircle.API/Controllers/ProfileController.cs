@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using EkubCircle.Application.Commands.Profile;
 using EkubCircle.Application.DTOs.Auth;
 using MediatR;
@@ -10,7 +9,7 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class ProfileController : ControllerBase
+public class ProfileController : ApiControllerBase
 {
     private readonly ISender _sender;
 
@@ -19,7 +18,7 @@ public class ProfileController : ControllerBase
         _sender = sender;
     }
 
-    private int GetCurrentUserId() => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     [HttpPut]
     [ProducesResponseType(typeof(UserDto), StatusCodes.Status200OK)]

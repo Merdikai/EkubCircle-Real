@@ -92,6 +92,7 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
         round.PotAmount = totalPot;
         round.FeeAmount = feeAmount;
         round.NetPayoutAmount = netPayout;
+        round.DisbursementReference = payoutRef;
         round.PaidOutAt = now;
         round.Status = RoundStatus.PaidOut;
         round.ConcurrencyVersion++;
@@ -137,15 +138,17 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             ? receiver.User.FullName
             : $"Member #{receiver.MemberOrder}";
 
-        // Notify recipient
+        // Notify recipient with actual net payout received
         _context.Notifications.Add(new Notification
         {
             UserId = receiver.UserId,
             Type = "PayoutCompleted",
             Title = "Pot Disbursed To You!",
-            Message = $"Congratulations! The pot of {totalPot:N2} ETB for Round #{round.RoundNumber} of '{circle.Name}' has been disbursed to you.",
+            Message = feeAmount > 0
+                ? $"Congratulations! Your net payout of {netPayout:N2} ETB (gross {totalPot:N2} ETB minus {feeAmount:N2} ETB organizer fee) for Round #{round.RoundNumber} of '{circle.Name}' has been disbursed (Ref: {payoutRef})."
+                : $"Congratulations! The pot of {netPayout:N2} ETB for Round #{round.RoundNumber} of '{circle.Name}' has been disbursed to you (Ref: {payoutRef}).",
             RelatedEntityId = circle.Id,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now
         });
 
         // Notify other circle members
@@ -156,9 +159,9 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
                 UserId = m.UserId,
                 Type = "PayoutCompleted",
                 Title = "Round Completed",
-                Message = $"Round #{round.RoundNumber} pot of {totalPot:N2} ETB in '{circle.Name}' was successfully disbursed to {receiverDisplayName}.",
+                Message = $"Round #{round.RoundNumber} net payout of {netPayout:N2} ETB in '{circle.Name}' was successfully disbursed to {receiverDisplayName}.",
                 RelatedEntityId = circle.Id,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = now
             });
         }
 

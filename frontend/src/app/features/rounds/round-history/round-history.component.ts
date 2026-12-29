@@ -1,9 +1,10 @@
-import { Component, inject, signal, computed, input, OnInit } from '@angular/core';
+import { Component, inject, signal, computed, input, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CircleService, RoundService, PaymentService, LanguageService } from '../../../core/services';
 import { Circle, Round, Payment } from '../../../core/models';
+import { extractApiError } from '../../../core/utils/api-error.util';
 import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService } from '../../../shared';
 
 @Component({
@@ -13,7 +14,7 @@ import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService 
   templateUrl: './round-history.component.html',
   styleUrls: ['./round-history.component.css']
 })
-export class RoundHistoryComponent implements OnInit {
+export class RoundHistoryComponent {
   circleId = input.required<string>();
 
   private circleService = inject(CircleService);
@@ -54,20 +55,28 @@ export class RoundHistoryComponent implements OnInit {
     });
   });
 
-  ngOnInit(): void {
-    this.loadHistory();
+  constructor() {
+    effect(() => {
+      const id = this.circleId();
+      if (id) {
+        this.loadHistory();
+      }
+    });
   }
 
   loadHistory(): void {
     const id = parseInt(this.circleId(), 10);
+    if (!id) return;
     this.isLoading.set(true);
 
     this.circleService.getCircleById(id).subscribe({
-      next: (c) => this.circle.set(c)
+      next: (c) => this.circle.set(c),
+      error: () => {}
     });
 
     this.roundService.getRounds(id).subscribe({
-      next: (rList) => this.rounds.set(rList)
+      next: (rList) => this.rounds.set(rList),
+      error: (err) => this.toastService.error('Error', extractApiError(err, 'Could not load rounds history.'))
     });
 
     this.paymentService.getPayments({ circleId: id }).subscribe({
@@ -75,7 +84,10 @@ export class RoundHistoryComponent implements OnInit {
         this.payments.set(pList);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.isLoading.set(false);
+        this.toastService.error('Error', extractApiError(err, 'Could not load contribution history.'));
+      }
     });
   }
 
@@ -93,13 +105,15 @@ export class RoundHistoryComponent implements OnInit {
         const a = document.createElement('a');
         a.href = url;
         a.download = `ekub-circle-${id}-payments.csv`;
+        document.body.appendChild(a);
         a.click();
-        window.URL.revokeObjectURL(url);
+        a.remove();
+        setTimeout(() => window.URL.revokeObjectURL(url), 1000);
         this.toastService.success('Export Complete', 'Payment ledger downloaded as CSV.');
       },
-      error: () => {
+      error: (err) => {
         this.isExporting.set(false);
-        this.toastService.error('Export Failed', 'Could not generate CSV export.');
+        this.toastService.error('Export Failed', extractApiError(err, 'Could not generate CSV export.'));
       }
     });
   }

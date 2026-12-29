@@ -45,7 +45,7 @@ public class GetAnalyticsOverviewQueryHandler : IRequestHandler<GetAnalyticsOver
         var totalPayoutsDisbursed = circles
             .SelectMany(c => c.Rounds)
             .Where(r => r.Status == RoundStatus.PaidOut)
-            .Sum(r => r.PotAmount);
+            .Sum(r => r.NetPayoutAmount > 0 ? r.NetPayoutAmount : r.PotAmount);
 
         var userMemberIds = circles
             .SelectMany(c => c.Members)
@@ -56,7 +56,7 @@ public class GetAnalyticsOverviewQueryHandler : IRequestHandler<GetAnalyticsOver
         var totalReceivedByUser = circles
             .SelectMany(c => c.Rounds)
             .Where(r => r.Status == RoundStatus.PaidOut && r.WinnerMemberId.HasValue && userMemberIds.Contains(r.WinnerMemberId.Value))
-            .Sum(r => r.PotAmount);
+            .Sum(r => r.NetPayoutAmount > 0 ? r.NetPayoutAmount : r.PotAmount);
 
         var methodGroups = allPayments
             .GroupBy(p => string.IsNullOrWhiteSpace(p.PaymentMethod) ? "Cash" : p.PaymentMethod)
@@ -94,12 +94,12 @@ public class GetAnalyticsOverviewQueryHandler : IRequestHandler<GetAnalyticsOver
         var monthlyVolume = new List<MonthlyVolumeDto>();
         for (int i = 3; i >= 0; i--)
         {
-            var monthStart = new DateTime(now.Year, now.Month, 1).AddMonths(-i);
+            var monthStart = new DateTime(now.Year, now.Month, 1, 0, 0, 0, DateTimeKind.Utc).AddMonths(-i);
             var monthEnd = monthStart.AddMonths(1);
             var contribs = allPayments.Where(p => p.PaidAt >= monthStart && p.PaidAt < monthEnd).Sum(p => p.Amount);
             var payouts = circles.SelectMany(c => c.Rounds)
                 .Where(r => r.Status == RoundStatus.PaidOut && r.DrawnAt >= monthStart && r.DrawnAt < monthEnd)
-                .Sum(r => r.PotAmount);
+                .Sum(r => r.NetPayoutAmount > 0 ? r.NetPayoutAmount : r.PotAmount);
 
             monthlyVolume.Add(new MonthlyVolumeDto
             {

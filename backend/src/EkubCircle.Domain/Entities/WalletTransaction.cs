@@ -13,6 +13,7 @@ public class WalletTransaction
     public string Category { get; set; } = "Wallet";
     public string Title { get; set; } = string.Empty;
     public string ReferenceCode { get; set; } = string.Empty;
+    public string? DestinationAccount { get; set; }
     public string? Notes { get; set; }
     public int? RelatedCircleId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

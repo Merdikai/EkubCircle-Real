@@ -40,6 +40,8 @@ public class GetWalletSummaryQueryHandler : IRequestHandler<GetWalletSummaryQuer
             TotalWithdrawn = Math.Abs(allTx.Where(t => t.TransactionType == WalletTransactionType.Withdrawal).Sum(t => t.Amount)),
             TotalContributed = Math.Abs(allTx.Where(t => t.TransactionType == WalletTransactionType.Contribution).Sum(t => t.Amount)),
             TotalPayoutsReceived = allTx.Where(t => t.TransactionType == WalletTransactionType.Payout).Sum(t => t.Amount),
+            TotalRefunded = allTx.Where(t => t.TransactionType == WalletTransactionType.Refund).Sum(t => t.Amount),
+            TotalFeesPaidOrEarned = allTx.Where(t => t.TransactionType == WalletTransactionType.Fee).Sum(t => t.Amount),
             Transactions = filtered.Select(t => new WalletTransactionDto
             {
                 Id = t.Id,
@@ -50,6 +52,7 @@ public class GetWalletSummaryQueryHandler : IRequestHandler<GetWalletSummaryQuer
                 Category = t.Category,
                 Title = t.Title,
                 ReferenceCode = t.ReferenceCode,
+                DestinationAccount = t.DestinationAccount,
                 Notes = t.Notes,
                 RelatedCircleId = t.RelatedCircleId,
                 CreatedAt = t.CreatedAt

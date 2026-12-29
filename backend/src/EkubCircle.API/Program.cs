@@ -6,6 +6,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using EkubCircle.Application;
 using EkubCircle.Infrastructure;
+using EkubCircle.Infrastructure.Identity;
 using EkubCircle.Infrastructure.Persistence.Context;
 using EkubCircle.Infrastructure.SeedData;
 using EkubCircle.API.Middlewares;
@@ -43,50 +44,44 @@ builder.Services.AddCors(options =>
     });
 });
 
-// 3. Configure JWT Authentication
-var configuredJwtKey = builder.Configuration["Jwt:Key"];
-string jwtKey;
-if (!string.IsNullOrWhiteSpace(configuredJwtKey) && configuredJwtKey.Length >= 32)
-{
-    jwtKey = configuredJwtKey;
-}
-else if (builder.Environment.IsProduction())
-{
-    throw new InvalidOperationException("Jwt:Key must be configured with at least 32 characters in Production.");
-}
-else
-{
-    jwtKey = "EkubCircle_Dev_Only_Signing_Key_Change_In_Prod_2026!";
-}
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "EkubCircleAPI";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "EkubCircleClient";
-
+// 3. Configure JWT Authentication (resolve signing key from final DI IConfiguration so overrides in tests/secrets always match TokenService)
 builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 })
-.AddJwtBearer(options =>
-{
-    options.RequireHttpsMetadata = false;
-    options.SaveToken = true;
-    options.TokenValidationParameters = new TokenValidationParameters
+.AddJwtBearer();
+
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<IConfiguration, IHostEnvironment>((options, config, env) =>
     {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
-        ValidateIssuer = true,
-        ValidIssuer = jwtIssuer,
-        ValidateAudience = true,
-        ValidAudience = jwtAudience,
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+        var jwtKey = JwtKeyResolver.ResolveSigningKey(config, env.EnvironmentName);
+        var jwtIssuer = config["Jwt:Issuer"] ?? "EkubCircleAPI";
+        var jwtAudience = config["Jwt:Audience"] ?? "EkubCircleClient";
+
+        options.RequireHttpsMetadata = !env.IsDevelopment() && !env.IsEnvironment("Testing");
+        options.SaveToken = true;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddMemoryCache();
 builder.Services.AddHealthChecks();
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<EkubCircle.API.Services.DueDateReminderHostedService>();
+}
 
 // 3b. Per-IP Rate Limiting to protect auth endpoints from brute-force attempts
 builder.Services.AddRateLimiter(options =>
@@ -116,11 +111,12 @@ builder.Services.AddSwaggerGen(c =>
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        Description = "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your token in the text input below.",
+        Description = "JWT Authorization header using the Bearer scheme.",
         Name = "Authorization",
         In = ParameterLocation.Header,
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer"
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT"
     });
 });
 

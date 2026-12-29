@@ -66,7 +66,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CreatedAt");
 
+                    b.HasIndex("Action", "CreatedAt");
+
                     b.HasIndex("CircleId", "CreatedAt");
+
+                    b.HasIndex("Severity", "CreatedAt");
 
                     b.ToTable("AuditLogs");
                 });
@@ -134,6 +138,15 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(10);
 
+                    b.Property<string>("MeetingLocation")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("MinMembers")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(2);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -146,6 +159,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasDefaultValue(0m);
 
                     b.Property<DateTime?>("PausedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Rules")
+                        .HasMaxLength(1500)
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("StartDate")
@@ -168,9 +185,17 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Circles", t =>
                         {
-                            t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "\"ContributionAmount\" > 0");
+                            t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "CAST(\"ContributionAmount\" AS NUMERIC) > 0");
+
+                            t.HasCheckConstraint("CK_Circles_GracePeriodHours_NonNegative", "\"GracePeriodHours\" >= 0");
+
+                            t.HasCheckConstraint("CK_Circles_LateFeePercent_Range", "CAST(\"LateFeePercent\" AS NUMERIC) >= 0 AND CAST(\"LateFeePercent\" AS NUMERIC) <= 100");
 
                             t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
+
+                            t.HasCheckConstraint("CK_Circles_MinMembers_Min2", "\"MinMembers\" >= 2");
+
+                            t.HasCheckConstraint("CK_Circles_OrganizerFeePercent_Range", "CAST(\"OrganizerFeePercent\" AS NUMERIC) >= 0 AND CAST(\"OrganizerFeePercent\" AS NUMERIC) <= 100");
                         });
                 });
 
@@ -182,6 +207,14 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("CircleId")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("GuarantorName")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GuarantorPhone")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
 
                     b.Property<bool>("HasReceived")
                         .HasColumnType("INTEGER");
@@ -209,7 +242,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasIndex("CircleId", "UserId")
                         .IsUnique();
 
-                    b.ToTable("CircleMembers");
+                    b.ToTable("CircleMembers", t =>
+                        {
+                            t.HasCheckConstraint("CK_CircleMembers_MemberOrder_Min1", "\"MemberOrder\" >= 1");
+                        });
                 });
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.CircleMessage", b =>
@@ -242,11 +278,17 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(false);
 
+                    b.Property<DateTime?>("PinnedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorUserId");
 
-                    b.HasIndex("CircleId", "CreatedAt");
+                    b.HasIndex("CircleId", "IsPinned", "CreatedAt");
 
                     b.ToTable("CircleMessages");
                 });
@@ -261,6 +303,14 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GuarantorName")
+                        .HasMaxLength(150)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GuarantorPhone")
+                        .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Message")
@@ -336,9 +386,7 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CreatedAt");
-
-                    b.HasIndex("UserId", "IsRead");
+                    b.HasIndex("UserId", "IsRead", "CreatedAt");
 
                     b.ToTable("Notifications");
                 });
@@ -428,12 +476,21 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"TransactionReference\" IS NOT NULL");
 
+                    b.HasIndex("VerifiedByUserId");
+
+                    b.HasIndex("RoundId", "Status");
+
                     b.HasIndex("RoundId", "CircleMemberId", "PaymentType")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"Status\" NOT IN ('Rejected', 'Failed')");
 
                     b.ToTable("Payments", t =>
                         {
-                            t.HasCheckConstraint("CK_Payments_Amount_Positive", "\"Amount\" > 0");
+                            t.HasCheckConstraint("CK_Payments_Amount_Positive", "CAST(\"Amount\" AS NUMERIC) > 0");
+
+                            t.HasCheckConstraint("CK_Payments_ChanceCount_Min1", "\"ChanceCount\" >= 1");
+
+                            t.HasCheckConstraint("CK_Payments_PenaltyAmount_NonNegative", "CAST(\"PenaltyAmount\" AS NUMERIC) >= 0");
                         });
                 });
 
@@ -451,6 +508,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER")
                         .HasDefaultValue(0);
+
+                    b.Property<string>("DisbursementReference")
+                        .HasMaxLength(80)
+                        .HasColumnType("TEXT");
 
                     b.Property<DateTime?>("DrawnAt")
                         .HasColumnType("TEXT");
@@ -482,6 +543,9 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime?>("WinnerConfirmedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<int?>("WinnerMemberId")
                         .HasColumnType("INTEGER");
 
@@ -492,9 +556,17 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                     b.HasIndex("CircleId", "RoundNumber")
                         .IsUnique();
 
+                    b.HasIndex("Status", "DueDate");
+
                     b.ToTable("Rounds", t =>
                         {
-                            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "\"PotAmount\" >= 0");
+                            t.HasCheckConstraint("CK_Rounds_FeeAmount_NonNegative", "CAST(\"FeeAmount\" AS NUMERIC) >= 0");
+
+                            t.HasCheckConstraint("CK_Rounds_NetPayoutAmount_NonNegative", "CAST(\"NetPayoutAmount\" AS NUMERIC) >= 0");
+
+                            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "CAST(\"PotAmount\" AS NUMERIC) >= 0");
+
+                            t.HasCheckConstraint("CK_Rounds_RoundNumber_Min1", "\"RoundNumber\" >= 1");
                         });
                 });
 
@@ -546,6 +618,7 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
+                        .HasMaxLength(256)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Phone")
@@ -577,7 +650,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Users", t =>
                         {
-                            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "\"WalletBalance\" >= 0");
+                            t.HasCheckConstraint("CK_Users_CompletedCirclesCount_NonNegative", "\"CompletedCirclesCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Users_LatePaymentCount_NonNegative", "\"LatePaymentCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "CAST(\"WalletBalance\" AS NUMERIC) >= 0");
                         });
                 });
 
@@ -606,6 +683,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DestinationAccount")
+                        .HasMaxLength(120)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Notes")
@@ -642,7 +723,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("UserId", "CreatedAt");
 
-                    b.ToTable("WalletTransactions");
+                    b.ToTable("WalletTransactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_WalletTransactions_BalanceAfter_NonNegative", "CAST(\"BalanceAfter\" AS NUMERIC) >= 0");
+                        });
                 });
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.AuditLog", b =>
@@ -769,6 +853,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("EkubCircle.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("VerifiedByUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.Navigation("Member");
 
                     b.Navigation("RecordedByUser");
@@ -796,6 +885,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("EkubCircle.Domain.Entities.WalletTransaction", b =>
                 {
+                    b.HasOne("EkubCircle.Domain.Entities.Circle", null)
+                        .WithMany()
+                        .HasForeignKey("RelatedCircleId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("EkubCircle.Domain.Entities.User", "User")
                         .WithMany("WalletTransactions")
                         .HasForeignKey("UserId")

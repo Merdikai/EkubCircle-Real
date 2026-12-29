@@ -2,6 +2,7 @@ import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, ProfileService, LanguageService, ThemeService } from '../../core/services';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
 
 @Component({
@@ -33,22 +34,22 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
         <section class="ekub-card form-card">
           <h3>Account Profile</h3>
           <div class="field">
-            <label>Full Name</label>
-            <input type="text" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
+            <label for="prof-full-name">Full Name</label>
+            <input id="prof-full-name" type="text" [ngModel]="fullName()" (ngModelChange)="fullName.set($event)" />
           </div>
           <div class="field">
-            <label>Phone Number (ET)</label>
-            <input type="tel" [ngModel]="phoneNumber()" (ngModelChange)="phoneNumber.set($event)" placeholder="+2519..." />
+            <label for="prof-phone">Phone Number (ET)</label>
+            <input id="prof-phone" type="tel" [ngModel]="phoneNumber()" (ngModelChange)="phoneNumber.set($event)" placeholder="+2519..." />
           </div>
           <div class="field">
-            <label>Short Bio</label>
-            <textarea rows="3" [ngModel]="bio()" (ngModelChange)="bio.set($event)" placeholder="Tell your circle members about yourself..."></textarea>
+            <label for="prof-bio">Short Bio</label>
+            <textarea id="prof-bio" rows="3" [ngModel]="bio()" (ngModelChange)="bio.set($event)" placeholder="Tell your circle members about yourself..."></textarea>
           </div>
           <div class="field">
-            <label>Avatar URL</label>
-            <input type="url" [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" placeholder="https://..." />
+            <label for="prof-avatar">Avatar URL</label>
+            <input id="prof-avatar" type="url" [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" placeholder="https://..." />
           </div>
-          <button class="btn btn-primary" [disabled]="isSaving()" (click)="saveProfile()">
+          <button type="button" class="btn btn-primary" [disabled]="isSaving()" (click)="saveProfile()">
             {{ isSaving() ? 'Saving...' : 'Save Profile Changes' }}
           </button>
         </section>
@@ -62,7 +63,7 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
                 <strong>Theme Mode</strong>
                 <p class="text-muted">Switch between Warm Parchment and Obsidian Night.</p>
               </div>
-              <button class="btn btn-outline btn-sm" (click)="themeService.toggleTheme()">
+              <button type="button" class="btn btn-outline btn-sm" (click)="themeService.toggleTheme()">
                 {{ themeService.isDark() ? '☀ Day Mode' : '🌙 Night Mode' }}
               </button>
             </div>
@@ -71,7 +72,7 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
                 <strong>Interface Language</strong>
                 <p class="text-muted">Toggle English and Amharic (አማርኛ).</p>
               </div>
-              <button class="btn btn-outline btn-sm" (click)="languageService.toggleLanguage()">
+              <button type="button" class="btn btn-outline btn-sm" (click)="toggleAndPersistLanguage()">
                 {{ languageService.isAmharic() ? '🇪🇹 አማርኛ' : '🇬🇧 English' }}
               </button>
             </div>
@@ -80,14 +81,18 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
           <section class="ekub-card form-card">
             <h3>Security & Password</h3>
             <div class="field">
-              <label>Current Password</label>
-              <input type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+              <label for="prof-curr-pw">Current Password</label>
+              <input id="prof-curr-pw" type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
             </div>
             <div class="field">
-              <label>New Password</label>
-              <input type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" />
+              <label for="prof-new-pw">New Password</label>
+              <input id="prof-new-pw" type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" placeholder="Minimum 8 characters" />
             </div>
-            <button class="btn btn-secondary" [disabled]="isChangingPw()" (click)="updatePassword()">
+            <div class="field">
+              <label for="prof-confirm-pw">Confirm New Password</label>
+              <input id="prof-confirm-pw" type="password" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+            </div>
+            <button type="button" class="btn btn-secondary" [disabled]="isChangingPw()" (click)="updatePassword()">
               {{ isChangingPw() ? 'Updating...' : 'Update Password' }}
             </button>
           </section>
@@ -110,7 +115,7 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
       padding: 10px 12px; border-radius: var(--radius-md); border: 1px solid var(--color-border-strong);
       background: var(--color-surface-muted); color: var(--color-text-main);
     }
-    .pref-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; background: var(--color-surface-muted); border-radius: var(--radius-md); }
+    .pref-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px; background: var(--color-surface-muted); border-radius: var(--radius-md); flex-wrap: wrap; }
     .pref-row p { font-size: 12px; }
     @media (max-width: 820px) { .settings-grid { grid-template-columns: 1fr; } }
   `]
@@ -130,9 +135,18 @@ export class ProfileComponent implements OnInit {
 
   currentPassword = signal('');
   newPassword = signal('');
+  confirmPassword = signal('');
   isChangingPw = signal(false);
 
   ngOnInit(): void {
+    this.syncFromUser();
+    this.authService.refreshCurrentUser().subscribe({
+      next: () => this.syncFromUser(),
+      error: () => {}
+    });
+  }
+
+  private syncFromUser(): void {
     const user = this.authService.currentUser();
     if (user) {
       this.fullName.set(user.fullName || '');
@@ -142,7 +156,24 @@ export class ProfileComponent implements OnInit {
     }
   }
 
+  toggleAndPersistLanguage(): void {
+    this.languageService.toggleLanguage();
+    const user = this.authService.currentUser();
+    if (!user) return;
+    this.profileService.updateProfile({
+      fullName: this.fullName().trim() || user.fullName,
+      phoneNumber: this.phoneNumber().trim(),
+      bio: this.bio().trim(),
+      preferredLanguage: this.languageService.currentLang(),
+      avatarUrl: this.avatarUrl().trim()
+    }).subscribe({ error: () => {} });
+  }
+
   saveProfile(): void {
+    if (this.fullName().trim().length < 2) {
+      this.toastService.warning('Validation', 'Full name must be at least 2 characters.');
+      return;
+    }
     this.isSaving.set(true);
     this.profileService.updateProfile({
       fullName: this.fullName().trim(),
@@ -158,14 +189,18 @@ export class ProfileComponent implements OnInit {
       },
       error: err => {
         this.isSaving.set(false);
-        this.toastService.error('Update Failed', err.error?.message || 'Could not update profile.');
+        this.toastService.error('Update Failed', extractApiError(err, 'Could not update profile.'));
       }
     });
   }
 
   updatePassword(): void {
-    if (!this.currentPassword() || this.newPassword().length < 6) {
-      this.toastService.warning('Validation', 'Enter current password and a new password (min 6 chars).');
+    if (!this.currentPassword() || this.newPassword().length < 8) {
+      this.toastService.warning('Validation', 'Enter current password and a new password (min 8 characters).');
+      return;
+    }
+    if (this.newPassword() !== this.confirmPassword()) {
+      this.toastService.warning('Mismatch', 'New password and confirmation do not match.');
       return;
     }
     this.isChangingPw.set(true);
@@ -177,11 +212,12 @@ export class ProfileComponent implements OnInit {
         this.isChangingPw.set(false);
         this.currentPassword.set('');
         this.newPassword.set('');
+        this.confirmPassword.set('');
         this.toastService.success('Security Updated', 'Your password was changed successfully.');
       },
       error: err => {
         this.isChangingPw.set(false);
-        this.toastService.error('Failed', err.error?.message || 'Could not change password.');
+        this.toastService.error('Failed', extractApiError(err, 'Could not change password.'));
       }
     });
   }

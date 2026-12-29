@@ -19,7 +19,18 @@ public class WalletTransactionConfiguration : IEntityTypeConfiguration<WalletTra
         builder.Property(w => w.Category).IsRequired().HasMaxLength(100);
         builder.Property(w => w.Title).IsRequired().HasMaxLength(160);
         builder.Property(w => w.ReferenceCode).IsRequired().HasMaxLength(64);
+        builder.Property(w => w.DestinationAccount).HasMaxLength(120);
         builder.Property(w => w.Notes).HasMaxLength(400);
+
+        builder.ToTable(t =>
+        {
+            t.HasCheckConstraint("CK_WalletTransactions_BalanceAfter_NonNegative", "CAST(\"BalanceAfter\" AS NUMERIC) >= 0");
+        });
+
+        builder.HasOne<Circle>()
+            .WithMany()
+            .HasForeignKey(w => w.RelatedCircleId)
+            .OnDelete(DeleteBehavior.SetNull);
 
         builder.HasOne(w => w.User)
             .WithMany(u => u.WalletTransactions)

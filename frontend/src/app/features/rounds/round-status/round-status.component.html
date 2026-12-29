@@ -233,7 +233,7 @@
         <select
           id="memberSelect"
           [ngModel]="selectedMemberId()"
-          (ngModelChange)="selectedMemberId.set($event)"
+          (ngModelChange)="onSelectedMemberChange($event)"
           class="form-control-select"
         >
           @for (m of selectableMembers(); track m.memberId) {
@@ -319,10 +319,24 @@
         />
       </div>
 
-      <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 12px; cursor: pointer;">
-        <input type="checkbox" [ngModel]="markAsLate()" (ngModelChange)="markAsLate.set($event)" />
-        <span>Flag as late contribution (after grace period)</span>
-      </label>
+      <div class="form-group" style="margin-bottom: 10px;">
+        <label for="receiptUrl" class="form-label">Receipt / Proof URL (Optional)</label>
+        <input
+          id="receiptUrl"
+          type="url"
+          [ngModel]="receiptUrl()"
+          (ngModelChange)="receiptUrl.set($event)"
+          placeholder="https://... (Telebirr/CBE receipt screenshot link)"
+          class="form-control-select"
+        />
+      </div>
+
+      @if (isOrganizerOrAdmin()) {
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 12px; cursor: pointer;">
+          <input type="checkbox" [ngModel]="markAsLate()" (ngModelChange)="markAsLate.set($event)" />
+          <span>Flag as late contribution (after grace period)</span>
+        </label>
+      }
 
       <div class="fixed-amount-box">
         <span class="fixed-label">Fixed Round Contribution:</span>
@@ -363,6 +377,28 @@
   (confirm)="confirmFairDraw()"
   (cancel)="isDrawModalOpen.set(false)"
 ></app-confirmation-modal>
+
+<!-- Reject Payment Reason Modal -->
+<app-confirmation-modal
+  [isOpen]="!!memberToReject()"
+  title="Reject Pending Payment"
+  [message]="'Reject ' + (memberToReject()?.fullName || 'member') + ' payment so they can resubmit with valid proof.'"
+  confirmText="Reject Payment"
+  variant="danger"
+  [isLoading]="isRejectingPayment()"
+  (confirm)="confirmRejectPayment()"
+  (cancel)="memberToReject.set(null)"
+>
+  <label for="rejectReasonInput" class="form-label" style="display:block; margin-bottom:6px;">Reason for rejection</label>
+  <input
+    id="rejectReasonInput"
+    type="text"
+    [ngModel]="rejectionReason()"
+    (ngModelChange)="rejectionReason.set($event)"
+    placeholder="e.g. Transaction reference does not match"
+    class="form-control-select"
+  />
+</app-confirmation-modal>
 
 <!-- Payout Confirmation Modal (Phase 17) -->
 @if (isPayoutModalOpen() && currentRound() && circle()) {

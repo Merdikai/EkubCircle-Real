@@ -16,6 +16,8 @@ public class Round
     public string Status { get; set; } = RoundStatus.Pending;
     public DateTime? DrawnAt { get; set; }
     public DateTime? PaidOutAt { get => DrawnAt; set => DrawnAt = value; }
+    public DateTime? WinnerConfirmedAt { get; set; }
+    public string? DisbursementReference { get; set; }
 
     public int? WinnerMemberId { get; set; }
 

@@ -1,8 +1,9 @@
-import { Component, inject, input, signal, OnInit } from '@angular/core';
+import { Component, inject, input, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MessageService, AuditService, AuthService, LanguageService } from '../../../core/services';
 import { CircleMessage, AuditLog } from '../../../core/models';
+import { extractApiError } from '../../../core/utils/api-error.util';
 import { RelativeTimePipe, EthiopianDatePipe, ToastService } from '../../../shared';
 
 @Component({
@@ -26,14 +27,21 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService } from '../../../shar
             rows="2"
             [ngModel]="newMessage()"
             (ngModelChange)="newMessage.set($event)"
+            aria-label="Post a message to the circle"
             placeholder="Post an update, reminder, or encouragement to your circle..."
           ></textarea>
           <div class="composer-bar">
             @if (isOrganizer()) {
-              <label class="ann-check">
-                <input type="checkbox" [ngModel]="isAnnouncement()" (ngModelChange)="isAnnouncement.set($event)" />
-                <span>Send as Official Announcement (notifies all members)</span>
-              </label>
+              <div style="display:flex; gap:14px; flex-wrap:wrap; align-items:center;">
+                <label class="ann-check">
+                  <input type="checkbox" [ngModel]="isAnnouncement()" (ngModelChange)="isAnnouncement.set($event)" />
+                  <span>Announcement (notifies all)</span>
+                </label>
+                <label class="ann-check">
+                  <input type="checkbox" [ngModel]="isPinned()" (ngModelChange)="isPinned.set($event)" />
+                  <span>Pin to top</span>
+                </label>
+              </div>
             } @else {
               <span class="text-muted" style="font-size: 12px;">Visible to all circle members</span>
             }
@@ -59,7 +67,7 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService } from '../../../shar
                 <div class="msg-meta">
                   <span class="text-muted">{{ m.createdAt | relativeTime }}</span>
                   @if (m.authorUserId === authService.currentUser()?.id || isOrganizer()) {
-                    <button class="del-btn" (click)="removeMessage(m.id)" title="Delete message">×</button>
+                    <button type="button" class="del-btn" (click)="removeMessage(m.id)" aria-label="Delete message" title="Delete message">×</button>
                   }
                 </div>
               </div>
@@ -108,7 +116,7 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService } from '../../../shar
     .feed-list { display: flex; flex-direction: column; gap: 10px; }
     .msg-item { padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-surface-muted); border: 1px solid var(--color-border-subtle); }
     .msg-item.pinned { border-color: var(--color-accent-gold-border); background: var(--color-accent-gold-bg); }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
     .msg-author, .msg-meta { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
     .msg-content { font-size: 14px; line-height: 1.5; white-space: pre-wrap; }
     .del-btn { background: none; border: none; color: var(--color-text-light); font-size: 18px; cursor: pointer; }
@@ -119,12 +127,12 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService } from '../../../shar
     .sev-dot.sev-warning { background: var(--color-status-warning); }
     .sev-dot.sev-security { background: var(--color-status-danger); }
     .audit-body { flex: 1; display: flex; flex-direction: column; gap: 3px; }
-    .audit-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .audit-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; flex-wrap: wrap; gap: 6px; }
     .audit-time { font-size: 11.5px; }
     .empty-hint { padding: 18px 0; text-align: center; }
   `]
 })
-export class CircleActivityPanelComponent implements OnInit {
+export class CircleActivityPanelComponent {
   circleId = input.required<number>();
   isOrganizer = input<boolean>(false);
 
@@ -139,11 +147,17 @@ export class CircleActivityPanelComponent implements OnInit {
   auditLogs = signal<AuditLog[]>([]);
   newMessage = signal('');
   isAnnouncement = signal(false);
+  isPinned = signal(false);
   isPosting = signal(false);
 
-  ngOnInit(): void {
-    this.loadMessages();
-    this.loadAudit();
+  constructor() {
+    effect(() => {
+      const id = this.circleId();
+      if (id) {
+        this.loadMessages();
+        this.loadAudit();
+      }
+    });
   }
 
   loadMessages(): void {
@@ -166,18 +180,20 @@ export class CircleActivityPanelComponent implements OnInit {
     this.isPosting.set(true);
     this.messageService.postMessage(this.circleId(), {
       content,
-      isAnnouncement: this.isAnnouncement()
+      isAnnouncement: this.isAnnouncement(),
+      isPinned: this.isPinned()
     }).subscribe({
-      next: msg => {
+      next: () => {
         this.isPosting.set(false);
         this.newMessage.set('');
         this.isAnnouncement.set(false);
-        this.messages.update(list => [msg, ...list]);
+        this.isPinned.set(false);
+        this.loadMessages();
         this.toastService.success('Posted', 'Message shared with circle members.');
       },
       error: err => {
         this.isPosting.set(false);
-        this.toastService.error('Error', err.error?.message || 'Could not post message.');
+        this.toastService.error('Error', extractApiError(err, 'Could not post message.'));
       }
     });
   }
@@ -187,6 +203,9 @@ export class CircleActivityPanelComponent implements OnInit {
       next: () => {
         this.messages.update(list => list.filter(m => m.id !== id));
         this.toastService.info('Deleted', 'Message removed.');
+      },
+      error: err => {
+        this.toastService.error('Error', extractApiError(err, 'Could not delete message.'));
       }
     });
   }

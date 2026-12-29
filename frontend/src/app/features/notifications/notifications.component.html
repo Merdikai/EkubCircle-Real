@@ -4,11 +4,16 @@
       <h2 class="page-title">Notifications & Activity</h2>
       <p class="page-subtitle">Real-time alerts for contributions, round rotations, and pot payouts.</p>
     </div>
-    @if (notifications().length > 0) {
-      <button class="btn btn-outline btn-sm" (click)="markAllAsRead()">
-        Mark All as Read
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-sm" [class.btn-primary]="unreadOnly()" [class.btn-outline]="!unreadOnly()" (click)="unreadOnly.set(!unreadOnly())">
+        {{ unreadOnly() ? 'Showing Unread' : 'Unread Only' }} ({{ unreadCount() }})
       </button>
-    }
+      @if (unreadCount() > 0) {
+        <button type="button" class="btn btn-outline btn-sm" (click)="markAllAsRead()">
+          Mark All as Read
+        </button>
+      }
+    </div>
   </div>
 
   @if (isLoading()) {
@@ -16,19 +21,19 @@
       <div class="spinner"></div>
       <p>Loading activity notifications...</p>
     </div>
-  } @else if (notifications().length === 0) {
+  } @else if (visibleNotifications().length === 0) {
     <div class="empty-state">
       <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="1.5">
         <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
         <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
       </svg>
       <h4>No Notifications</h4>
-      <p>You have no unread alerts at this time.</p>
+      <p>{{ unreadOnly() ? 'You have no unread alerts at this time.' : 'You have no notifications yet.' }}</p>
     </div>
   } @else {
     <div class="notifications-list">
-      @for (n of notifications(); track n.id) {
-        <div class="notification-card" [class.unread]="!n.isRead" (click)="markAsRead(n)">
+      @for (n of visibleNotifications(); track n.id) {
+        <button type="button" class="notification-card" [class.unread]="!n.isRead" (click)="openNotification(n)" style="width:100%; text-align:left;">
           <div class="notif-icon-col" [ngClass]="'icon-' + n.type.toLowerCase()">
             @switch (n.type) {
               @case ('PaymentReceived') {
@@ -81,15 +86,25 @@
           <div class="notif-content-col">
             <div class="notif-header-row">
               <h4 class="notif-title">{{ n.title }}</h4>
-              <span class="notif-time">{{ n.createdAt | date:'mediumDate' }}</span>
+              <span class="notif-time">{{ n.createdAt | date:'mediumDate' }} • {{ n.createdAt | ethiopianDate }}</span>
             </div>
             <p class="notif-message">{{ n.message }}</p>
           </div>
 
-          @if (!n.isRead) {
-            <span class="unread-dot"></span>
-          }
-        </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            @if (!n.isRead) {
+              <span class="unread-dot"></span>
+            }
+            <span
+              role="button"
+              tabindex="0"
+              aria-label="Delete notification"
+              (click)="deleteNotification($event, n)"
+              (keydown.enter)="deleteNotification($event, n)"
+              style="padding:4px 8px; font-size:18px; line-height:1; color:var(--color-text-light);"
+            >&times;</span>
+          </div>
+        </button>
       }
     </div>
   }

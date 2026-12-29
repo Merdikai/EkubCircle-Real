@@ -174,11 +174,18 @@
             <span>Winner & Round History</span>
           </a>
 
-          @if (selectedCircle()!.status === 'Completed') {
-            <a [routerLink]="['/circles', selectedCircle()!.id, 'summary']" class="btn btn-primary">
-              <span>View Completed Audit Report</span>
-            </a>
-          }
+        </div>
+      </section>
+    } @else if (selectedCircle() && selectedCircle()!.status === 'Completed') {
+      <section class="forming-circle-hero-card">
+        <div class="forming-content">
+          <span class="badge badge-completed">Completed</span>
+          <h3 class="forming-title">{{ selectedCircle()!.name }}</h3>
+          <p class="forming-desc">All rounds of this Ekub circle have been completed and disbursed.</p>
+          <div class="forming-actions">
+            <a [routerLink]="['/circles', selectedCircle()!.id, 'summary']" class="btn btn-primary">View Completed Audit Report</a>
+            <a [routerLink]="['/circles', selectedCircle()!.id, 'history']" class="btn btn-outline">Round History</a>
+          </div>
         </div>
       </section>
     } @else if (selectedCircle() && selectedCircle()!.status === 'Forming') {
@@ -211,11 +218,13 @@
         <h3>No Active Ekub Circle</h3>
         <p>You are not currently participating in an active savings round.</p>
         <div class="no-circle-actions">
-          <a routerLink="/circles/create" class="btn btn-primary">
-            + Create a New Circle
-          </a>
-          <a routerLink="/circles" class="btn btn-outline">
-            Browse All Circles
+          @if (authService.isOrganizer()) {
+            <a routerLink="/circles/create" class="btn btn-primary">
+              + Create a New Circle
+            </a>
+          }
+          <a routerLink="/discover" class="btn btn-outline">
+            Discover Open Circles
           </a>
         </div>
       </section>

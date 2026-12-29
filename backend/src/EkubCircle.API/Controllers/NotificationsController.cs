@@ -1,5 +1,3 @@
-using System.Security.Claims;
-using AutoMapper;
 using EkubCircle.Application.Commands.Notifications;
 using EkubCircle.Application.DTOs.Notifications;
 using EkubCircle.Application.Queries.Notifications;
@@ -12,22 +10,16 @@ namespace EkubCircle.API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class NotificationsController : ControllerBase
+public class NotificationsController : ApiControllerBase
 {
     private readonly ISender _sender;
-    private readonly IMapper _mapper;
 
-    public NotificationsController(ISender sender, IMapper mapper)
+    public NotificationsController(ISender sender)
     {
         _sender = sender;
-        _mapper = mapper;
     }
 
-    private int GetCurrentUserId()
-    {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.Parse(claim!);
-    }
+    private int GetCurrentUserId() => GetCurrentUserIdOrThrow();
 
     /// <summary>
     /// Get current user's notifications
@@ -73,5 +65,17 @@ public class NotificationsController : ControllerBase
     {
         var count = await _sender.Send(new MarkAllNotificationsAsReadCommand(GetCurrentUserId()));
         return Ok(new { success = true, updatedCount = count });
+    }
+
+    /// <summary>
+    /// Delete a notification belonging to the current user
+    /// </summary>
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DeleteNotification(int id)
+    {
+        await _sender.Send(new DeleteNotificationCommand(id, GetCurrentUserId()));
+        return NoContent();
     }
 }

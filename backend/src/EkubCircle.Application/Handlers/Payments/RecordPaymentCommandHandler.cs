@@ -68,15 +68,15 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
             throw new ArgumentException($"Payment amount ({request.Amount:N2}) must equal the fixed contribution amount ({circle.ContributionAmount:N2}).");
         }
 
-        var existingContribution = round.Payments.FirstOrDefault(p => p.MemberId == request.MemberId && p.PaymentType == PaymentType.Contribution);
+        var existingContribution = round.Payments
+            .Where(p => p.MemberId == request.MemberId && p.PaymentType == PaymentType.Contribution)
+            .OrderByDescending(p => p.PaidAt)
+            .FirstOrDefault();
         if (existingContribution != null && existingContribution.Status != PaymentStatus.Rejected && existingContribution.Status != PaymentStatus.Failed)
         {
             throw new InvalidOperationException("Member has already submitted or paid a contribution for this round.");
         }
-        if (existingContribution != null)
-        {
-            _context.Payments.Remove(existingContribution);
-        }
+        // Preserve rejected/failed rows for immutable audit trail (filtered unique index allows resubmission)
 
         var method = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "Cash" : request.PaymentMethod.Trim();
         var isWallet = method.Equals("Wallet", StringComparison.OrdinalIgnoreCase);
@@ -174,7 +174,7 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
 
             // Keep round pot total accurately synchronized with confirmed (Paid) contributions
             round.PotAmount = round.Payments
-                .Where(p => p.Id != existingContribution?.Id && p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
+                .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
                 .Sum(p => p.Amount) + payment.Amount;
             round.ConcurrencyVersion++;
         }

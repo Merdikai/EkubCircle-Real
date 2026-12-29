@@ -366,9 +366,9 @@ public class CancelCircleCommandHandler : IRequestHandler<CancelCircleCommand, C
         circle.Status = CircleStatus.Cancelled;
         circle.CancelledAt = now;
 
-        // Refund confirmed contributions in any unpaid open round back to members' wallets
-        var openRounds = circle.Rounds.Where(r => r.Status == RoundStatus.Open).ToList();
-        foreach (var r in openRounds)
+        // Refund confirmed contributions in any unpaid Open or Drawn round back to members' wallets
+        var activeRounds = circle.Rounds.Where(r => r.Status == RoundStatus.Open || r.Status == RoundStatus.Drawn).ToList();
+        foreach (var r in activeRounds)
         {
             r.Status = RoundStatus.Closed;
             foreach (var p in r.Payments.Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid))
@@ -394,6 +394,26 @@ public class CancelCircleCommandHandler : IRequestHandler<CancelCircleCommand, C
                     });
                 }
             }
+        }
+
+        // Close any future pending rounds
+        foreach (var pending in circle.Rounds.Where(r => r.Status == RoundStatus.Pending))
+        {
+            pending.Status = RoundStatus.Closed;
+        }
+
+        // Notify all members about cancellation
+        foreach (var m in circle.Members.Where(m => m.UserId != request.RequesterUserId))
+        {
+            _context.Notifications.Add(new Notification
+            {
+                UserId = m.UserId,
+                Type = "CircleCancelled",
+                Title = "Circle Cancelled",
+                Message = $"'{circle.Name}' has been cancelled by the organizer. Any confirmed contributions in open rounds have been refunded to your wallet.",
+                RelatedEntityId = circle.Id,
+                CreatedAt = now
+            });
         }
 
         var actor = await _context.Users.FindAsync(new object[] { request.RequesterUserId }, cancellationToken);
@@ -430,7 +450,23 @@ public class RegenerateInviteCodeCommandHandler : IRequestHandler<RegenerateInvi
         if (!CircleMapper.IsOrganizer(circle, request.RequesterUserId))
             throw new UnauthorizedAccessException("Only the circle organizer can regenerate the invite code.");
 
+        if (circle.Status == CircleStatus.Completed || circle.Status == CircleStatus.Cancelled)
+            throw new InvalidOperationException($"Cannot regenerate invite code for a '{circle.Status}' circle.");
+
+        var actor = await _context.Users.FindAsync(new object[] { request.RequesterUserId }, cancellationToken);
         circle.InviteCode = Circle.GenerateInviteCode();
+        _context.AuditLogs.Add(new AuditLog
+        {
+            CircleId = circle.Id,
+            ActorUserId = request.RequesterUserId,
+            ActorName = actor?.FullName ?? "Organizer",
+            Action = "INVITE_CODE_REGENERATED",
+            EntityType = "Circle",
+            EntityId = circle.Id,
+            Summary = $"Regenerated shareable invite code for '{circle.Name}'.",
+            Severity = AuditSeverity.Security,
+            CreatedAt = DateTime.UtcNow
+        });
         await _context.SaveChangesAsync(cancellationToken);
         return circle.InviteCode;
     }

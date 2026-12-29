@@ -10,6 +10,8 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
     {
         builder.HasKey(a => a.Id);
         builder.HasIndex(a => new { a.CircleId, a.CreatedAt });
+        builder.HasIndex(a => new { a.Severity, a.CreatedAt });
+        builder.HasIndex(a => new { a.Action, a.CreatedAt });
         builder.HasIndex(a => a.CreatedAt);
         builder.Property(a => a.ActorName).IsRequired().HasMaxLength(150);
         builder.Property(a => a.Action).IsRequired().HasMaxLength(80);
