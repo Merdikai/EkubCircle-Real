@@ -165,4 +165,15 @@ public class RoundsController : ApiControllerBase
             return BadRequest(new { message = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Winner acknowledges receipt of a paid-out round pot
+    /// </summary>
+    [HttpPost("{roundId:int}/confirm-payout")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> ConfirmPayoutReceipt(int roundId)
+    {
+        var confirmedAt = await _sender.Send(new ConfirmPayoutReceiptCommand(roundId, GetCurrentUserId()));
+        return Ok(new { roundId, winnerConfirmedAt = confirmedAt, message = "Payout receipt confirmed." });
+    }
 }
