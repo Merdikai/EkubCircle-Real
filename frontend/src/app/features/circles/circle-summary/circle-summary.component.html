@@ -23,8 +23,9 @@
           <span class="meta-label">Audit & Final Summary Report</span>
           <h2 class="circle-title">{{ summary()!.name }}</h2>
         </div>
-        <div class="badge-group">
+        <div class="badge-group" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
           <app-status-badge [status]="summary()!.status"></app-status-badge>
+          <button type="button" class="btn btn-outline btn-sm no-print" (click)="printReport()">🖨 Print Report</button>
         </div>
       </div>
 
@@ -39,7 +40,7 @@
         <div class="stat-box">
           <span class="stat-label">Total Members</span>
           <h3 class="stat-value">{{ summary()!.totalMembers }}</h3>
-          <span class="stat-sub">Every member received pot once</span>
+          <span class="stat-sub">{{ summary()!.status === 'Completed' ? 'Every member received pot once' : 'Fixed rotation roster' }}</span>
         </div>
 
         <div class="stat-box">
@@ -50,8 +51,8 @@
 
         <div class="stat-box">
           <span class="stat-label">Completed At</span>
-          <h3 class="stat-value">{{ (summary()!.completedAt | date:'mediumDate') || 'In Progress' }}</h3>
-          <span class="stat-sub">Started {{ summary()!.startedAt | date:'mediumDate' }}</span>
+          <h3 class="stat-value">{{ summary()!.completedAt ? (summary()!.completedAt | ethiopianDate) : 'In Progress' }}</h3>
+          <span class="stat-sub">Started {{ summary()!.startedAt ? (summary()!.startedAt | ethiopianDate) : 'Not Started' }}</span>
         </div>
       </div>
     </div>
@@ -72,7 +73,7 @@
                 <h4 class="winner-name">{{ r.receiverName }}</h4>
                 <span class="payout-date">
                   @if (r.paidOutAt) {
-                    Disbursed on {{ r.paidOutAt | date:'mediumDate' }}
+                    Disbursed on {{ r.paidOutAt | date:'mediumDate' }} ({{ r.paidOutAt | ethiopianDate }})
                   } @else {
                     Status: {{ r.status }}
                   }
@@ -84,6 +85,8 @@
               <app-status-badge [status]="r.status"></app-status-badge>
             </div>
           </div>
+        } @empty {
+          <p class="text-muted" style="padding:16px 0;">No rounds have been generated for this circle yet.</p>
         }
       </div>
     </div>
@@ -123,10 +126,18 @@
                   }
                 </td>
               </tr>
+            } @empty {
+              <tr><td colspan="5" class="text-muted" style="text-align:center; padding:16px;">No members found.</td></tr>
             }
           </tbody>
         </table>
       </div>
+    </div>
+  } @else {
+    <div class="empty-state" style="padding:40px 24px; text-align:center;">
+      <h4>Unable to load audit summary</h4>
+      <p class="text-muted">{{ errorMessage() || 'This circle report could not be loaded.' }}</p>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadSummary()">Retry</button>
     </div>
   }
 </div>
