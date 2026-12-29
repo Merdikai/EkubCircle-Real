@@ -30,6 +30,9 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
             placeholder="Search by circle name or goal..."
             aria-label="Search open circles"
           />
+          @if (search()) {
+            <button type="button" class="btn btn-outline btn-sm" (click)="search.set(''); loadCircles()" aria-label="Clear search">Clear</button>
+          }
           <button type="button" class="btn btn-gold" (click)="loadCircles()">Search</button>
         </div>
       </section>
@@ -90,6 +93,9 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
               </div>
               <h3 class="card-title">{{ c.name }}</h3>
               <p class="card-desc">{{ c.description || 'Community rotating savings circle accepting new trusted members.' }}</p>
+              @if (c.meetingLocation) {
+                <span class="loc-tag">📍 {{ c.meetingLocation }}</span>
+              }
 
               <div class="meta-grid">
                 <div>
@@ -198,6 +204,7 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
     .card-top { display: flex; justify-content: space-between; align-items: center; }
     .card-title { font-size: 18px; font-weight: 800; color: var(--color-text-main); }
     .card-desc { font-size: 13.5px; color: var(--color-text-muted); min-height: 40px; }
+    .loc-tag { font-size: 12px; color: var(--color-secondary); font-weight: 600; }
     .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; background: var(--color-surface-muted); border-radius: var(--radius-md); }
     .meta-label { display: block; font-size: 11px; color: var(--color-text-light); text-transform: uppercase; letter-spacing: 0.4px; }
     .seat-bar { height: 6px; background: var(--color-surface-muted); border-radius: var(--radius-full); overflow: hidden; }
@@ -272,9 +279,9 @@ export class DiscoverCirclesComponent implements OnInit {
         this.circles.set(list);
         this.isLoading.set(false);
       },
-      error: () => {
+      error: (err) => {
         this.isLoading.set(false);
-        this.toastService.error('Error', 'Could not load open circles.');
+        this.toastService.error('Error', extractApiError(err, 'Could not load open circles.'));
       }
     });
   }
