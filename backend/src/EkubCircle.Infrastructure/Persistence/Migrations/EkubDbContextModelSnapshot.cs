@@ -185,17 +185,17 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Circles", t =>
                         {
-                            t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "\"ContributionAmount\" > 0");
+                            t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "CAST(\"ContributionAmount\" AS NUMERIC) > 0");
 
                             t.HasCheckConstraint("CK_Circles_GracePeriodHours_NonNegative", "\"GracePeriodHours\" >= 0");
 
-                            t.HasCheckConstraint("CK_Circles_LateFeePercent_Range", "\"LateFeePercent\" >= 0 AND \"LateFeePercent\" <= 100");
+                            t.HasCheckConstraint("CK_Circles_LateFeePercent_Range", "CAST(\"LateFeePercent\" AS NUMERIC) >= 0 AND CAST(\"LateFeePercent\" AS NUMERIC) <= 100");
 
                             t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
 
                             t.HasCheckConstraint("CK_Circles_MinMembers_Min2", "\"MinMembers\" >= 2");
 
-                            t.HasCheckConstraint("CK_Circles_OrganizerFeePercent_Range", "\"OrganizerFeePercent\" >= 0 AND \"OrganizerFeePercent\" <= 100");
+                            t.HasCheckConstraint("CK_Circles_OrganizerFeePercent_Range", "CAST(\"OrganizerFeePercent\" AS NUMERIC) >= 0 AND CAST(\"OrganizerFeePercent\" AS NUMERIC) <= 100");
                         });
                 });
 
@@ -486,11 +486,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Payments", t =>
                         {
-                            t.HasCheckConstraint("CK_Payments_Amount_Positive", "\"Amount\" > 0");
+                            t.HasCheckConstraint("CK_Payments_Amount_Positive", "CAST(\"Amount\" AS NUMERIC) > 0");
 
                             t.HasCheckConstraint("CK_Payments_ChanceCount_Min1", "\"ChanceCount\" >= 1");
 
-                            t.HasCheckConstraint("CK_Payments_PenaltyAmount_NonNegative", "\"PenaltyAmount\" >= 0");
+                            t.HasCheckConstraint("CK_Payments_PenaltyAmount_NonNegative", "CAST(\"PenaltyAmount\" AS NUMERIC) >= 0");
                         });
                 });
 
@@ -560,11 +560,11 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Rounds", t =>
                         {
-                            t.HasCheckConstraint("CK_Rounds_FeeAmount_NonNegative", "\"FeeAmount\" >= 0");
+                            t.HasCheckConstraint("CK_Rounds_FeeAmount_NonNegative", "CAST(\"FeeAmount\" AS NUMERIC) >= 0");
 
-                            t.HasCheckConstraint("CK_Rounds_NetPayoutAmount_NonNegative", "\"NetPayoutAmount\" >= 0");
+                            t.HasCheckConstraint("CK_Rounds_NetPayoutAmount_NonNegative", "CAST(\"NetPayoutAmount\" AS NUMERIC) >= 0");
 
-                            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "\"PotAmount\" >= 0");
+                            t.HasCheckConstraint("CK_Rounds_PotAmount_NonNegative", "CAST(\"PotAmount\" AS NUMERIC) >= 0");
 
                             t.HasCheckConstraint("CK_Rounds_RoundNumber_Min1", "\"RoundNumber\" >= 1");
                         });
@@ -654,7 +654,7 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_Users_LatePaymentCount_NonNegative", "\"LatePaymentCount\" >= 0");
 
-                            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "\"WalletBalance\" >= 0");
+                            t.HasCheckConstraint("CK_Users_WalletBalance_NonNegative", "CAST(\"WalletBalance\" AS NUMERIC) >= 0");
                         });
                 });
 
@@ -725,7 +725,7 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.ToTable("WalletTransactions", t =>
                         {
-                            t.HasCheckConstraint("CK_WalletTransactions_BalanceAfter_NonNegative", "\"BalanceAfter\" >= 0");
+                            t.HasCheckConstraint("CK_WalletTransactions_BalanceAfter_NonNegative", "CAST(\"BalanceAfter\" AS NUMERIC) >= 0");
                         });
                 });
 
