@@ -20,17 +20,20 @@ import { CommonModule } from '@angular/common';
       border-radius: var(--radius-full);
       font-size: 11.5px;
       font-weight: 700;
-      letter-spacing: 0.25px;
+      letter-spacing: 0.2px;
       text-transform: capitalize;
       white-space: nowrap;
+      line-height: 1.2;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
     }
     .badge-dot {
       width: 6px;
       height: 6px;
       border-radius: 50%;
       background-color: currentColor;
+      flex-shrink: 0;
     }
-    .badge-forming, .badge-pending, .badge-draft, .badge-paused {
+    .badge-forming, .badge-pending, .badge-draft, .badge-paused, .badge-late {
       background: var(--color-status-warning-bg);
       color: var(--color-status-warning);
       border: 1px solid var(--color-status-warning-border);
@@ -40,7 +43,7 @@ import { CommonModule } from '@angular/common';
       color: var(--color-primary);
       border: 1px solid var(--color-primary-border);
     }
-    .badge-completed, .badge-paid, .badge-paidout, .badge-paid-out, .badge-accepted, .badge-success {
+    .badge-completed, .badge-paid, .badge-paidout, .badge-paid-out, .badge-accepted, .badge-success, .badge-verified {
       background: var(--color-status-success-bg);
       color: var(--color-status-success);
       border: 1px solid var(--color-status-success-border);
