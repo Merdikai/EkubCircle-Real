@@ -15,6 +15,9 @@ public class Circle
     public int GracePeriodHours { get; set; } = 24;
     public decimal LateFeePercent { get; set; } = 0m;
     public decimal OrganizerFeePercent { get; set; } = 0m;
+    public string? MeetingLocation { get; set; }
+    public string? Rules { get; set; }
+    public int MinMembers { get; set; } = 2;
     public string Frequency { get; set; } = CircleFrequency.Weekly;
     public string MeetingLabel { get => Frequency; set => Frequency = value; }
     public int MaxMembers { get; set; } = 10;
