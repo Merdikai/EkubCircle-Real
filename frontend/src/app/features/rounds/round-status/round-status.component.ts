@@ -86,8 +86,24 @@ export class RoundStatusComponent {
   // Payout & Fair Draw Modal States
   isPayoutModalOpen = signal<boolean>(false);
   isSubmittingPayout = signal<boolean>(false);
+  isConfirmingReceipt = signal<boolean>(false);
   isDrawModalOpen = signal<boolean>(false);
   isDrawingWinner = signal<boolean>(false);
+
+  isCurrentUserReceiver = computed(() => {
+    const r = this.currentRound();
+    const myId = this.authService.currentUser()?.id;
+    if (!r || !myId) return false;
+    const receiver = this.roundMembers().find(m => m.memberId === r.receiverMemberId);
+    return !!receiver && receiver.userId === myId;
+  });
+
+  canConfirmPayoutReceipt = computed(() => {
+    const r = this.currentRound();
+    if (!r) return false;
+    const isPaidOut = r.status === 'PaidOut' || r.status === 'Paid Out';
+    return isPaidOut && !r.winnerConfirmedAt && this.isCurrentUserReceiver();
+  });
 
   constructor() {
     effect(() => {
@@ -294,6 +310,32 @@ export class RoundStatusComponent {
         this.toastService.error('Payment Error', extractApiError(err, 'Payment failed or was duplicate.'));
       }
     });
+  }
+
+  confirmPayoutReceipt(): void {
+    const r = this.currentRound();
+    const roundId = r?.roundId || r?.id;
+    if (!roundId) return;
+    this.isConfirmingReceipt.set(true);
+    this.roundService.confirmPayoutReceipt(roundId).subscribe({
+      next: (res) => {
+        this.isConfirmingReceipt.set(false);
+        this.toastService.success('Receipt Confirmed!', res.message || 'Thank you for confirming payout receipt.');
+        this.loadRoundData();
+      },
+      error: (err) => {
+        this.isConfirmingReceipt.set(false);
+        this.toastService.error('Confirmation Failed', extractApiError(err, 'Could not confirm payout receipt.'));
+      }
+    });
+  }
+
+  getInitials(name?: string | null): string {
+    if (!name?.trim()) return 'R';
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+      : parts[0].slice(0, 2).toUpperCase();
   }
 
   openPayoutModal(): void {
