@@ -53,6 +53,8 @@ public class GetCircleRoundsQueryHandler : IRequestHandler<GetCircleRoundsQuery,
                 PotAmount = r.PotAmount > 0 ? r.PotAmount : r.Payments.Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid).Sum(p => p.Amount),
                 DueDate = r.DueDate,
                 PaidOutAt = r.PaidOutAt,
+                WinnerConfirmedAt = r.WinnerConfirmedAt,
+                DisbursementReference = r.DisbursementReference,
                 PaidCount = r.Payments.Count(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid),
                 TotalMembers = totalMembers
             }).ToList();
