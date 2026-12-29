@@ -353,7 +353,7 @@ public static class DbInitializer
             "CREATE TABLE IF NOT EXISTS \"WalletTransactions\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_WalletTransactions\" PRIMARY KEY AUTOINCREMENT, \"UserId\" INTEGER NOT NULL, \"TransactionType\" TEXT NOT NULL, \"Amount\" TEXT NOT NULL, \"BalanceAfter\" TEXT NOT NULL, \"Channel\" TEXT NOT NULL, \"Category\" TEXT NOT NULL, \"Title\" TEXT NOT NULL, \"ReferenceCode\" TEXT NOT NULL, \"Notes\" TEXT NULL, \"RelatedCircleId\" INTEGER NULL, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_WalletTransactions_Users_UserId\" FOREIGN KEY (\"UserId\") REFERENCES \"Users\" (\"Id\") ON DELETE CASCADE);",
             "CREATE UNIQUE INDEX IF NOT EXISTS \"IX_WalletTransactions_ReferenceCode\" ON \"WalletTransactions\" (\"ReferenceCode\");",
             "CREATE INDEX IF NOT EXISTS \"IX_WalletTransactions_UserId_CreatedAt\" ON \"WalletTransactions\" (\"UserId\", \"CreatedAt\");",
-            "CREATE TABLE IF NOT EXISTS \"AuditLogs\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_AuditLogs\" PRIMARY KEY AUTOINCREMENT, \"CircleId\" INTEGER NULL, \"ActorUserId\" INTEGER NULL, \"ActorName\" TEXT NOT NULL, \"Action\" TEXT NOT NULL, \"EntityType\" TEXT NOT NULL, \"EntityId\" INTEGER NULL, \"Summary\" TEXT NOT NULL, \"Severity\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_AuditLogs_Circles_CircleId\" FOREIGN KEY (\"CircleId\") REFERENCES \"Circles\" (\"Id\") ON DELETE CASCADE, CONSTRAINT \"FK_AuditLogs_Users_ActorUserId\" FOREIGN KEY (\"ActorUserId\") REFERENCES \"Users\" (\"Id\") ON DELETE SET NULL);",
+            "CREATE TABLE IF NOT EXISTS \"AuditLogs\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_AuditLogs\" PRIMARY KEY AUTOINCREMENT, \"CircleId\" INTEGER NULL, \"ActorUserId\" INTEGER NULL, \"ActorName\" TEXT NOT NULL, \"Action\" TEXT NOT NULL, \"EntityType\" TEXT NOT NULL, \"EntityId\" INTEGER NULL, \"Summary\" TEXT NOT NULL, \"Severity\" TEXT NOT NULL, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_AuditLogs_Circles_CircleId\" FOREIGN KEY (\"CircleId\") REFERENCES \"Circles\" (\"Id\") ON DELETE SET NULL, CONSTRAINT \"FK_AuditLogs_Users_ActorUserId\" FOREIGN KEY (\"ActorUserId\") REFERENCES \"Users\" (\"Id\") ON DELETE SET NULL);",
             "CREATE INDEX IF NOT EXISTS \"IX_AuditLogs_CircleId_CreatedAt\" ON \"AuditLogs\" (\"CircleId\", \"CreatedAt\");",
             "CREATE TABLE IF NOT EXISTS \"CircleMessages\" (\"Id\" INTEGER NOT NULL CONSTRAINT \"PK_CircleMessages\" PRIMARY KEY AUTOINCREMENT, \"CircleId\" INTEGER NOT NULL, \"AuthorUserId\" INTEGER NOT NULL, \"Content\" TEXT NOT NULL, \"IsAnnouncement\" INTEGER NOT NULL DEFAULT 0, \"IsPinned\" INTEGER NOT NULL DEFAULT 0, \"CreatedAt\" TEXT NOT NULL, CONSTRAINT \"FK_CircleMessages_Circles_CircleId\" FOREIGN KEY (\"CircleId\") REFERENCES \"Circles\" (\"Id\") ON DELETE CASCADE, CONSTRAINT \"FK_CircleMessages_Users_AuthorUserId\" FOREIGN KEY (\"AuthorUserId\") REFERENCES \"Users\" (\"Id\") ON DELETE RESTRICT);",
             "CREATE INDEX IF NOT EXISTS \"IX_CircleMessages_CircleId_CreatedAt\" ON \"CircleMessages\" (\"CircleId\", \"CreatedAt\");"
@@ -392,7 +392,19 @@ public static class DbInitializer
             "ALTER TABLE \"Payments\" ADD COLUMN \"ReceiptUrl\" TEXT NULL;",
             "ALTER TABLE \"Payments\" ADD COLUMN \"RejectionReason\" TEXT NULL;",
             "ALTER TABLE \"Payments\" ADD COLUMN \"VerifiedByUserId\" INTEGER NULL;",
-            "ALTER TABLE \"Payments\" ADD COLUMN \"VerifiedAt\" TEXT NULL;"
+            "ALTER TABLE \"Payments\" ADD COLUMN \"VerifiedAt\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"MeetingLocation\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"Rules\" TEXT NULL;",
+            "ALTER TABLE \"Circles\" ADD COLUMN \"MinMembers\" INTEGER NOT NULL DEFAULT 2;",
+            "ALTER TABLE \"CircleMembers\" ADD COLUMN \"GuarantorName\" TEXT NULL;",
+            "ALTER TABLE \"CircleMembers\" ADD COLUMN \"GuarantorPhone\" TEXT NULL;",
+            "ALTER TABLE \"JoinRequests\" ADD COLUMN \"GuarantorName\" TEXT NULL;",
+            "ALTER TABLE \"JoinRequests\" ADD COLUMN \"GuarantorPhone\" TEXT NULL;",
+            "ALTER TABLE \"CircleMessages\" ADD COLUMN \"PinnedAt\" TEXT NULL;",
+            "ALTER TABLE \"CircleMessages\" ADD COLUMN \"UpdatedAt\" TEXT NULL;",
+            "ALTER TABLE \"Rounds\" ADD COLUMN \"WinnerConfirmedAt\" TEXT NULL;",
+            "ALTER TABLE \"Rounds\" ADD COLUMN \"DisbursementReference\" TEXT NULL;",
+            "ALTER TABLE \"WalletTransactions\" ADD COLUMN \"DestinationAccount\" TEXT NULL;"
         };
 
         foreach (var alter in alterStatements)
@@ -401,7 +413,7 @@ public static class DbInitializer
             {
                 await context.Database.ExecuteSqlRawAsync(alter);
             }
-            catch
+            catch (Microsoft.Data.Sqlite.SqliteException ex) when (ex.Message.Contains("duplicate column", StringComparison.OrdinalIgnoreCase))
             {
                 // Column already exists
             }
