@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Round, Circle } from '../../../core/models';
 import { EtbCurrencyPipe } from '../../../shared';
@@ -18,6 +18,13 @@ export class PayoutConfirmationModalComponent {
 
   confirmPayout = output<void>();
   cancel = output<void>();
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    if (this.isOpen() && !this.isLoading()) {
+      this.onCancel();
+    }
+  }
 
   onConfirm(): void {
     this.confirmPayout.emit();

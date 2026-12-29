@@ -1,6 +1,6 @@
 @if (isOpen()) {
   <div class="modal-backdrop" (click)="onCancel()">
-    <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-label="Disburse Ekub pot confirmation" style="max-height:90dvh; overflow-y:auto;" (click)="$event.stopPropagation()">
       <div class="modal-header">
         <div class="header-icon-wrap">
           <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2">
@@ -35,16 +35,30 @@
         <!-- Pot Breakdown -->
         <div class="pot-summary-table">
           <div class="summary-line">
-            <span>Accumulated Pot:</span>
+            <span>Gross Pot:</span>
             <strong class="pot-amount text-burgundy">{{ round().potAmount | etbCurrency }}</strong>
           </div>
+          @if ((round().feeAmount ?? 0) > 0) {
+            <div class="summary-line">
+              <span>Organizer Service Fee:</span>
+              <strong>- {{ round().feeAmount | etbCurrency }}</strong>
+            </div>
+            <div class="summary-line">
+              <span>Net Payout to Winner:</span>
+              <strong class="text-burgundy">{{ (round().netPayoutAmount ?? round().potAmount) | etbCurrency }}</strong>
+            </div>
+          }
           <div class="summary-line">
             <span>Contributing Members:</span>
-            <strong>{{ round().paidMembersCount }} of {{ round().totalMembersCount }} Paid</strong>
+            <strong>{{ round().paidMembersCount }} of {{ round().totalMembersCount }} Verified Paid</strong>
           </div>
           <div class="summary-line">
             <span>Next Round Status:</span>
-            <span>Will automatically advance to Round #{{ round().roundNumber + 1 }}</span>
+            @if ((round().totalRounds ?? 0) > 0 && round().roundNumber >= (round().totalRounds ?? 0)) {
+              <span>Will complete all rounds and finalize this circle!</span>
+            } @else {
+              <span>Will automatically advance to Round #{{ round().roundNumber + 1 }}</span>
+            }
           </div>
         </div>
 
@@ -66,7 +80,7 @@
           @if (isLoading()) {
             Disbursing Payout...
           } @else {
-            Disburse {{ round().potAmount | etbCurrency }}
+            Disburse {{ (round().netPayoutAmount ?? round().potAmount) | etbCurrency }}
           }
         </button>
       </div>
