@@ -19,6 +19,7 @@ public class GetCircleSummaryQueryHandler : IRequestHandler<GetCircleSummaryQuer
     public async Task<CircleSummaryDto> Handle(GetCircleSummaryQuery request, CancellationToken cancellationToken)
     {
         var circle = await _context.Circles
+            .AsNoTracking()
             .Include(c => c.Members)
                 .ThenInclude(m => m.User)
             .Include(c => c.Rounds)
@@ -64,7 +65,7 @@ public class GetCircleSummaryQueryHandler : IRequestHandler<GetCircleSummaryQuer
                 HasReceived = m.HasReceived,
                 TotalContributionsPaid = circle.Rounds
                     .SelectMany(r => r.Payments)
-                    .Count(p => p.MemberId == m.Id && p.PaymentType == PaymentType.Contribution)
+                    .Count(p => p.MemberId == m.Id && p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
             }).ToList();
 
         return new CircleSummaryDto
