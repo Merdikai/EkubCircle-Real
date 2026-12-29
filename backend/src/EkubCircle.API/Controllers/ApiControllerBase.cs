@@ -1,3 +1,4 @@
+using System.Security.Authentication;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 
@@ -15,7 +16,7 @@ public abstract class ApiControllerBase : ControllerBase
     {
         if (!TryGetCurrentUserId(out var userId))
         {
-            throw new UnauthorizedAccessException("Invalid or missing user token claim.");
+            throw new AuthenticationException("Invalid or missing user token claim.");
         }
         return userId;
     }
