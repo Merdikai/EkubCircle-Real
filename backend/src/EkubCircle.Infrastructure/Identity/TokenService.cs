@@ -19,23 +19,7 @@ public class TokenService : ITokenService
 
     public (string Token, DateTime ExpiresAt) GenerateToken(User user)
     {
-        var envName = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
-            ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
-            ?? "Development";
-        var configuredKey = _config["Jwt:Key"];
-        string jwtKey;
-        if (!string.IsNullOrWhiteSpace(configuredKey) && configuredKey.Length >= 32)
-        {
-            jwtKey = configuredKey;
-        }
-        else if (envName.Equals("Production", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException("Jwt:Key must be configured with at least 32 characters in Production.");
-        }
-        else
-        {
-            jwtKey = "EkubCircle_Dev_Only_Signing_Key_Change_In_Prod_2026!";
-        }
+        var jwtKey = JwtKeyResolver.ResolveSigningKey(_config);
         var jwtIssuer = _config["Jwt:Issuer"] ?? "EkubCircleAPI";
         var jwtAudience = _config["Jwt:Audience"] ?? "EkubCircleClient";
         var expiryMinutes = int.TryParse(_config["Jwt:ExpiryMinutes"], out var mins) ? mins : 1440;
@@ -49,9 +33,7 @@ public class TokenService : ITokenService
             new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Name, user.FullName),
-            new Claim(ClaimTypes.Role, user.Role),
-            new Claim("role", user.Role),
-            new Claim("roles", user.Role)
+            new Claim(ClaimTypes.Role, user.Role)
         };
 
         var token = new JwtSecurityToken(
