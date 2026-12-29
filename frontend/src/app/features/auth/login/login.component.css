@@ -305,7 +305,7 @@
 /* Role Selector Tiles */
 .role-selector-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
 }
 
@@ -334,7 +334,11 @@
 }
 
 .role-radio {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .role-title {
