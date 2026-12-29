@@ -75,6 +75,10 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddMemoryCache();
 builder.Services.AddHealthChecks();
+if (!builder.Environment.IsEnvironment("Testing"))
+{
+    builder.Services.AddHostedService<EkubCircle.API.Services.DueDateReminderHostedService>();
+}
 
 // 3b. Per-IP Rate Limiting to protect auth endpoints from brute-force attempts
 builder.Services.AddRateLimiter(options =>
