@@ -1,5 +1,5 @@
 /* ==========================================================================
-   EkubCircle Design System 2.0 & Global Styles
+   EkubCircle Design System 3.0 & Global Styles
    Ethiopian Imperial Burgundy, Antique Gold, Slate Blue, Warm Parchment
    & Obsidian Night Dark Mode
    ========================================================================== */
@@ -8,35 +8,38 @@
   color-scheme: light;
 
   /* Brand Palette */
-  --color-primary: #791e2a;
-  --color-primary-hover: #601520;
-  --color-primary-light: #a23241;
-  --color-primary-subtle: #fcf1f2;
-  --color-primary-border: #f3d4d8;
-  --color-accent-gold: #c6922c;
-  --color-accent-gold-bg: #fef9ec;
-  --color-accent-gold-border: #f5dfb0;
+  --color-primary: #7a1c28;
+  --color-primary-hover: #60141f;
+  --color-primary-light: #a53242;
+  --color-primary-subtle: #fcf0f2;
+  --color-primary-border: #efc9ce;
+  --color-accent-gold: #c48d22;
+  --color-accent-gold-hover: #a87518;
+  --color-accent-gold-bg: #fef8ea;
+  --color-accent-gold-border: #f0d79f;
 
-  --color-secondary: #2d5a7b;
-  --color-secondary-hover: #234763;
-  --color-secondary-light: #4a7fa4;
-  --color-secondary-subtle: #edf4f9;
+  --color-secondary: #265477;
+  --color-secondary-hover: #1d425f;
+  --color-secondary-light: #447aa1;
+  --color-secondary-subtle: #eaf2f8;
+  --color-secondary-border: #bfd6e7;
 
   /* Neutrals & Surfaces */
-  --color-bg-app: #f8f3ec;
-  --color-bg-mesh: radial-gradient(circle at 85% 10%, rgba(198, 146, 44, 0.08), transparent 40%),
-                   radial-gradient(circle at 12% 85%, rgba(121, 30, 42, 0.06), transparent 45%);
+  --color-bg-app: #f6f1ea;
+  --color-bg-mesh: radial-gradient(circle at 88% 8%, rgba(196, 141, 34, 0.09), transparent 38%),
+                   radial-gradient(circle at 10% 88%, rgba(122, 28, 40, 0.07), transparent 44%),
+                   radial-gradient(circle at 50% 45%, rgba(38, 84, 119, 0.03), transparent 55%);
   --color-surface-card: #ffffff;
   --color-surface-elevated: #ffffff;
-  --color-surface-muted: #f2ebe2;
-  --color-surface-hover: #ece3d7;
-  --color-border-subtle: #e7dad0;
-  --color-border-strong: #d3c0b1;
+  --color-surface-muted: #f1eae0;
+  --color-surface-hover: #e8ded1;
+  --color-border-subtle: #e4d6c9;
+  --color-border-strong: #ccb7a6;
 
   /* Typography Colors */
-  --color-text-main: #1b191d;
-  --color-text-muted: #65616d;
-  --color-text-light: #6b6574;
+  --color-text-main: #18151a;
+  --color-text-muted: #5d5866;
+  --color-text-light: #696273;
   --color-text-white: #ffffff;
 
   /* Z-Index Scale */
@@ -50,26 +53,34 @@
   --z-toast: 1200;
 
   /* Semantic Status Colors */
-  --color-status-success: #186a3b;
-  --color-status-success-bg: #e8f6ee;
-  --color-status-success-border: #b8e1c8;
+  --color-status-success: #166534;
+  --color-status-success-bg: #e7f6ed;
+  --color-status-success-border: #b3e0c5;
 
-  --color-status-warning: #a14b08;
+  --color-status-warning: #9a4706;
   --color-status-warning-bg: #fef3c7;
-  --color-status-warning-border: #fcd97d;
+  --color-status-warning-border: #f8d471;
 
   --color-status-info: #1d4ed8;
-  --color-status-info-bg: #eff6ff;
-  --color-status-info-border: #bfdbfe;
+  --color-status-info-bg: #edf4ff;
+  --color-status-info-border: #bdd6fe;
 
   --color-status-danger: #b91c1c;
-  --color-status-danger-bg: #fef2f2;
-  --color-status-danger-border: #fecaca;
+  --color-status-danger-bg: #fef1f1;
+  --color-status-danger-border: #fac4c4;
 
-  /* Gradients */
-  --gradient-hero: linear-gradient(135deg, #791e2a 0%, #58141e 55%, #3b1018 100%);
-  --gradient-gold: linear-gradient(135deg, #d4a138 0%, #b5821f 100%);
-  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #fcf9f5 100%);
+  /* Gradients & Covers */
+  --gradient-hero: linear-gradient(135deg, #83202e 0%, #5b141e 58%, #3c0e16 100%);
+  --gradient-gold: linear-gradient(135deg, #dfb04a 0%, #bc851e 100%);
+  --gradient-secondary: linear-gradient(135deg, #2d628a 0%, #1d425f 100%);
+  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #fbf7f2 100%);
+  --cover-burgundy: linear-gradient(135deg, #f3e0e3 0%, #e4c2c8 100%);
+  --cover-blue: linear-gradient(135deg, #deebf5 0%, #c1d8e8 100%);
+  --cover-charcoal: linear-gradient(135deg, #ebe6e0 0%, #d4ccc3 100%);
+
+  /* Motion */
+  --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   /* Spacing Scale */
   --space-1: 4px;
@@ -83,17 +94,21 @@
   --space-12: 48px;
 
   /* Radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
+  --radius-sm: 9px;
+  --radius-md: 13px;
   --radius-lg: 18px;
   --radius-xl: 24px;
   --radius-full: 9999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(27, 25, 29, 0.05);
-  --shadow-md: 0 8px 24px -6px rgba(121, 30, 42, 0.08), 0 2px 6px rgba(0, 0, 0, 0.03);
-  --shadow-lg: 0 16px 40px -10px rgba(121, 30, 42, 0.14), 0 4px 10px -2px rgba(0, 0, 0, 0.04);
-  --shadow-card: 0 2px 12px rgba(27, 25, 29, 0.04), 0 1px 2px rgba(27, 25, 29, 0.02);
+  --shadow-sm: 0 1px 2px rgba(24, 21, 26, 0.05), 0 1px 4px rgba(122, 28, 40, 0.03);
+  --shadow-md: 0 10px 26px -8px rgba(122, 28, 40, 0.11), 0 3px 8px rgba(24, 21, 26, 0.04);
+  --shadow-lg: 0 20px 44px -12px rgba(122, 28, 40, 0.18), 0 6px 14px -4px rgba(24, 21, 26, 0.06);
+  --shadow-card: 0 2px 10px rgba(24, 21, 26, 0.04), 0 1px 2px rgba(24, 21, 26, 0.03);
+  --shadow-btn-primary: 0 4px 14px -2px rgba(122, 28, 40, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --shadow-btn-primary-hover: 0 8px 20px -4px rgba(122, 28, 40, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-btn-gold: 0 4px 14px -2px rgba(196, 141, 34, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --shadow-focus: 0 0 0 3px rgba(196, 141, 34, 0.35);
 
   /* Fonts */
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
@@ -104,57 +119,66 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --color-primary: #c94658;
-  --color-primary-hover: #dc5b6d;
-  --color-primary-light: #e47887;
-  --color-primary-subtle: rgba(201, 70, 88, 0.16);
-  --color-primary-border: rgba(201, 70, 88, 0.35);
-  --color-accent-gold: #e5b54f;
-  --color-accent-gold-bg: rgba(229, 181, 79, 0.14);
-  --color-accent-gold-border: rgba(229, 181, 79, 0.32);
+  --color-primary: #cf4a5d;
+  --color-primary-hover: #e05e70;
+  --color-primary-light: #eb7e8d;
+  --color-primary-subtle: rgba(207, 74, 93, 0.16);
+  --color-primary-border: rgba(207, 74, 93, 0.38);
+  --color-accent-gold: #e7b952;
+  --color-accent-gold-hover: #f2ca70;
+  --color-accent-gold-bg: rgba(231, 185, 82, 0.14);
+  --color-accent-gold-border: rgba(231, 185, 82, 0.34);
 
-  --color-secondary: #5fa0d0;
-  --color-secondary-hover: #79b3de;
-  --color-secondary-subtle: rgba(95, 160, 208, 0.14);
+  --color-secondary: #62a5d6;
+  --color-secondary-hover: #7cb8e3;
+  --color-secondary-subtle: rgba(98, 165, 214, 0.15);
+  --color-secondary-border: rgba(98, 165, 214, 0.34);
 
-  --color-bg-app: #121013;
-  --color-bg-mesh: radial-gradient(circle at 80% 10%, rgba(229, 181, 79, 0.06), transparent 40%),
-                   radial-gradient(circle at 15% 85%, rgba(201, 70, 88, 0.09), transparent 45%);
-  --color-surface-card: #1b181d;
-  --color-surface-elevated: #231f26;
-  --color-surface-muted: #26222a;
-  --color-surface-hover: #2f2a34;
-  --color-border-subtle: #2f2a34;
-  --color-border-strong: #423b49;
+  --color-bg-app: #110f13;
+  --color-bg-mesh: radial-gradient(circle at 84% 8%, rgba(231, 185, 82, 0.07), transparent 40%),
+                   radial-gradient(circle at 12% 86%, rgba(207, 74, 93, 0.1), transparent 46%);
+  --color-surface-card: #1a171d;
+  --color-surface-elevated: #231f27;
+  --color-surface-muted: #25212a;
+  --color-surface-hover: #302b36;
+  --color-border-subtle: #312c37;
+  --color-border-strong: #463f4e;
 
-  --color-text-main: #f4eff3;
-  --color-text-muted: #b0a8b8;
-  --color-text-light: #9c94a6;
+  --color-text-main: #f5f0f4;
+  --color-text-muted: #b5adbd;
+  --color-text-light: #9e96a8;
   --color-text-white: #ffffff;
 
   --color-status-success: #4ade80;
   --color-status-success-bg: rgba(74, 222, 128, 0.14);
-  --color-status-success-border: rgba(74, 222, 128, 0.3);
+  --color-status-success-border: rgba(74, 222, 128, 0.32);
 
   --color-status-warning: #fbbf24;
   --color-status-warning-bg: rgba(251, 191, 36, 0.14);
-  --color-status-warning-border: rgba(251, 191, 36, 0.3);
+  --color-status-warning-border: rgba(251, 191, 36, 0.32);
 
   --color-status-info: #60a5fa;
   --color-status-info-bg: rgba(96, 165, 250, 0.14);
-  --color-status-info-border: rgba(96, 165, 250, 0.3);
+  --color-status-info-border: rgba(96, 165, 250, 0.32);
 
   --color-status-danger: #f87171;
   --color-status-danger-bg: rgba(248, 113, 113, 0.14);
-  --color-status-danger-border: rgba(248, 113, 113, 0.3);
+  --color-status-danger-border: rgba(248, 113, 113, 0.34);
 
-  --gradient-hero: linear-gradient(135deg, #5e1822 0%, #3d1118 55%, #211017 100%);
-  --gradient-surface: linear-gradient(180deg, #1e1a21 0%, #171419 100%);
+  --gradient-hero: linear-gradient(135deg, #681b27 0%, #44121b 56%, #241017 100%);
+  --gradient-secondary: linear-gradient(135deg, #35709b 0%, #244f6f 100%);
+  --gradient-surface: linear-gradient(180deg, #1f1b23 0%, #17141a 100%);
+  --cover-burgundy: linear-gradient(135deg, #3a1820 0%, #261016 100%);
+  --cover-blue: linear-gradient(135deg, #172a3a 0%, #121f2b 100%);
+  --cover-charcoal: linear-gradient(135deg, #2b2730 0%, #1e1b22 100%);
 
-  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.35);
-  --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 16px 40px -10px rgba(0, 0, 0, 0.6);
-  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.28);
+  --shadow-sm: 0 1px 4px rgba(0, 0, 0, 0.38);
+  --shadow-md: 0 10px 28px -8px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 20px 44px -12px rgba(0, 0, 0, 0.68);
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.3);
+  --shadow-btn-primary: 0 4px 14px -2px rgba(207, 74, 93, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --shadow-btn-primary-hover: 0 8px 22px -4px rgba(207, 74, 93, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-btn-gold: 0 4px 14px -2px rgba(231, 185, 82, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
 /* Base Reset & Setup */
