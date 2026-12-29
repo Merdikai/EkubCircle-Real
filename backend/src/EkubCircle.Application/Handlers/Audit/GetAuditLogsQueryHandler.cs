@@ -44,6 +44,18 @@ public class GetAuditLogsQueryHandler : IRequestHandler<GetAuditLogsQuery, List<
             query = query.Where(a => a.ActorUserId == request.UserId || (a.CircleId.HasValue && userCircleIds.Contains(a.CircleId.Value)));
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Severity))
+        {
+            var sev = request.Severity.Trim();
+            query = query.Where(a => a.Severity == sev);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Action))
+        {
+            var act = request.Action.Trim().ToUpperInvariant();
+            query = query.Where(a => a.Action.Contains(act));
+        }
+
         return await query
             .OrderByDescending(a => a.CreatedAt)
             .Take(take)
