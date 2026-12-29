@@ -9,7 +9,7 @@
   position: relative;
   overflow: hidden;
   box-shadow: 4px 0 20px rgba(121, 30, 42, 0.15);
-  z-index: 50;
+  z-index: var(--z-sidebar, 50);
 }
 
 /* Brand Section */
