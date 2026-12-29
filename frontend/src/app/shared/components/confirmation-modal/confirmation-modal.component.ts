@@ -71,20 +71,21 @@ import { CommonModule } from '@angular/common';
     }
 
     .modal-card {
-      background: var(--color-surface-card, #ffffff);
+      background: var(--color-surface-card);
+      border: 1px solid var(--color-border-subtle);
       border-radius: var(--radius-xl);
       max-width: 480px;
       width: 100%;
       max-height: 90dvh;
       overflow-y: auto;
       padding: var(--space-6);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
-      animation: scaleUp 0.15s ease-out;
+      box-shadow: var(--shadow-lg);
+      animation: scaleUp 0.18s var(--ease-out-snappy);
     }
 
     @keyframes scaleUp {
-      from { transform: scale(0.95); opacity: 0; }
-      to { transform: scale(1); opacity: 1; }
+      from { transform: scale(0.95) translateY(6px); opacity: 0; }
+      to { transform: scale(1) translateY(0); opacity: 1; }
     }
 
     .modal-header {
@@ -104,11 +105,11 @@ import { CommonModule } from '@angular/common';
       flex-shrink: 0;
     }
 
-    .icon-primary { background: var(--color-primary-subtle, #fcf1f2); color: var(--color-primary, #791e2a); }
-    .icon-danger { background: var(--color-status-danger-bg, #fef2f2); color: var(--color-status-danger, #b91c1c); }
+    .icon-primary { background: var(--color-primary-subtle); color: var(--color-primary); border: 1px solid var(--color-primary-border); }
+    .icon-danger { background: var(--color-status-danger-bg); color: var(--color-status-danger); border: 1px solid var(--color-status-danger-border); }
 
     .modal-title {
-      font-size: 17px;
+      font-size: 17.5px;
       font-weight: 800;
       color: var(--color-text-main);
       margin-bottom: 4px;
@@ -117,11 +118,11 @@ import { CommonModule } from '@angular/common';
     .modal-subtitle {
       font-size: 13px;
       color: var(--color-text-muted);
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
     .modal-body {
-      margin-bottom: var(--space-6);
+      margin-bottom: var(--space-5);
     }
 
     .modal-actions {
@@ -129,20 +130,21 @@ import { CommonModule } from '@angular/common';
       align-items: center;
       justify-content: flex-end;
       gap: var(--space-3);
+      padding-top: var(--space-4);
+      border-top: 1px solid var(--color-border-subtle);
+      flex-wrap: wrap;
     }
 
-    .btn-danger {
-      background-color: var(--color-status-danger);
-      color: #ffffff;
-    }
-    .btn-danger:hover {
-      background-color: #991b1b;
+    @media (max-width: 480px) {
+      .modal-card { padding: var(--space-5); }
+      .modal-actions { flex-direction: column-reverse; }
+      .modal-actions .btn { width: 100%; }
     }
 
     .spinner {
       width: 14px;
       height: 14px;
-      border: 2px solid rgba(255, 255, 255, 0.3);
+      border: 2px solid rgba(255, 255, 255, 0.35);
       border-top-color: #ffffff;
       border-radius: 50%;
       animation: spin 0.6s linear infinite;
