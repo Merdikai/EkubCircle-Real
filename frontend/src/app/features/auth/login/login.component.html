@@ -1,16 +1,64 @@
-<div class="login-page">
-  <div class="login-card-container">
-    <div class="login-card">
-      <!-- Brand Header -->
-      <div class="login-brand">
-        <div class="brand-rosette-wrap">
-          <img src="assets/images/ekub-rosette.svg" alt="Ekub Rosette" class="brand-rosette" />
+<div class="auth-shell">
+  <!-- Editorial Brand Showcase (Desktop) -->
+  <aside class="auth-brand-panel" aria-hidden="true">
+    <div class="brand-panel-inner">
+      <div class="brand-lockup">
+        <img src="assets/images/ekub-rosette-light.svg" alt="" class="showcase-rosette" />
+        <div>
+          <span class="showcase-name">EkubCircle</span>
+          <span class="showcase-amharic">ዕቁብ</span>
         </div>
-        <h2 class="brand-name">EkubCircle</h2>
-        <p class="brand-tagline">Save Together, Build Tomorrow (ዕቁብ)</p>
       </div>
 
-      <!-- Mode Selector Tabs -->
+      <div class="showcase-copy">
+        <h2>Trusted community savings, backed by a transparent ledger.</h2>
+        <p>Manage rotating contributions, verify mobile transfer receipts, track fixed payout turns, and keep every member informed in English or Amharic.</p>
+      </div>
+
+      <div class="showcase-pillars">
+        <div class="pillar-item">
+          <app-ekub-icon name="shield" [size]="18"></app-ekub-icon>
+          <div>
+            <strong>Audit-Grade Ledger</strong>
+            <span>Every contribution, verification, and payout is recorded permanently.</span>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <app-ekub-icon name="users" [size]="18"></app-ekub-icon>
+          <div>
+            <strong>Fair Rotation & Turn Locks</strong>
+            <span>Rosters lock cleanly before Round 1 begins so every member receives once.</span>
+          </div>
+        </div>
+        <div class="pillar-item">
+          <app-ekub-icon name="landmark" [size]="18"></app-ekub-icon>
+          <div>
+            <strong>Built for Local Channels</strong>
+            <span>Track Telebirr, Chapa, CBEBirr, Bank Transfer, and Cash payments.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <img src="assets/images/ethiopian-lion.svg" alt="" class="showcase-lion" />
+  </aside>
+
+  <!-- Authentication Form Surface -->
+  <main class="auth-form-panel">
+    <div class="login-card">
+      <div class="mobile-brand-header">
+        <img src="assets/images/ekub-rosette.svg" alt="" class="mobile-rosette" aria-hidden="true" />
+        <div>
+          <h1 class="brand-name">EkubCircle</h1>
+          <p class="brand-tagline">Save Together, Build Tomorrow • ዕቁብ</p>
+        </div>
+      </div>
+
+      <div class="auth-heading">
+        <h2>{{ authMode() === 'login' ? 'Sign in to your account' : 'Create your EkubCircle account' }}</h2>
+        <p>{{ authMode() === 'login' ? 'Enter your email and password to access your savings circles.' : 'Join an existing circle or organize a new rotating savings group.' }}</p>
+      </div>
+
       <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
         <button
           type="button"
@@ -34,255 +82,183 @@
         </button>
       </div>
 
-      <div class="login-divider"></div>
+      @if (infoMessage()) {
+        <div class="info-banner" role="status">
+          <app-ekub-icon name="info" [size]="17"></app-ekub-icon>
+          <span>{{ infoMessage() }}</span>
+        </div>
+      }
 
       @if (errorMessage()) {
         <div class="error-banner" role="alert">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="10"/>
-            <line x1="12" y1="8" x2="12" y2="12"/>
-            <line x1="12" y1="16" x2="12.01" y2="16"/>
-          </svg>
+          <app-ekub-icon name="alert" [size]="17"></app-ekub-icon>
           <span>{{ errorMessage() }}</span>
         </div>
       }
 
-      @if (successMessage()) {
-        <div class="success-banner">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-            <polyline points="22 4 12 14.01 9 11.01"/>
-          </svg>
-          <span>{{ successMessage() }}</span>
-        </div>
-      }
-
-      <!-- SIGN IN FORM -->
       @if (authMode() === 'login') {
-        <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login-form">
-          <!-- Email Field -->
+        <form [formGroup]="loginForm" (ngSubmit)="onLogin()" class="login-form" novalidate>
           <div class="form-group">
             <label for="email" class="form-label">Email Address</label>
             <div class="input-wrap" [class.has-error]="loginForm.get('email')?.invalid && loginForm.get('email')?.touched">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                  <polyline points="22,6 12,13 2,6"/>
-                </svg>
-              </span>
+              <span class="input-icon"><app-ekub-icon name="inbox" [size]="17"></app-ekub-icon></span>
               <input
                 id="email"
                 type="email"
+                autocomplete="email"
                 formControlName="email"
-                placeholder="e.g. organizer@ekub.local"
+                placeholder="name@example.com"
                 class="form-control"
               />
             </div>
             @if (loginForm.get('email')?.invalid && loginForm.get('email')?.touched) {
-              <span class="field-error">Please enter a valid email address.</span>
+              <span class="field-error">Enter a valid email address.</span>
             }
           </div>
 
-          <!-- Password Field -->
           <div class="form-group">
             <label for="password" class="form-label">Password</label>
             <div class="input-wrap" [class.has-error]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </span>
+              <span class="input-icon"><app-ekub-icon name="lock" [size]="17"></app-ekub-icon></span>
               <input
                 id="password"
+                autocomplete="current-password"
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
-                placeholder="••••••••"
+                placeholder="Enter your password"
                 class="form-control"
               />
               <button
                 type="button"
                 class="toggle-pass-btn"
                 (click)="togglePasswordVisibility()"
-                aria-label="Toggle password visibility"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
               >
-                @if (showPassword()) {
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
-                    <line x1="1" y1="1" x2="23" y2="23"/>
-                  </svg>
-                } @else {
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-                    <circle cx="12" cy="12" r="3"/>
-                  </svg>
-                }
+                <app-ekub-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="17"></app-ekub-icon>
               </button>
             </div>
             @if (loginForm.get('password')?.invalid && loginForm.get('password')?.touched) {
-              <span class="field-error">Password must be at least 6 characters.</span>
+              <span class="field-error">Password must be at least 8 characters.</span>
             }
           </div>
 
-          <button type="submit" class="btn btn-primary btn-submit" [disabled]="isLoading()">
+          <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="isLoading()">
             @if (isLoading()) {
-              <span class="spinner"></span>
-              Signing in...
+              <span class="btn-spinner"></span>
+              <span>Signing in...</span>
             } @else {
-              Sign In to EkubCircle
+              <span>Sign In</span>
             }
           </button>
         </form>
-      }
-
-      <!-- REGISTER FORM -->
-      @if (authMode() === 'register') {
-        <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="login-form">
-          <!-- Full Name -->
+      } @else {
+        <form [formGroup]="registerForm" (ngSubmit)="onRegister()" class="login-form" novalidate>
           <div class="form-group">
             <label for="reg-name" class="form-label">Full Name</label>
             <div class="input-wrap" [class.has-error]="registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-                  <circle cx="12" cy="7" r="4"/>
-                </svg>
-              </span>
+              <span class="input-icon"><app-ekub-icon name="user" [size]="17"></app-ekub-icon></span>
               <input
                 id="reg-name"
                 type="text"
+                autocomplete="name"
                 formControlName="fullName"
-                placeholder="e.g. Solomon Desta"
+                placeholder="e.g. Abeba Kebede"
                 class="form-control"
               />
             </div>
             @if (registerForm.get('fullName')?.invalid && registerForm.get('fullName')?.touched) {
-              <span class="field-error">Full name is required (at least 3 characters).</span>
+              <span class="field-error">Full name must be at least 3 characters.</span>
             }
           </div>
 
-          <!-- Email -->
           <div class="form-group">
             <label for="reg-email" class="form-label">Email Address</label>
             <div class="input-wrap" [class.has-error]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
-                  <polyline points="22,6 12,13 2,6"/>
-                </svg>
-              </span>
+              <span class="input-icon"><app-ekub-icon name="inbox" [size]="17"></app-ekub-icon></span>
               <input
                 id="reg-email"
                 type="email"
+                autocomplete="email"
                 formControlName="email"
-                placeholder="e.g. solomon@ekub.local"
+                placeholder="you@example.com"
                 class="form-control"
               />
             </div>
             @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
-              <span class="field-error">Please enter a valid email address.</span>
+              <span class="field-error">Enter a valid email address.</span>
             }
           </div>
 
-          <!-- Phone Number -->
           <div class="form-group">
-            <label for="reg-phone" class="form-label">Phone Number</label>
+            <label for="reg-phone" class="form-label">Phone Number (Ethiopia)</label>
             <div class="input-wrap" [class.has-error]="registerForm.get('phoneNumber')?.invalid && registerForm.get('phoneNumber')?.touched">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-                </svg>
-              </span>
+              <span class="input-icon"><app-ekub-icon name="smartphone" [size]="17"></app-ekub-icon></span>
               <input
                 id="reg-phone"
                 type="tel"
+                autocomplete="tel"
                 formControlName="phoneNumber"
-                placeholder="+251911445566"
+                placeholder="+251 9XX XXX XXX"
                 class="form-control"
               />
             </div>
+            @if (registerForm.get('phoneNumber')?.invalid && registerForm.get('phoneNumber')?.touched) {
+              <span class="field-error">Enter a valid phone number.</span>
+            }
           </div>
 
-          <!-- Password -->
           <div class="form-group">
             <label for="reg-pass" class="form-label">Password</label>
             <div class="input-wrap" [class.has-error]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched">
-              <span class="input-icon">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              </span>
+              <span class="input-icon"><app-ekub-icon name="lock" [size]="17"></app-ekub-icon></span>
               <input
                 id="reg-pass"
+                autocomplete="new-password"
                 [type]="showPassword() ? 'text' : 'password'"
                 formControlName="password"
-                placeholder="Minimum 6 characters"
+                placeholder="Minimum 8 characters"
                 class="form-control"
               />
               <button
                 type="button"
                 class="toggle-pass-btn"
                 (click)="togglePasswordVisibility()"
-                aria-label="Toggle password visibility"
+                [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
               >
-                @if (showPassword()) {
-                  <span>Hide</span>
-                } @else {
-                  <span>Show</span>
-                }
+                <app-ekub-icon [name]="showPassword() ? 'eye-off' : 'eye'" [size]="17"></app-ekub-icon>
               </button>
             </div>
             @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-              <span class="field-error">Password must be at least 6 characters.</span>
+              <span class="field-error">Password must be between 8 and 72 characters.</span>
             }
           </div>
 
-          <!-- Role Selection (Member / Organizer — Admin reserved for server provisioning) -->
           <div class="form-group">
-            <label class="form-label">Select Account Role</label>
+            <span class="form-label">Account Role</span>
             <div class="role-selector-row">
               <label class="role-option" [class.selected]="registerForm.get('role')?.value === 'Member'">
                 <input type="radio" formControlName="role" value="Member" class="role-radio" />
                 <span class="role-title">Member</span>
-                <span class="role-desc">Save & Payout</span>
+                <span class="role-desc">Join circles & track payouts</span>
               </label>
-
               <label class="role-option" [class.selected]="registerForm.get('role')?.value === 'Organizer'">
                 <input type="radio" formControlName="role" value="Organizer" class="role-radio" />
                 <span class="role-title">Organizer</span>
-                <span class="role-desc">Create & Manage</span>
+                <span class="role-desc">Create & verify Ekub rounds</span>
               </label>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary btn-submit" [disabled]="isLoading()">
+          <button type="submit" class="btn btn-primary btn-lg btn-block" [disabled]="isLoading()">
             @if (isLoading()) {
-              <span class="spinner"></span>
-              Creating Account...
+              <span class="btn-spinner"></span>
+              <span>Creating account...</span>
             } @else {
-              Register & Start Saving
+              <span>Create Account</span>
             }
           </button>
         </form>
       }
-
-      <!-- Hackathon Personas Quick-Switcher (4 Personas) -->
-      <div class="demo-selector-section">
-        <p class="demo-title">⚡ Quick Sign-In as Seeded Database Persona</p>
-        <div class="demo-cards-row">
-          @for (u of demoUsers; track u.id) {
-            <button type="button" class="demo-pill" (click)="selectDemoUser(u)">
-              <img [src]="u.avatarUrl" [alt]="u.fullName" class="demo-avatar" />
-              <div class="demo-meta">
-                <span class="demo-name">{{ u.fullName }}</span>
-                <span class="demo-role" [class.organizer]="u.role === 'Organizer'" [class.admin]="u.role === 'Admin'">{{ u.role }}</span>
-              </div>
-            </button>
-          }
-        </div>
-      </div>
     </div>
-  </div>
+  </main>
 </div>
-

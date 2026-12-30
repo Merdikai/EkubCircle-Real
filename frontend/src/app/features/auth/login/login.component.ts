@@ -1,19 +1,19 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
-import { AuthService, DEMO_USERS } from '../../../core/services';
-import { User } from '../../../core/models';
+import { AuthService } from '../../../core/services';
 import { extractApiError } from '../../../core/utils/api-error.util';
+import { EkubIconComponent } from '../../../shared';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, EkubIconComponent],
   templateUrl: './login.component.html',
   styleUrls: ['./login.component.css']
 })
-export class LoginComponent {
+export class LoginComponent implements OnInit {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
   private router = inject(Router);
@@ -25,29 +25,34 @@ export class LoginComponent {
   showPassword = signal(false);
   isLoading = signal(false);
   errorMessage = signal<string | null>(null);
-  successMessage = signal<string | null>(null);
-
-  demoUsers = DEMO_USERS;
+  infoMessage = signal<string | null>(null);
 
   constructor() {
     this.loginForm = this.fb.group({
-      email: ['organizer@ekub.local', [Validators.required, Validators.email]],
-      password: ['Ekub123!', [Validators.required, Validators.minLength(6)]]
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', [Validators.required, Validators.minLength(8)]]
     });
 
     this.registerForm = this.fb.group({
-      fullName: ['', [Validators.required, Validators.minLength(3)]],
+      fullName: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(150)]],
       email: ['', [Validators.required, Validators.email]],
-      phoneNumber: ['+251911000000', [Validators.required]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      phoneNumber: ['', [Validators.required, Validators.pattern(/^\+?[0-9\s\-]{9,20}$/)]],
+      password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(72)]],
       role: ['Member', [Validators.required]]
     });
+  }
+
+  ngOnInit(): void {
+    if (this.route.snapshot.queryParams['reason'] === 'expired') {
+      this.infoMessage.set('Your session has expired. Please sign in again to continue.');
+    }
   }
 
   setMode(mode: 'login' | 'register'): void {
     this.authMode.set(mode);
     this.errorMessage.set(null);
-    this.successMessage.set(null);
+    this.infoMessage.set(null);
+    this.showPassword.set(false);
   }
 
   togglePasswordVisibility(): void {
@@ -62,10 +67,11 @@ export class LoginComponent {
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
+    this.infoMessage.set(null);
 
     const { email, password } = this.loginForm.value;
 
-    this.authService.loginApi({ email, password }).subscribe({
+    this.authService.loginApi({ email: (email || '').trim(), password }).subscribe({
       next: () => {
         this.isLoading.set(false);
         const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
@@ -73,17 +79,8 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
-        // Only fall back to local demo login when backend is offline (status 0)
         if (err.status === 0) {
-          const demoMatch = DEMO_USERS.find(u => u.email.toLowerCase() === (email || '').trim().toLowerCase());
-          const expectedPass = demoMatch?.role === 'Admin' ? 'Admin123!' : 'Ekub123!';
-          if (demoMatch && password === expectedPass) {
-            this.authService.setSession(demoMatch);
-            const returnUrl = this.route.snapshot.queryParams['returnUrl'] || '/dashboard';
-            this.router.navigateByUrl(returnUrl);
-            return;
-          }
-          this.errorMessage.set('Cannot reach backend server (http://localhost:5000). Check that the API is running.');
+          this.errorMessage.set('Unable to reach the EkubCircle server. Please check your connection and try again.');
           return;
         }
         this.errorMessage.set(extractApiError(err, 'Invalid email or password. Please check your credentials.'));
@@ -103,9 +100,9 @@ export class LoginComponent {
     const formVal = this.registerForm.value;
 
     this.authService.registerApi({
-      fullName: formVal.fullName,
-      email: formVal.email,
-      phoneNumber: formVal.phoneNumber,
+      fullName: formVal.fullName.trim(),
+      email: formVal.email.trim(),
+      phoneNumber: formVal.phoneNumber.trim(),
       password: formVal.password,
       role: formVal.role
     }).subscribe({
@@ -116,18 +113,12 @@ export class LoginComponent {
       },
       error: (err) => {
         this.isLoading.set(false);
-        this.errorMessage.set(extractApiError(err, 'Failed to register account. Please try again.'));
+        if (err.status === 0) {
+          this.errorMessage.set('Unable to reach the EkubCircle server. Please check your connection and try again.');
+          return;
+        }
+        this.errorMessage.set(extractApiError(err, 'Failed to create account. Please try again.'));
       }
     });
-  }
-
-  selectDemoUser(user: User): void {
-    const password = user.role === 'Admin' ? 'Admin123!' : 'Ekub123!';
-    this.authMode.set('login');
-    this.loginForm.patchValue({
-      email: user.email,
-      password: password
-    });
-    this.onLogin();
   }
 }
