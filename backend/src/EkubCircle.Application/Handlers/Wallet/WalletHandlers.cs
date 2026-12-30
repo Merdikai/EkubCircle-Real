@@ -81,7 +81,11 @@ public class DepositWalletCommandHandler : IRequestHandler<DepositWalletCommand,
         user.WalletBalance += request.Amount;
         user.ConcurrencyVersion++;
         var channel = string.IsNullOrWhiteSpace(request.Channel) ? "Telebirr" : request.Channel.Trim();
-        var refCode = $"WLT-DEP-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+        if (channel.Length > 40) throw new ArgumentException("Channel name cannot exceed 40 characters.");
+        if (request.Notes?.Length > 500) throw new ArgumentException("Notes cannot exceed 500 characters.");
+        var dest = string.IsNullOrWhiteSpace(request.DestinationAccount) ? null : request.DestinationAccount.Trim();
+        if (dest?.Length > 120) throw new ArgumentException("Destination account cannot exceed 120 characters.");
+        var refCode = $"WLT-DEP-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
         var tx = new WalletTransaction
         {
@@ -93,6 +97,7 @@ public class DepositWalletCommandHandler : IRequestHandler<DepositWalletCommand,
             Category = "Top-Up",
             Title = $"Deposit via {channel}",
             ReferenceCode = refCode,
+            DestinationAccount = dest,
             Notes = request.Notes?.Trim(),
             CreatedAt = DateTime.UtcNow
         };
@@ -129,6 +134,7 @@ public class DepositWalletCommandHandler : IRequestHandler<DepositWalletCommand,
             Category = tx.Category,
             Title = tx.Title,
             ReferenceCode = tx.ReferenceCode,
+            DestinationAccount = tx.DestinationAccount,
             Notes = tx.Notes,
             RelatedCircleId = tx.RelatedCircleId,
             CreatedAt = tx.CreatedAt
@@ -159,7 +165,11 @@ public class WithdrawWalletCommandHandler : IRequestHandler<WithdrawWalletComman
         user.WalletBalance -= request.Amount;
         user.ConcurrencyVersion++;
         var channel = string.IsNullOrWhiteSpace(request.Channel) ? "BankTransfer" : request.Channel.Trim();
-        var refCode = $"WLT-WDR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+        if (channel.Length > 40) throw new ArgumentException("Channel name cannot exceed 40 characters.");
+        if (request.Notes?.Length > 500) throw new ArgumentException("Notes cannot exceed 500 characters.");
+        var dest = string.IsNullOrWhiteSpace(request.DestinationAccount) ? null : request.DestinationAccount.Trim();
+        if (dest?.Length > 120) throw new ArgumentException("Destination account cannot exceed 120 characters.");
+        var refCode = $"WLT-WDR-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
         var tx = new WalletTransaction
         {
@@ -171,6 +181,7 @@ public class WithdrawWalletCommandHandler : IRequestHandler<WithdrawWalletComman
             Category = "Cashout",
             Title = $"Withdrawal to {channel}",
             ReferenceCode = refCode,
+            DestinationAccount = dest,
             Notes = request.Notes?.Trim(),
             CreatedAt = DateTime.UtcNow
         };
@@ -207,6 +218,7 @@ public class WithdrawWalletCommandHandler : IRequestHandler<WithdrawWalletComman
             Category = tx.Category,
             Title = tx.Title,
             ReferenceCode = tx.ReferenceCode,
+            DestinationAccount = tx.DestinationAccount,
             Notes = tx.Notes,
             RelatedCircleId = tx.RelatedCircleId,
             CreatedAt = tx.CreatedAt
