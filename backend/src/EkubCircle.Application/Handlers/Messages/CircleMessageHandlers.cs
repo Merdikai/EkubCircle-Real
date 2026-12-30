@@ -42,6 +42,7 @@ public class GetCircleMessagesQueryHandler : IRequestHandler<GetCircleMessagesQu
             .Include(m => m.AuthorUser)
             .Where(m => m.CircleId == request.CircleId)
             .OrderByDescending(m => m.IsPinned)
+            .ThenByDescending(m => m.PinnedAt)
             .ThenByDescending(m => m.CreatedAt)
             .Take(200)
             .ToListAsync(cancellationToken);
