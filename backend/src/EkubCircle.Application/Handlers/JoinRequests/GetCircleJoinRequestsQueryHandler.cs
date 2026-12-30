@@ -27,11 +27,11 @@ public class GetCircleJoinRequestsQueryHandler : IRequestHandler<GetCircleJoinRe
             throw new KeyNotFoundException($"Circle with ID {request.CircleId} not found.");
         }
 
-        var isAuthorized = circle.CreatedByUserId == request.CurrentUserId ||
-                           circle.Members.Any(m => m.UserId == request.CurrentUserId);
-        if (!isAuthorized)
+        var isOrganizer = circle.CreatedByUserId == request.CurrentUserId ||
+                          circle.Members.Any(m => m.UserId == request.CurrentUserId && m.RoleInCircle == EkubCircle.Domain.Enums.CircleRole.Organizer);
+        if (!isOrganizer)
         {
-            throw new UnauthorizedAccessException("You are not authorized to view join requests for this circle.");
+            throw new UnauthorizedAccessException("Only circle organizers can view join requests and applicant emails.");
         }
 
         return await _context.JoinRequests
