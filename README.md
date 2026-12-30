@@ -318,8 +318,8 @@ npm start
 - **SQLite Fallback (Non-Production Only)**: If PostgreSQL is unavailable in Development/Testing, the backend can fall back to local SQLite (`ekubcircle.db`). Production mode enforces strict PostgreSQL availability (`Database:AllowSqliteFallback = false`).
 - **Verify migrations locally**:
   ```powershell
-  dotnet ef migrations has-pending-model-changes --context EkubDbContext --project backend/src/EkubCircle.Infrastructure --startup-project backend/src/EkubCircle.API -c Release
-  dotnet ef migrations has-pending-model-changes --context PostgresEkubDbContext --project backend/src/EkubCircle.Infrastructure --startup-project backend/src/EkubCircle.API -c Release
+  dotnet ef migrations has-pending-model-changes --context EkubDbContext --project backend/src/EkubCircle.Infrastructure --startup-project backend/src/EkubCircle.API --configuration Release
+  dotnet ef migrations has-pending-model-changes --context PostgresEkubDbContext --project backend/src/EkubCircle.Infrastructure --startup-project backend/src/EkubCircle.API --configuration Release
   ```
   *(Note: All credentials, passwords, `appsettings.Development.json`, `*.db`, and `.env` files are strictly excluded from git tracking by `.gitignore`)*.
 
