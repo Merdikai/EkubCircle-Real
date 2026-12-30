@@ -33,8 +33,8 @@ export class MemberService {
     return this.http.post<JoinRequest>('/api/join-requests', dto);
   }
 
-  reviewJoinRequest(dto: ReviewJoinRequestDto): Observable<{ success: boolean; message: string }> {
+  reviewJoinRequest(dto: ReviewJoinRequestDto): Observable<JoinRequest> {
     const action = dto.action.toLowerCase() === 'accept' ? 'accept' : 'reject';
-    return this.http.post<{ success: boolean; message: string }>(`/api/join-requests/${dto.requestId}/${action}`, {});
+    return this.http.post<JoinRequest>(`/api/join-requests/${dto.requestId}/${action}`, {});
   }
 }

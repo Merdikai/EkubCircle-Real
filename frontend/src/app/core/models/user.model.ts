@@ -12,6 +12,8 @@ export interface User {
   lastLoginAt?: string | null;
   createdAt: string;
   walletBalance?: number; // In Birr / ETB
+  latePaymentCount?: number;
+  completedCirclesCount?: number;
 }
 
 export interface AuthSession {
