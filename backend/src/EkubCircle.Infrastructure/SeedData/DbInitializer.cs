@@ -426,11 +426,38 @@ public static class DbInitializer
 
     private static async Task EnsureEnhancementSeedAsync(EkubDbContext context)
     {
+        // Upgrade legacy hackathon admin identity if an older local DB is reused
+        var legacyAdmin = await context.Users.FirstOrDefaultAsync(u => u.Email == "admin@hackathon.local");
+        if (legacyAdmin != null && !await context.Users.AnyAsync(u => u.Email == "admin@ekubcircle.local"))
+        {
+            legacyAdmin.Email = "admin@ekubcircle.local";
+            if (legacyAdmin.FullName == "Hackathon Admin")
+            {
+                legacyAdmin.FullName = "Platform Administrator";
+            }
+        }
+
+        // Remove legacy seeded Unsplash stock avatars so real initials render cleanly
+        var legacyAvatarUsers = await context.Users
+            .Where(u => u.AvatarUrl != null && u.AvatarUrl.Contains("images.unsplash.com"))
+            .ToListAsync();
+        foreach (var u in legacyAvatarUsers)
+        {
+            u.AvatarUrl = null;
+        }
+
         var organizer = await context.Users.FirstOrDefaultAsync(u => u.Email == "organizer@ekub.local");
         var member1 = await context.Users.FirstOrDefaultAsync(u => u.Email == "member1@ekub.local");
         var member2 = await context.Users.FirstOrDefaultAsync(u => u.Email == "member2@ekub.local");
         var member3 = await context.Users.FirstOrDefaultAsync(u => u.Email == "member3@ekub.local");
-        if (organizer == null || member1 == null || member2 == null || member3 == null) return;
+        if (organizer == null || member1 == null || member2 == null || member3 == null)
+        {
+            if (legacyAdmin != null || legacyAvatarUsers.Count > 0)
+            {
+                await context.SaveChangesAsync();
+            }
+            return;
+        }
 
         // Do not overwrite spent user wallet balances back to defaults on restart.
 
