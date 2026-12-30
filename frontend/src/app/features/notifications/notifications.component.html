@@ -4,13 +4,13 @@
       <h2 class="page-title">Notifications & Activity</h2>
       <p class="page-subtitle">Real-time alerts for contributions, round rotations, and pot payouts.</p>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div class="notif-header-actions">
       <button type="button" class="btn btn-sm" [class.btn-primary]="unreadOnly()" [class.btn-outline]="!unreadOnly()" (click)="unreadOnly.set(!unreadOnly())">
         {{ unreadOnly() ? 'Showing Unread' : 'Unread Only' }} ({{ unreadCount() }})
       </button>
       @if (unreadCount() > 0) {
-        <button type="button" class="btn btn-outline btn-sm" (click)="markAllAsRead()">
-          Mark All as Read
+        <button type="button" class="btn btn-outline btn-sm" [disabled]="isMarkingAll()" (click)="markAllAsRead()">
+          {{ isMarkingAll() ? 'Updating...' : 'Mark All as Read' }}
         </button>
       }
     </div>
@@ -33,7 +33,8 @@
   } @else {
     <div class="notifications-list">
       @for (n of visibleNotifications(); track n.id) {
-        <button type="button" class="notification-card" [class.unread]="!n.isRead" (click)="openNotification(n)" style="width:100%; text-align:left;">
+        <div class="notification-card notif-row-shell" [class.unread]="!n.isRead">
+          <button type="button" class="notif-main-btn" (click)="openNotification(n)">
           <div class="notif-icon-col" [ngClass]="'icon-' + n.type.toLowerCase()">
             @switch (n.type) {
               @case ('PaymentReceived') {
@@ -90,21 +91,21 @@
             </div>
             <p class="notif-message">{{ n.message }}</p>
           </div>
+          </button>
 
-          <div style="display:flex; align-items:center; gap:8px;">
+          <div class="notif-row-actions">
             @if (!n.isRead) {
-              <span class="unread-dot"></span>
+              <span class="unread-dot" aria-label="Unread"></span>
             }
-            <span
-              role="button"
-              tabindex="0"
+            <button
+              type="button"
+              class="notif-del-btn"
+              [disabled]="isDeleting(n.id)"
               aria-label="Delete notification"
               (click)="deleteNotification($event, n)"
-              (keydown.enter)="deleteNotification($event, n)"
-              style="padding:4px 8px; font-size:18px; line-height:1; color:var(--color-text-light);"
-            >&times;</span>
+            >&times;</button>
           </div>
-        </button>
+        </div>
       }
     </div>
   }
