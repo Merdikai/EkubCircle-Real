@@ -25,8 +25,11 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
             ?? throw new KeyNotFoundException("User not found.");
 
         user.FullName = request.FullName.Trim();
+        if (user.FullName.Length > 120) throw new ArgumentException("Full name cannot exceed 120 characters.");
         user.Phone = request.PhoneNumber?.Trim();
+        if (user.Phone?.Length > 30) throw new ArgumentException("Phone number cannot exceed 30 characters.");
         user.Bio = request.Bio?.Trim();
+        if (user.Bio?.Length > 500) throw new ArgumentException("Bio cannot exceed 500 characters.");
         if (!string.IsNullOrWhiteSpace(request.PreferredLanguage))
         {
             user.PreferredLanguage = request.PreferredLanguage.Trim().ToLower() == "am" ? "am" : "en";
@@ -73,6 +76,8 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
             PreferredLanguage = user.PreferredLanguage,
             AvatarUrl = user.AvatarUrl,
             Bio = user.Bio,
+            LatePaymentCount = user.LatePaymentCount,
+            CompletedCirclesCount = user.CompletedCirclesCount,
             LastLoginAt = user.LastLoginAt,
             CreatedAt = user.CreatedAt
         };
@@ -92,8 +97,14 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
     public async Task<bool> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
+        if (string.IsNullOrEmpty(request.CurrentPassword))
+            throw new ArgumentException("Current password is required.");
+
         if (string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 8)
             throw new ArgumentException("New password must be at least 8 characters long.");
+
+        if (System.Text.Encoding.UTF8.GetByteCount(request.NewPassword) > 72)
+            throw new ArgumentException("New password cannot exceed 72 bytes.");
 
         var user = await _context.Users.FindAsync(new object[] { request.UserId }, cancellationToken)
             ?? throw new KeyNotFoundException("User not found.");
