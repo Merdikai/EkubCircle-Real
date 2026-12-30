@@ -12,6 +12,16 @@ internal static class CircleMapper
 {
     public static CircleDetailDto ToDetailDto(Circle circle, int currentUserId)
     {
+        var openRound = circle.Rounds.FirstOrDefault(r => r.Status == RoundStatus.Open);
+        var totalSaved = circle.Rounds
+            .SelectMany(r => r.Payments)
+            .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
+            .Sum(p => p.Amount);
+        var nextDue = openRound?.DueDate;
+        int? nextDays = nextDue.HasValue
+            ? Math.Max(0, (int)Math.Ceiling((nextDue.Value - DateTime.UtcNow).TotalDays))
+            : null;
+
         return new CircleDetailDto
         {
             Id = circle.Id,
@@ -38,7 +48,10 @@ internal static class CircleMapper
             CompletedAt = circle.CompletedAt,
             MemberCount = circle.Members.Count,
             TotalRounds = circle.Rounds.Count,
-            CurrentRoundNumber = circle.Rounds.FirstOrDefault(r => r.Status == RoundStatus.Open)?.RoundNumber ?? 0,
+            CurrentRoundNumber = openRound?.RoundNumber ?? 0,
+            TotalSaved = totalSaved,
+            NextDueDate = nextDue,
+            NextContributionDays = nextDays,
             IsCurrentUserMember = circle.Members.Any(m => m.UserId == currentUserId),
             Members = circle.Members.OrderBy(m => m.MemberOrder).Select(m => new CircleMemberDto
             {
@@ -75,7 +88,7 @@ public class UpdateCircleCommandHandler : IRequestHandler<UpdateCircleCommand, C
         var circle = await _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members).ThenInclude(m => m.User)
-            .Include(c => c.Rounds)
+            .Include(c => c.Rounds).ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken)
             ?? throw new KeyNotFoundException($"Circle with ID {request.CircleId} was not found.");
 
@@ -260,7 +273,7 @@ public class PauseCircleCommandHandler : IRequestHandler<PauseCircleCommand, Cir
         var circle = await _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members).ThenInclude(m => m.User)
-            .Include(c => c.Rounds)
+            .Include(c => c.Rounds).ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken)
             ?? throw new KeyNotFoundException($"Circle with ID {request.CircleId} was not found.");
 
@@ -315,7 +328,7 @@ public class ResumeCircleCommandHandler : IRequestHandler<ResumeCircleCommand, C
         var circle = await _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members).ThenInclude(m => m.User)
-            .Include(c => c.Rounds)
+            .Include(c => c.Rounds).ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken)
             ?? throw new KeyNotFoundException($"Circle with ID {request.CircleId} was not found.");
 
@@ -370,17 +383,23 @@ public class CancelCircleCommandHandler : IRequestHandler<CancelCircleCommand, C
         circle.Status = CircleStatus.Cancelled;
         circle.CancelledAt = now;
 
-        // Refund confirmed contributions in any unpaid Open or Drawn round back to members' wallets
+        // Refund only Wallet-paid contributions in unpaid Open/Drawn rounds to in-app wallets.
+        // External channel payments (Cash/Telebirr/Chapa/CBEBirr) are logged for manual organizer settlement.
         var activeRounds = circle.Rounds.Where(r => r.Status == RoundStatus.Open || r.Status == RoundStatus.Drawn).ToList();
+        var externalRefundCount = 0;
         foreach (var r in activeRounds)
         {
             r.Status = RoundStatus.Closed;
             foreach (var p in r.Payments.Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid))
             {
                 var memberUser = circle.Members.FirstOrDefault(m => m.Id == p.MemberId)?.User;
-                if (memberUser != null)
+                if (memberUser == null) continue;
+
+                var isWalletPayment = string.Equals(p.PaymentMethod, "Wallet", StringComparison.OrdinalIgnoreCase);
+                var refundTotal = p.Amount + p.PenaltyAmount;
+
+                if (isWalletPayment)
                 {
-                    var refundTotal = p.Amount + p.PenaltyAmount;
                     memberUser.WalletBalance += refundTotal;
                     memberUser.ConcurrencyVersion++;
                     _context.WalletTransactions.Add(new WalletTransaction
@@ -392,8 +411,21 @@ public class CancelCircleCommandHandler : IRequestHandler<CancelCircleCommand, C
                         Channel = "Wallet",
                         Category = circle.Name,
                         Title = $"Refund: Circle Cancelled (Round #{r.RoundNumber})",
-                        ReferenceCode = $"RFD-R{r.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}",
+                        ReferenceCode = $"RFD-R{r.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
                         RelatedCircleId = circle.Id,
+                        CreatedAt = now
+                    });
+                }
+                else
+                {
+                    externalRefundCount++;
+                    _context.Notifications.Add(new Notification
+                    {
+                        UserId = memberUser.Id,
+                        Type = "ExternalRefundRequired",
+                        Title = "External Refund Required",
+                        Message = $"'{circle.Name}' was cancelled. Your Round #{r.RoundNumber} contribution of {refundTotal:N2} ETB paid via {p.PaymentMethod} (Ref: {p.TransactionReference}) should be refunded directly by the organizer.",
+                        RelatedEntityId = circle.Id,
                         CreatedAt = now
                     });
                 }
@@ -429,7 +461,7 @@ public class CancelCircleCommandHandler : IRequestHandler<CancelCircleCommand, C
             Action = "CIRCLE_CANCELLED",
             EntityType = "Circle",
             EntityId = circle.Id,
-            Summary = $"Cancelled circle '{circle.Name}'. Any open-round confirmed contributions were refunded to member wallets.",
+            Summary = $"Cancelled circle '{circle.Name}'. Wallet-paid open-round contributions were refunded to member wallets.{(externalRefundCount > 0 ? $" {externalRefundCount} external-channel payment(s) flagged for manual organizer refund." : string.Empty)}",
             Severity = AuditSeverity.Warning,
             CreatedAt = now
         });

@@ -22,7 +22,7 @@ public class DiscoverCirclesQueryHandler : IRequestHandler<DiscoverCirclesQuery,
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members)
             .Include(c => c.JoinRequests)
-            .Where(c => c.IsPublic && c.Status == CircleStatus.Forming)
+            .Where(c => c.IsPublic && c.Status == CircleStatus.Forming && c.Members.Count < c.MaxMembers)
             .AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(request.Category) && !request.Category.Equals("All", StringComparison.OrdinalIgnoreCase))

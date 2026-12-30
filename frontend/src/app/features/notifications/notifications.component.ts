@@ -21,6 +21,8 @@ export class NotificationsComponent implements OnInit {
   notifications = signal<EkubNotification[]>([]);
   unreadOnly = signal<boolean>(false);
   isLoading = signal<boolean>(true);
+  isMarkingAll = signal<boolean>(false);
+  deletingIds = signal<Set<number>>(new Set());
   unreadCount = computed(() => this.notifications().filter(n => !n.isRead).length);
   visibleNotifications = computed(() =>
     this.unreadOnly() ? this.notifications().filter(n => !n.isRead) : this.notifications()
@@ -55,31 +57,54 @@ export class NotificationsComponent implements OnInit {
         error: () => {}
       });
     }
-    if (item.relatedEntityId && !item.type.startsWith('Wallet')) {
+    const t = item.type || '';
+    if (t === 'CircleInvitation' || t.startsWith('JoinRequest')) {
+      this.router.navigate(['/join-requests']);
+    } else if (t.startsWith('Wallet')) {
+      this.router.navigate(['/wallet']);
+    } else if (item.relatedEntityId) {
       this.router.navigate(['/circles', item.relatedEntityId]);
     }
   }
 
+  isDeleting(id: number): boolean {
+    return this.deletingIds().has(id);
+  }
+
   deleteNotification(event: Event, item: EkubNotification): void {
     event.stopPropagation();
+    this.deletingIds.update(set => new Set(set).add(item.id));
     this.notificationService.deleteNotification(item.id).subscribe({
       next: () => {
+        this.deletingIds.update(set => {
+          const next = new Set(set);
+          next.delete(item.id);
+          return next;
+        });
         this.notifications.update(list => list.filter(n => n.id !== item.id));
         this.toastService.info('Deleted', 'Notification removed.');
       },
       error: (err) => {
+        this.deletingIds.update(set => {
+          const next = new Set(set);
+          next.delete(item.id);
+          return next;
+        });
         this.toastService.error('Error', extractApiError(err, 'Could not delete notification.'));
       }
     });
   }
 
   markAllAsRead(): void {
+    this.isMarkingAll.set(true);
     this.notificationService.markAllAsRead().subscribe({
       next: res => {
+        this.isMarkingAll.set(false);
         this.notifications.update(list => list.map(n => ({ ...n, isRead: true })));
         this.toastService.success('All Read', `${res.updatedCount} notification(s) marked as read.`);
       },
       error: (err) => {
+        this.isMarkingAll.set(false);
         this.toastService.error('Error', extractApiError(err, 'Could not update notifications.'));
       }
     });

@@ -10,6 +10,28 @@
     </a>
   </div>
 
+  @if (circle()) {
+    <div class="history-title-row">
+      <h2>{{ circle()!.name }}</h2>
+      <span class="text-muted">Contribution & Payout Ledger</span>
+    </div>
+    <app-circle-nav-tabs [circleId]="circle()!.id"></app-circle-nav-tabs>
+  }
+
+  @if (isLoading()) {
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <p>Loading ledger history...</p>
+    </div>
+  } @else if (loadError()) {
+    <div class="empty-inline" role="alert">
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadHistory()">
+        <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+        <span>Retry</span>
+      </button>
+    </div>
+  } @else {
   <div class="history-card-container">
     <div class="history-header">
       <div class="history-tabs" role="tablist" aria-label="History sections">
@@ -35,17 +57,30 @@
         </button>
       </div>
 
-      <!-- Month Filter Dropdown & CSV Export -->
+      <!-- Month Filter Dropdown, Search & Actions -->
       <div class="history-tools-group">
+        <button type="button" class="btn btn-outline btn-sm no-print" (click)="printHistory()">
+          <app-ekub-icon name="printer" [size]="14"></app-ekub-icon>
+          <span>Print</span>
+        </button>
         <button type="button" class="btn btn-outline btn-sm no-print" [disabled]="isExporting()" (click)="exportCsv()">
           @if (isExporting()) {
             <span class="btn-spinner"></span>
             Exporting...
           } @else {
-            ⬇ {{ languageService.t().exportCsv }}
+            <app-ekub-icon name="download" [size]="14"></app-ekub-icon>
+            <span>{{ languageService.t().exportCsv }}</span>
           }
         </button>
         @if (selectedTab() === 'contributions') {
+          <input
+            type="search"
+            class="month-select no-print"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Search member or ref..."
+            aria-label="Search payment history"
+          />
           <div class="month-selector-wrap">
             <span class="calendar-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
@@ -81,22 +116,37 @@
             <div class="tx-info-col">
               <div class="tx-title-row">
                 <h4 class="tx-name">{{ payment.memberName }}</h4>
+                @if (payment.roundNumber) {
+                  <span class="badge badge-info">Round #{{ payment.roundNumber }}</span>
+                }
                 @if (payment.paymentMethod) {
                   <span class="badge badge-gold">{{ payment.paymentMethod }}</span>
                 }
                 @if (payment.isLate) {
                   <span class="badge badge-warning" title="Late contribution flag">
-                    Late Payment
+                    Late{{ payment.penaltyAmount ? ' (+' + (payment.penaltyAmount | etbCurrency) + ')' : '' }}
                   </span>
                 }
               </div>
-              <span class="tx-amount">{{ payment.amount | etbCurrency }}</span>
+              <span class="tx-amount tabular-nums">{{ payment.amount | etbCurrency }}</span>
               <span class="tx-date">
                 {{ payment.paidAt | date:'mediumDate' }} • {{ payment.paidAt | ethiopianDate }}
                 @if (payment.transactionReference) {
                   • Ref: {{ payment.transactionReference }}
                 }
               </span>
+              @if (payment.notes) {
+                <span class="tx-date">Note: {{ payment.notes }}</span>
+              }
+              @if (payment.rejectionReason) {
+                <span class="tx-rejection">Rejected: {{ payment.rejectionReason }}</span>
+              }
+              @if (isSafeReceiptUrl(payment.receiptUrl)) {
+                <a [href]="payment.receiptUrl" target="_blank" rel="noopener noreferrer" class="tx-date receipt-link">
+                  <app-ekub-icon name="external" [size]="12"></app-ekub-icon>
+                  <span>View Receipt</span>
+                </a>
+              }
             </div>
             <div class="tx-status-col">
               <app-status-badge [status]="payment.status || 'Paid'"></app-status-badge>
@@ -142,7 +192,7 @@
                 <span class="paid-out-time">Ref: {{ r.disbursementReference }}</span>
               }
               @if (r.winnerConfirmedAt) {
-                <span class="badge badge-completed">✓ Winner Confirmed</span>
+                <span class="badge badge-completed"><app-ekub-icon name="check" [size]="11" [strokeWidth]="2.8"></app-ekub-icon> Winner Confirmed</span>
               }
             </div>
           </div>
@@ -154,4 +204,5 @@
       </div>
     }
   </div>
+  }
 </div>

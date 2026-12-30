@@ -15,7 +15,18 @@
       <div class="spinner"></div>
       <p>Loading active round and member contributions...</p>
     </div>
+  } @else if (loadError()) {
+    <div class="empty-state" role="alert">
+      <app-ekub-icon name="alert" [size]="28"></app-ekub-icon>
+      <h4>Could Not Load Round</h4>
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadRoundData()">
+        <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+        <span>Retry</span>
+      </button>
+    </div>
   } @else if (currentRound() && circle()) {
+    <app-circle-nav-tabs [circleId]="circle()!.id"></app-circle-nav-tabs>
     <!-- Round Hero & Summary Header -->
     <div class="round-hero-card">
       <div class="round-hero-top">
@@ -51,7 +62,7 @@
           </div>
           <span class="box-sub">
             @if (currentRound()!.winnerConfirmedAt) {
-              ✓ Receipt confirmed by winner
+              <app-ekub-icon name="check-circle" [size]="13"></app-ekub-icon> Receipt confirmed by winner
             } @else if (currentRound()!.disbursementReference) {
               Ref: {{ currentRound()!.disbursementReference }}
             } @else {
@@ -76,7 +87,7 @@
             @if ((currentRound()!.paidMembersCount ?? 0) < (currentRound()!.totalMembersCount ?? 1)) {
               {{ (currentRound()!.totalMembersCount ?? 0) - (currentRound()!.paidMembersCount ?? 0) }} member contributions remaining
             } @else {
-              ✓ All members have contributed!
+              <app-ekub-icon name="check" [size]="13"></app-ekub-icon> All members have contributed!
             }
           </span>
         </div>
@@ -95,44 +106,38 @@
               <span class="btn-spinner"></span>
               Confirming...
             } @else {
-              ✓ Confirm I Received Payout
+              <app-ekub-icon name="check-circle" [size]="16"></app-ekub-icon>
+              <span>Confirm I Received Payout</span>
             }
           </button>
         }
 
         @if (canOpenTopPaymentButton()) {
           <button type="button" class="btn btn-outline" (click)="openPaymentModal()">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="4" width="20" height="16" rx="2"/>
-              <line x1="2" y1="10" x2="22" y2="10"/>
-            </svg>
-            {{ isOrganizerOrAdmin() ? 'Record Member Contribution' : 'Pay My Contribution' }}
+            <app-ekub-icon name="credit-card" [size]="16"></app-ekub-icon>
+            <span>{{ isOrganizer() ? 'Record Member Contribution' : 'Pay My Contribution' }}</span>
           </button>
         }
 
-        <!-- Payout Button: Disabled unless all members paid (Rule: Non-negotiable) -->
-        @if (isOrganizerOrAdmin()) {
+        <!-- Payout Button: Disabled unless all members paid -->
+        @if (isOrganizer()) {
           <button
             type="button"
             class="btn btn-primary"
             [disabled]="!currentRound()!.isEligibleForPayout || currentRound()!.status === 'PaidOut' || currentRound()!.status === 'Paid Out'"
             (click)="openPayoutModal()"
           >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="20 12 20 22 4 22 4 12"/>
-              <rect x="2" y="7" width="20" height="5"/>
-              <line x1="12" y1="22" x2="12" y2="7"/>
-            </svg>
+            <app-ekub-icon name="banknote" [size]="16"></app-ekub-icon>
             @if (currentRound()!.status === 'PaidOut' || currentRound()!.status === 'Paid Out') {
-              ✓ Round Paid Out
+              <span>Round Paid Out</span>
             } @else if (currentRound()!.isEligibleForPayout) {
-              Disburse Pot to {{ currentRound()!.receiverName }}
+              <span>Disburse Pot to {{ currentRound()!.receiverName }}</span>
             } @else {
-              Payout Locked (Pending Verified Payments)
+              <span>Payout Locked (Pending Verified Payments)</span>
             }
           </button>
 
-          <!-- Server-Side Fair Draw Simulator (One-time per round, confirmed) -->
+          <!-- Server-Side Cryptographic Draw (One-time per round, confirmed) -->
           @if (currentRound()!.status === 'Open' && !currentRound()!.drawnAt) {
             <button
               type="button"
@@ -142,9 +147,10 @@
               title="Conduct one-time cryptographically fair lottery draw among verified paid members"
             >
               @if (isDrawingWinner()) {
-                Drawing Winner...
+                <span>Drawing Winner...</span>
               } @else {
-                🎲 Fair Draw Simulator
+                <app-ekub-icon name="shuffle" [size]="15"></app-ekub-icon>
+                <span>Draw Round Winner</span>
               }
             </button>
           }
@@ -171,7 +177,7 @@
                 <div class="roster-name-row">
                   <span class="roster-name">{{ m.fullName }}</span>
                   @if (m.memberId === currentRound()!.receiverMemberId) {
-                    <span class="badge badge-gold">🎯 Receiver</span>
+                    <span class="badge badge-gold"><app-ekub-icon name="trophy" [size]="11"></app-ekub-icon> Receiver</span>
                   }
                   @if (m.hasReceived) {
                     <span class="badge badge-completed">Pot Received</span>
@@ -183,6 +189,18 @@
                     • Ref: {{ m.transactionReference }}
                   }
                 </span>
+                @if (m.notes) {
+                  <span class="roster-note">Note: {{ m.notes }}</span>
+                }
+                @if (m.rejectionReason) {
+                  <span class="roster-rejection">Rejected: {{ m.rejectionReason }}</span>
+                }
+                @if (isSafeReceiptUrl(m.receiptUrl)) {
+                  <a [href]="m.receiptUrl" target="_blank" rel="noopener noreferrer" class="receipt-link">
+                    <app-ekub-icon name="external" [size]="12"></app-ekub-icon>
+                    <span>View Receipt Proof</span>
+                  </a>
+                }
               </div>
             </div>
 
@@ -213,15 +231,17 @@
             </div>
 
             <div class="roster-actions">
-              @if (m.paymentStatus === 'Pending' && isOrganizerOrAdmin()) {
-                <button type="button" class="btn btn-sm btn-primary" (click)="verifyMemberPayment(m)">Verify</button>
-                <button type="button" class="btn btn-sm btn-danger-outline" (click)="rejectMemberPayment(m)">Reject</button>
+              @if (m.paymentStatus === 'Pending' && isOrganizer()) {
+                <button type="button" class="btn btn-sm btn-primary" [disabled]="isVerifying(m.paymentId)" (click)="verifyMemberPayment(m)">
+                  {{ isVerifying(m.paymentId) ? 'Verifying...' : 'Verify' }}
+                </button>
+                <button type="button" class="btn btn-sm btn-danger-outline" [disabled]="isVerifying(m.paymentId)" (click)="rejectMemberPayment(m)">Reject</button>
               } @else if (canPayFor(m)) {
                 <button type="button" class="btn btn-sm btn-outline pay-btn" (click)="openPaymentModal(m.memberId)">
                   {{ m.userId === authService.currentUser()?.id ? 'Pay My Turn' : 'Record Payment' }}
                 </button>
               } @else if (m.hasPaidThisRound) {
-                <span class="paid-check-label">✓ Verified</span>
+                <span class="paid-check-label"><app-ekub-icon name="check" [size]="13"></app-ekub-icon> Verified</span>
               } @else {
                 <span class="roster-pending-label">{{ m.paymentStatus === 'Pending' ? 'Awaiting Organizer' : 'Pending' }}</span>
               }
@@ -259,7 +279,7 @@
           class="form-control-select"
         >
           @for (m of selectableMembers(); track m.memberId) {
-            <option [ngValue]="m.memberId">
+            <option [ngValue]="m.memberId" [disabled]="m.hasPaidThisRound || m.paymentStatus === 'Pending'">
               #{{ m.memberOrder }} - {{ m.fullName }} ({{ m.hasPaidThisRound ? 'Already Paid' : (m.paymentStatus === 'Pending' ? 'Pending Verification' : 'Unpaid') }})
             </option>
           }
@@ -277,7 +297,7 @@
               [class.active]="selectedPaymentMethod() === 'Wallet'"
               (click)="selectedPaymentMethod.set('Wallet')"
             >
-              <span class="ch-icon" aria-hidden="true">👛</span>
+              <app-ekub-icon name="wallet" [size]="18"></app-ekub-icon>
               <span class="ch-name">Ekub Wallet</span>
             </button>
           }
@@ -287,7 +307,7 @@
             [class.active]="selectedPaymentMethod() === 'Cash'"
             (click)="selectedPaymentMethod.set('Cash')"
           >
-            <span class="ch-icon" aria-hidden="true">💵</span>
+            <app-ekub-icon name="banknote" [size]="18"></app-ekub-icon>
             <span class="ch-name">Cash</span>
           </button>
           <button
@@ -296,7 +316,7 @@
             [class.active]="selectedPaymentMethod() === 'Telebirr'"
             (click)="selectedPaymentMethod.set('Telebirr')"
           >
-            <span class="ch-icon" aria-hidden="true">📱</span>
+            <app-ekub-icon name="smartphone" [size]="18"></app-ekub-icon>
             <span class="ch-name">Telebirr</span>
           </button>
           <button
@@ -305,7 +325,7 @@
             [class.active]="selectedPaymentMethod() === 'Chapa'"
             (click)="selectedPaymentMethod.set('Chapa')"
           >
-            <span class="ch-icon" aria-hidden="true">💳</span>
+            <app-ekub-icon name="credit-card" [size]="18"></app-ekub-icon>
             <span class="ch-name">Chapa</span>
           </button>
           <button
@@ -314,25 +334,37 @@
             [class.active]="selectedPaymentMethod() === 'CBEBirr'"
             (click)="selectedPaymentMethod.set('CBEBirr')"
           >
-            <span class="ch-icon" aria-hidden="true">🏦</span>
+            <app-ekub-icon name="landmark" [size]="18"></app-ekub-icon>
             <span class="ch-name">CBEBirr</span>
           </button>
         </div>
 
-        @if (selectedPaymentMethod() === 'Telebirr') {
+        @if (selectedPaymentMethod() === 'Telebirr' || selectedPaymentMethod() === 'Chapa' || selectedPaymentMethod() === 'CBEBirr') {
           <div class="channel-callout callout-info">
-            <strong>📱 Telebirr USSD Push Simulation:</strong> Simulating USSD prompt to member phone (*127#). Click confirm to submit receipt.
+            <app-ekub-icon name="info" [size]="15"></app-ekub-icon>
+            <span>Transfer <strong>{{ circle()?.contributionAmount | etbCurrency }}</strong> via <strong>{{ selectedPaymentMethod() }}</strong>, then enter your receipt reference below for organizer verification.</span>
           </div>
-        } @else if (selectedPaymentMethod() === 'Chapa') {
-          <div class="channel-callout callout-success">
-            <strong>💳 Chapa Gateway Integration:</strong> Simulated instant checkout via Telebirr, CBEBirr, or Bank Card.
-          </div>
-        } @else if (selectedPaymentMethod() === 'CBEBirr') {
+        } @else if (selectedPaymentMethod() === 'Cash') {
           <div class="channel-callout callout-primary">
-            <strong>🏦 CBEBirr Transfer:</strong> Simulating Commercial Bank of Ethiopia mobile wallet receipt verification.
+            <app-ekub-icon name="banknote" [size]="15"></app-ekub-icon>
+            <span>Cash contributions remain pending until confirmed by the circle organizer.</span>
           </div>
         }
       </div>
+
+      @if (selectedPaymentMethod() !== 'Wallet') {
+        <div class="form-group">
+          <label for="externalRef" class="form-label">Transaction / Receipt Reference</label>
+          <input
+            id="externalRef"
+            type="text"
+            [ngModel]="externalRef()"
+            (ngModelChange)="externalRef.set($event)"
+            placeholder="e.g. TB20261230-88412 or receipt number"
+            class="form-control-select"
+          />
+        </div>
+      }
 
       <div class="form-group">
         <label for="paymentNotes" class="form-label">Reference Note (Optional)</label>
@@ -341,7 +373,7 @@
           type="text"
           [ngModel]="paymentNotes()"
           (ngModelChange)="paymentNotes.set($event)"
-          placeholder="e.g. Receipt #123 or paid in person"
+          placeholder="e.g. Paid in person at weekly meeting"
           class="form-control-select"
         />
       </div>
@@ -353,12 +385,12 @@
           type="url"
           [ngModel]="receiptUrl()"
           (ngModelChange)="receiptUrl.set($event)"
-          placeholder="https://... (Telebirr/CBE receipt screenshot link)"
+          placeholder="https://... (receipt screenshot link)"
           class="form-control-select"
         />
       </div>
 
-      @if (isOrganizerOrAdmin()) {
+      @if (isOrganizer()) {
         <label class="late-flag-label">
           <input type="checkbox" [ngModel]="markAsLate()" (ngModelChange)="markAsLate.set($event)" />
           <span>Flag as late contribution (after grace period)</span>
@@ -367,16 +399,12 @@
 
       <div class="fixed-amount-box">
         <span class="fixed-label">Fixed Round Contribution:</span>
-        <span class="fixed-value">{{ circle()?.contributionAmount | etbCurrency }}</span>
+        <span class="fixed-value tabular-nums">{{ circle()?.contributionAmount | etbCurrency }}</span>
       </div>
 
       <div class="notice-alert">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10"/>
-          <line x1="12" y1="16" x2="12" y2="12"/>
-          <line x1="12" y1="8" x2="12.01" y2="8"/>
-        </svg>
-        <span>The API strictly rejects duplicate normal payments for the same round.</span>
+        <app-ekub-icon name="shield" [size]="16"></app-ekub-icon>
+        <span>Duplicate normal payments for the same member and round are automatically prevented.</span>
       </div>
     </div>
 
@@ -416,7 +444,7 @@
   (confirm)="confirmRejectPayment()"
   (cancel)="memberToReject.set(null)"
 >
-  <label for="rejectReasonInput" class="form-label" style="display:block; margin-bottom:6px;">Reason for rejection</label>
+  <label for="rejectReasonInput" class="form-label reject-label">Reason for rejection</label>
   <input
     id="rejectReasonInput"
     type="text"

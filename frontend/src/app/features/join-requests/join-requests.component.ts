@@ -5,12 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { CircleService, MemberService, AuthService } from '../../core/services';
 import { Circle, JoinRequest } from '../../core/models';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { StatusBadgeComponent, ToastService, EthiopianDatePipe } from '../../shared';
+import { StatusBadgeComponent, ToastService, EthiopianDatePipe, EkubIconComponent, ConfirmationModalComponent } from '../../shared';
 
 @Component({
   selector: 'app-join-requests',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EthiopianDatePipe],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EthiopianDatePipe, EkubIconComponent, ConfirmationModalComponent],
   templateUrl: './join-requests.component.html',
   styleUrls: ['./join-requests.component.css']
 })
@@ -41,6 +41,9 @@ export class JoinRequestsComponent {
   inviteEmail = signal<string>('');
   inviteMessage = signal<string>('Would you like to join our Ekub?');
   isSubmittingInvite = signal<boolean>(false);
+  busyIds = signal<Set<number>>(new Set());
+  requestToDecline = signal<JoinRequest | null>(null);
+  circlesLoaded = signal<boolean>(false);
 
   constructor() {
     effect(() => {
@@ -56,18 +59,32 @@ export class JoinRequestsComponent {
     if (!me) return false;
     const isInvitation = req.requestedByUserId !== req.requestedUserId;
     if (isInvitation && req.requestedUserId === me.id) return true;
+    if (!this.circlesLoaded()) return false;
     const circle = this.circles().find(c => c.id === req.circleId);
-    if (circle && this.authService.isOrganizerOf(circle)) return true;
-    return this.authService.isAdmin();
+    return !!circle && this.authService.isOrganizerOf(circle);
+  }
+
+  isBusy(id: number): boolean {
+    return this.busyIds().has(id);
+  }
+
+  private setBusy(id: number, busy: boolean): void {
+    this.busyIds.update(set => {
+      const next = new Set(set);
+      if (busy) next.add(id); else next.delete(id);
+      return next;
+    });
   }
 
   loadData(): void {
     this.isLoading.set(true);
+    this.circlesLoaded.set(false);
     const id = this.circleId() ? parseInt(this.circleId()!, 10) : undefined;
 
     this.circleService.getCircles().subscribe({
       next: (list) => {
         this.circles.set(list);
+        this.circlesLoaded.set(true);
         const forming = list.filter(c => c.status === 'Forming');
         if (id) {
           const found = list.find(c => c.id === id) || null;
@@ -77,7 +94,9 @@ export class JoinRequestsComponent {
           this.selectedCircleId.set(forming[0]?.id ?? null);
         }
       },
-      error: () => {}
+      error: () => {
+        this.circlesLoaded.set(true);
+      }
     });
 
     this.memberService.getJoinRequests(id).subscribe({
@@ -122,24 +141,38 @@ export class JoinRequestsComponent {
   }
 
   accept(req: JoinRequest): void {
+    this.setBusy(req.id, true);
     this.memberService.reviewJoinRequest({ requestId: req.id, action: 'Accept' }).subscribe({
       next: () => {
+        this.setBusy(req.id, false);
         this.requests.update(list => list.map(r => r.id === req.id ? { ...r, status: 'Accepted' } : r));
         this.toastService.success('Accepted', `${req.requestedUserName || req.requestedUserEmail || 'User'} has joined the circle!`);
       },
       error: (err) => {
+        this.setBusy(req.id, false);
         this.toastService.error('Action Failed', extractApiError(err, 'Could not accept request.'));
       }
     });
   }
 
-  reject(req: JoinRequest): void {
+  promptDecline(req: JoinRequest): void {
+    this.requestToDecline.set(req);
+  }
+
+  confirmDecline(): void {
+    const req = this.requestToDecline();
+    if (!req) return;
+    this.setBusy(req.id, true);
     this.memberService.reviewJoinRequest({ requestId: req.id, action: 'Reject' }).subscribe({
       next: () => {
+        this.setBusy(req.id, false);
+        this.requestToDecline.set(null);
         this.requests.update(list => list.map(r => r.id === req.id ? { ...r, status: 'Rejected' } : r));
         this.toastService.info('Declined', 'Join request was declined.');
       },
       error: (err) => {
+        this.setBusy(req.id, false);
+        this.requestToDecline.set(null);
         this.toastService.error('Action Failed', extractApiError(err, 'Could not decline request.'));
       }
     });

@@ -57,7 +57,7 @@ public class ProfileController : ApiControllerBase
         }
         catch (UnauthorizedAccessException ex)
         {
-            return BadRequest(new { message = ex.Message });
+            return Unauthorized(new { message = ex.Message });
         }
     }
 }

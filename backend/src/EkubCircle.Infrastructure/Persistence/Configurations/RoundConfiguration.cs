@@ -10,6 +10,9 @@ public class RoundConfiguration : IEntityTypeConfiguration<Round>
     {
         builder.HasKey(r => r.Id);
         builder.HasIndex(r => new { r.CircleId, r.RoundNumber }).IsUnique();
+        builder.HasIndex(r => new { r.CircleId, r.WinnerMemberId })
+            .IsUnique()
+            .HasFilter("\"WinnerMemberId\" IS NOT NULL");
         builder.HasIndex(r => new { r.Status, r.DueDate });
         builder.Property(r => r.Status).IsRequired().HasMaxLength(50);
         builder.Property(r => r.DisbursementReference).HasMaxLength(80);

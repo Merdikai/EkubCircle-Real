@@ -5,12 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { AuthService, CircleService, RoundService, PaymentService } from '../../core/services';
 import { Circle, CurrentRound, CurrentRoundMember } from '../../core/models';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService } from '../../shared';
+import { EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService, EkubIconComponent } from '../../shared';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent],
+  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, EkubIconComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -25,8 +25,10 @@ export class DashboardComponent implements OnInit {
   selectedCircle = signal<Circle | null>(null);
   currentRound = signal<CurrentRound | null>(null);
   isLoading = signal<boolean>(true);
+  loadError = signal<string | null>(null);
   isPaying = signal<boolean>(false);
-  selectedPayMethod = signal<'Wallet' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Wallet');
+  selectedPayMethod = signal<'Wallet' | 'Telebirr' | 'Chapa' | 'CBEBirr' | 'Cash'>('Wallet');
+  quickPayRef = signal<string>('');
 
   // Active circle list
   activeCircles = computed(() => this.circles().filter(c => c.status === 'Active'));
@@ -40,10 +42,16 @@ export class DashboardComponent implements OnInit {
     return round.members.find(m => m.userId === user.id || m.email.toLowerCase() === user.email.toLowerCase()) ?? null;
   });
 
-  // Has current user contributed for this round?
+  // Has current user contributed (verified) for this round?
   hasCurrentUserPaid = computed<boolean>(() => {
     const m = this.currentUserMember();
     return m?.hasPaidThisRound ?? false;
+  });
+
+  // Is current user's external payment waiting for organizer verification?
+  isCurrentUserPending = computed<boolean>(() => {
+    const m = this.currentUserMember();
+    return !m?.hasPaidThisRound && (m?.paymentStatus ?? '').toLowerCase() === 'pending';
   });
 
   // Has current user received their pot payout?
@@ -64,6 +72,7 @@ export class DashboardComponent implements OnInit {
 
   loadDashboardData(): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
     this.circleService.getCircles().subscribe({
       next: (list) => {
         this.circles.set(list);
@@ -75,10 +84,14 @@ export class DashboardComponent implements OnInit {
         if (active && active.status === 'Active') {
           this.loadRoundForCircle(active.id);
         } else {
+          this.currentRound.set(null);
           this.isLoading.set(false);
         }
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.loadError.set(extractApiError(err, 'Unable to load your Ekub dashboard right now.'));
+        this.isLoading.set(false);
+      }
     });
   }
 
@@ -88,7 +101,11 @@ export class DashboardComponent implements OnInit {
         this.currentRound.set(r);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.currentRound.set(null);
+        this.toastService.error('Round Unavailable', extractApiError(err, 'Could not load current round details.'));
+        this.isLoading.set(false);
+      }
     });
   }
 
@@ -117,9 +134,20 @@ export class DashboardComponent implements OnInit {
       return;
     }
 
+    if ((m.paymentStatus ?? '').toLowerCase() === 'pending') {
+      this.toastService.info('Pending Verification', 'Your contribution receipt is awaiting organizer verification.');
+      return;
+    }
+
+    const method = this.selectedPayMethod();
+    const externalRef = this.quickPayRef().trim();
+    if (method !== 'Wallet' && method !== 'Cash' && externalRef.length < 4) {
+      this.toastService.warning('Reference Required', `Enter your ${method} transaction reference for organizer verification.`);
+      return;
+    }
+
     this.isPaying.set(true);
     const roundId = r.roundId || r.id || 0;
-    const method = this.selectedPayMethod();
 
     this.paymentService.recordPayment({
       circleId: c.id,
@@ -128,15 +156,21 @@ export class DashboardComponent implements OnInit {
       circleMemberId: m.memberId,
       amount: c.contributionAmount,
       paymentType: 'Normal',
-      paymentMethod: method
+      paymentMethod: method,
+      notes: method !== 'Wallet' && externalRef ? `Ref: ${externalRef}` : undefined
     }).subscribe({
       next: (res) => {
         this.isPaying.set(false);
+        this.quickPayRef.set('');
         if (method === 'Wallet') {
-          this.authService.updateWalletBalance(-res.amount);
+          this.authService.updateWalletBalance(-(res.amount + (res.penaltyAmount ?? 0)));
         }
         const ref = res.transactionReference ? ` (Ref: ${res.transactionReference})` : '';
-        this.toastService.success('Contribution Recorded', `ETB ${res.amount} paid via ${method} for Round #${r.roundNumber}${ref}!`);
+        if (method === 'Wallet') {
+          this.toastService.success('Contribution Confirmed', `ETB ${res.amount} deducted from Wallet for Round #${r.roundNumber}${ref}.`);
+        } else {
+          this.toastService.success('Submitted for Verification', `ETB ${res.amount} via ${method} submitted for Round #${r.roundNumber}${ref}.`);
+        }
         this.loadRoundForCircle(c.id);
       },
       error: (err) => {

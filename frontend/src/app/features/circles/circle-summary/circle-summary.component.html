@@ -16,16 +16,20 @@
       <p>Loading circle summary and audit report...</p>
     </div>
   } @else if (summary()) {
-    <!-- Wireframe Screen 13: Completed Circle Card -->
+    <app-circle-nav-tabs [circleId]="summary()!.circleId"></app-circle-nav-tabs>
+    <!-- Completed Circle Audit Card -->
     <div class="summary-hero-card">
       <div class="summary-hero-top">
         <div class="title-meta">
           <span class="meta-label">Audit & Final Summary Report</span>
           <h2 class="circle-title">{{ summary()!.name }}</h2>
         </div>
-        <div class="badge-group" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+        <div class="badge-group summary-badge-group">
           <app-status-badge [status]="summary()!.status"></app-status-badge>
-          <button type="button" class="btn btn-outline btn-sm no-print" (click)="printReport()">🖨 Print Report</button>
+          <button type="button" class="btn btn-outline btn-sm no-print" (click)="printReport()">
+            <app-ekub-icon name="printer" [size]="14"></app-ekub-icon>
+            <span>Print Report</span>
+          </button>
         </div>
       </div>
 
@@ -60,7 +64,7 @@
     <!-- Wireframe Screen 13: Winner History List -->
     <div class="summary-section-card">
       <div class="section-card-header">
-        <h3 class="section-title">🏆 Winner History (Payout Recipients)</h3>
+        <h3 class="section-title icon-heading"><app-ekub-icon name="trophy" [size]="18"></app-ekub-icon> Winner History (Payout Recipients)</h3>
         <span class="section-subtitle">Deterministic rotation verified by server</span>
       </div>
 
@@ -86,7 +90,7 @@
             </div>
           </div>
         } @empty {
-          <p class="text-muted" style="padding:16px 0;">No rounds have been generated for this circle yet.</p>
+          <p class="text-muted empty-inline-msg">No rounds have been generated for this circle yet.</p>
         }
       </div>
     </div>
@@ -94,7 +98,7 @@
     <!-- Member Audit & Contribution Summary Table -->
     <div class="summary-section-card">
       <div class="section-card-header">
-        <h3 class="section-title">📊 Member Contribution & Payout Audit</h3>
+        <h3 class="section-title icon-heading"><app-ekub-icon name="chart" [size]="18"></app-ekub-icon> Member Contribution & Payout Audit</h3>
         <span class="section-subtitle">Audit compliance checklist</span>
       </div>
 
@@ -120,21 +124,21 @@
                 </td>
                 <td>
                   @if (m.hasReceived) {
-                    <span class="badge badge-success">✓ Received</span>
+                    <span class="badge badge-success"><app-ekub-icon name="check" [size]="12" [strokeWidth]="2.8"></app-ekub-icon> Received</span>
                   } @else {
                     <span class="badge badge-warning">Pending</span>
                   }
                 </td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="text-muted" style="text-align:center; padding:16px;">No members found.</td></tr>
+              <tr><td colspan="5" class="text-muted empty-cell-msg">No members found.</td></tr>
             }
           </tbody>
         </table>
       </div>
     </div>
   } @else {
-    <div class="empty-state" style="padding:40px 24px; text-align:center;">
+    <div class="empty-state summary-empty-state">
       <h4>Unable to load audit summary</h4>
       <p class="text-muted">{{ errorMessage() || 'This circle report could not be loaded.' }}</p>
       <button type="button" class="btn btn-primary btn-sm" (click)="loadSummary()">Retry</button>

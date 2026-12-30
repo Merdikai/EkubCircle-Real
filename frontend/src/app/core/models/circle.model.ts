@@ -34,6 +34,7 @@ export interface Circle {
   totalSaved?: number;
   totalRounds?: number;
   currentRoundNumber?: number;
+  nextDueDate?: string | null;
   nextContributionDays?: number;
   bannerImage?: string;
   accentColor?: 'burgundy' | 'blue' | 'charcoal';

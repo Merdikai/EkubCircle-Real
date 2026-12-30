@@ -4,21 +4,25 @@ import { RouterModule } from '@angular/router';
 import { AnalyticsService, LanguageService } from '../../core/services';
 import { AnalyticsOverview } from '../../core/models';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
+import { EtbCurrencyPipe, StatusBadgeComponent, EkubIconComponent } from '../../shared';
 
 @Component({
   selector: 'app-analytics-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterModule, EtbCurrencyPipe, StatusBadgeComponent],
+  imports: [CommonModule, RouterModule, EtbCurrencyPipe, StatusBadgeComponent, EkubIconComponent],
   template: `
     <div class="analytics-page animate-in">
+      <div class="ethiopian-ribbon"></div>
       <div class="page-head">
         <div>
-          <span class="eyebrow">📈 Financial Intelligence</span>
+          <span class="eyebrow"><app-ekub-icon name="chart" [size]="14"></app-ekub-icon> Financial Intelligence</span>
           <h2>{{ languageService.t().analytics }}</h2>
           <p class="text-muted">Live metrics across your circles, payment timeliness, channels, and pot volume.</p>
         </div>
-        <button class="btn btn-outline btn-sm" (click)="load()">↻ Refresh Insights</button>
+        <button type="button" class="btn btn-outline btn-sm" [disabled]="isLoading()" (click)="load()">
+          <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+          <span>Refresh Insights</span>
+        </button>
       </div>
 
       @if (isLoading()) {
@@ -34,33 +38,45 @@ import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
           <button type="button" class="btn btn-primary btn-sm" (click)="load()">Retry</button>
         </div>
       } @else if (data()) {
+        @if (data()!.totalCircles === 0) {
+          <div class="ekub-card empty-analytics">
+            <app-ekub-icon name="chart" [size]="32"></app-ekub-icon>
+            <h3>No Circle Data Yet</h3>
+            <p class="text-muted">Join or create an Ekub circle to track live contribution timeliness, channels, and payouts.</p>
+            <a routerLink="/discover" class="btn btn-primary btn-sm">Discover Circles</a>
+          </div>
+        } @else {
         <!-- KPI Cards -->
         <section class="kpi-grid">
           <div class="ekub-card kpi-card kpi-hero">
             <span class="kpi-label">Total Volume Contributed</span>
-            <strong class="kpi-value">{{ data()!.totalContributed | etbCurrency }}</strong>
+            <strong class="kpi-value tabular-nums">{{ data()!.totalContributed | etbCurrency }}</strong>
             <span class="kpi-sub">{{ data()!.totalPaymentsRecorded }} verified contributions</span>
           </div>
           <div class="ekub-card kpi-card">
             <span class="kpi-label">On-Time Payment Rate</span>
-            <strong class="kpi-value text-success">{{ data()!.onTimePaymentRate }}%</strong>
-            <span class="kpi-sub">{{ data()!.latePaymentsCount }} late flag(s) recorded</span>
+            <strong class="kpi-value text-success tabular-nums">
+              {{ data()!.totalPaymentsRecorded > 0 ? data()!.onTimePaymentRate + '%' : 'N/A' }}
+            </strong>
+            <span class="kpi-sub">
+              {{ data()!.totalPaymentsRecorded > 0 ? data()!.latePaymentsCount + ' late flag(s) recorded' : 'No payments recorded yet' }}
+            </span>
           </div>
           <div class="ekub-card kpi-card">
             <span class="kpi-label">Total Pots Disbursed</span>
-            <strong class="kpi-value text-burgundy">{{ data()!.totalPayoutsDisbursed | etbCurrency }}</strong>
+            <strong class="kpi-value text-burgundy tabular-nums">{{ data()!.totalPayoutsDisbursed | etbCurrency }}</strong>
             <span class="kpi-sub">You received {{ data()!.totalReceivedByUser | etbCurrency }}</span>
           </div>
           <div class="ekub-card kpi-card">
             <span class="kpi-label">Active / Total Circles</span>
-            <strong class="kpi-value">{{ data()!.activeCircles }} / {{ data()!.totalCircles }}</strong>
+            <strong class="kpi-value tabular-nums">{{ data()!.activeCircles }} / {{ data()!.totalCircles }}</strong>
             <span class="kpi-sub">{{ data()!.completedCircles }} completed • {{ data()!.formingCircles }} forming</span>
           </div>
         </section>
 
         <!-- Charts Grid -->
         <section class="charts-grid">
-          <!-- Monthly Volume SVG Bar Chart -->
+          <!-- Monthly Volume Accessible Bar Chart -->
           <div class="ekub-card chart-card">
             <div class="chart-header">
               <h3>Monthly Volume (Contributions vs Payouts)</h3>
@@ -69,20 +85,33 @@ import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
                 <span><i class="dot dot-gold"></i> Payouts</span>
               </div>
             </div>
-            <div class="bar-chart">
+            <div class="chart-scale-meta text-muted tabular-nums">
+              Scale: 0 — {{ getChartMax() | etbCurrency }}
+            </div>
+            <div class="bar-chart" role="img" aria-label="Monthly contributions and payouts bar chart">
               @for (m of data()!.monthlyVolume; track m.label) {
                 <div class="bar-group">
                   <div class="bars-pair">
                     <div
                       class="bar bar-contrib"
                       [style.height.%]="getBarHeight(m.contributions)"
-                      [title]="'Contributions: ETB ' + m.contributions"
-                    ></div>
+                      [title]="m.label + ' Contributions: ETB ' + m.contributions"
+                      [attr.aria-label]="m.label + ' Contributions ETB ' + m.contributions"
+                    >
+                      @if (m.contributions > 0) {
+                        <span class="bar-val tabular-nums">{{ formatCompact(m.contributions) }}</span>
+                      }
+                    </div>
                     <div
                       class="bar bar-payout"
                       [style.height.%]="getBarHeight(m.payouts)"
-                      [title]="'Payouts: ETB ' + m.payouts"
-                    ></div>
+                      [title]="m.label + ' Payouts: ETB ' + m.payouts"
+                      [attr.aria-label]="m.label + ' Payouts ETB ' + m.payouts"
+                    >
+                      @if (m.payouts > 0) {
+                        <span class="bar-val tabular-nums">{{ formatCompact(m.payouts) }}</span>
+                      }
+                    </div>
                   </div>
                   <span class="bar-label">{{ m.label }}</span>
                 </div>
@@ -142,19 +171,24 @@ import { EtbCurrencyPipe, StatusBadgeComponent } from '../../shared';
             }
           </div>
         </section>
+        }
       }
     </div>
   `,
   styles: [`
     .analytics-page { display: flex; flex-direction: column; gap: 22px; max-width: 1400px; margin: 0 auto; }
     .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; }
-    .eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--color-accent-gold); letter-spacing: 0.7px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--color-accent-gold); letter-spacing: 0.7px; }
+    .empty-analytics { text-align: center; padding: 48px 24px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .chart-scale-meta { font-size: 11.5px; margin-top: -10px; }
+    .bar { position: relative; }
+    .bar-val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--color-text-muted); white-space: nowrap; }
     .page-head h2 { font-size: 26px; font-weight: 800; margin: 2px 0; }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
     .kpi-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; }
     .kpi-hero { background: var(--gradient-hero); color: #fff; border: none; }
     .kpi-hero .kpi-label, .kpi-hero .kpi-sub { color: rgba(255,255,255,0.82); }
-    .kpi-hero .kpi-value { color: #fff !important; }
+    .kpi-hero .kpi-value { color: #fff; }
     .kpi-label { font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
     .kpi-value { font-size: 26px; font-weight: 800; color: var(--color-text-main); }
     .text-success { color: var(--color-status-success); }
@@ -220,13 +254,20 @@ export class AnalyticsDashboardComponent implements OnInit {
     });
   }
 
-  getBarHeight(val: number): number {
+  getChartMax(): number {
     const d = this.data();
-    if (!d) return 4;
-    const max = Math.max(
-      1,
-      ...d.monthlyVolume.map(m => Math.max(m.contributions, m.payouts))
-    );
-    return Math.max(val > 0 ? 10 : 3, Math.round((val / max) * 100));
+    if (!d) return 0;
+    return Math.max(0, ...d.monthlyVolume.map(m => Math.max(m.contributions, m.payouts)));
+  }
+
+  formatCompact(val: number): string {
+    if (val >= 1000000) return `${(val / 1000000).toFixed(1)}M`;
+    if (val >= 1000) return `${Math.round(val / 1000)}k`;
+    return `${Math.round(val)}`;
+  }
+
+  getBarHeight(val: number): number {
+    const max = Math.max(1, this.getChartMax());
+    return Math.max(val > 0 ? 12 : 3, Math.round((val / max) * 100));
   }
 }

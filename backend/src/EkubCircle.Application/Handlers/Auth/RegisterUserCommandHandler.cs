@@ -37,9 +37,14 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, A
             throw new ArgumentException("A valid email address is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6)
+        if (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 8)
         {
-            throw new ArgumentException("Password must be at least 6 characters long.");
+            throw new ArgumentException("Password must be at least 8 characters long.");
+        }
+
+        if (System.Text.Encoding.UTF8.GetByteCount(request.Password) > 72)
+        {
+            throw new ArgumentException("Password cannot exceed 72 bytes.");
         }
 
         var existingUser = await _context.Users
@@ -85,6 +90,9 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, A
                 Email = user.Email,
                 PhoneNumber = user.Phone,
                 Role = user.Role,
+                PreferredLanguage = user.PreferredLanguage,
+                LatePaymentCount = user.LatePaymentCount,
+                CompletedCirclesCount = user.CompletedCirclesCount,
                 CreatedAt = user.CreatedAt
             }
         };

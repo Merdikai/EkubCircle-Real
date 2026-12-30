@@ -4,12 +4,13 @@ import { RouterModule } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CircleService, AuthService } from '../../../core/services';
 import { Circle } from '../../../core/models';
-import { StatusBadgeComponent, EtbCurrencyPipe } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, EkubIconComponent } from '../../../shared';
+import { extractApiError } from '../../../core/utils/api-error.util';
 
 @Component({
   selector: 'app-circles-list',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EkubIconComponent],
   templateUrl: './circles-list.component.html',
   styleUrls: ['./circles-list.component.css']
 })
@@ -22,6 +23,7 @@ export class CirclesListComponent implements OnInit {
   sortBy = signal<'newest' | 'amount' | 'members' | 'name'>('newest');
   searchQuery = signal<string>('');
   isLoading = signal<boolean>(true);
+  loadError = signal<string | null>(null);
 
   filteredCircles = computed(() => {
     const f = this.activeFilter();
@@ -50,13 +52,25 @@ export class CirclesListComponent implements OnInit {
 
   loadCircles(): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
     this.circleService.getCircles().subscribe({
       next: (list) => {
         this.circles.set(list);
         this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false)
+      error: (err) => {
+        this.loadError.set(extractApiError(err, 'Could not load your circles.'));
+        this.isLoading.set(false);
+      }
     });
+  }
+
+  getProgressPercent(c: Circle): number {
+    const total = c.totalRounds || c.memberCount || 0;
+    const current = c.currentRoundNumber || 0;
+    if (total <= 0) return 0;
+    if (c.status === 'Completed') return 100;
+    return Math.min(100, Math.round((current / total) * 100));
   }
 
   setFilter(filter: 'All' | 'Active' | 'Forming' | 'Paused' | 'Completed' | 'Cancelled'): void {

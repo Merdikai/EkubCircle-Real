@@ -6,12 +6,12 @@ import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { CircleService, MemberService, AuthService } from '../../../core/services';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { ToastService } from '../../../shared';
+import { ToastService, EkubIconComponent } from '../../../shared';
 
 @Component({
   selector: 'app-create-circle',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterModule],
+  imports: [CommonModule, ReactiveFormsModule, RouterModule, EkubIconComponent],
   templateUrl: './create-circle.component.html',
   styleUrls: ['./create-circle.component.css']
 })
@@ -34,8 +34,8 @@ export class CreateCircleComponent {
 
   constructor() {
     const user = this.authService.currentUser();
-    const orgEmail = user?.email || 'organizer@ekub.local';
-    this.invitedMembers.set([`${orgEmail} (Organizer)`]);
+    const orgEmail = user?.email || '';
+    this.invitedMembers.set(orgEmail ? [`${orgEmail} (Organizer)`] : ['You (Organizer)']);
 
     this.circleForm = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(3)]],
@@ -73,8 +73,13 @@ export class CreateCircleComponent {
 
   addMember(): void {
     const val = this.newMemberInput().trim().toLowerCase();
+    const maxMembers = Number(this.circleForm.get('maxMembers')?.value ?? 10);
     if (!val || !val.includes('@')) {
       this.toastService.warning('Invalid Email', 'Please enter a valid registered member email address.');
+      return;
+    }
+    if (this.invitedMembers().length >= maxMembers) {
+      this.toastService.warning('Member Limit Reached', `You can invite up to ${maxMembers} members including the organizer.`);
       return;
     }
     if (!this.invitedMembers().includes(val)) {

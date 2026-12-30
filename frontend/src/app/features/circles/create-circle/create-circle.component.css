@@ -342,7 +342,7 @@
   .wizard-main {
     padding: var(--space-5) var(--space-4);
   }
-  .step-label {
+  .step-node:not(.active) .step-label {
     display: none;
   }
   .add-member-bar {

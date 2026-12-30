@@ -38,6 +38,7 @@ public class CircleConfiguration : IEntityTypeConfiguration<Circle>
             t.HasCheckConstraint("CK_Circles_ContributionAmount_Positive", "CAST(\"ContributionAmount\" AS NUMERIC) > 0");
             t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
             t.HasCheckConstraint("CK_Circles_MinMembers_Min2", "\"MinMembers\" >= 2");
+            t.HasCheckConstraint("CK_Circles_MinMembers_LTE_MaxMembers", "\"MinMembers\" <= \"MaxMembers\"");
             t.HasCheckConstraint("CK_Circles_GracePeriodHours_NonNegative", "\"GracePeriodHours\" >= 0");
             t.HasCheckConstraint("CK_Circles_LateFeePercent_Range", "CAST(\"LateFeePercent\" AS NUMERIC) >= 0 AND CAST(\"LateFeePercent\" AS NUMERIC) <= 100");
             t.HasCheckConstraint("CK_Circles_OrganizerFeePercent_Range", "CAST(\"OrganizerFeePercent\" AS NUMERIC) >= 0 AND CAST(\"OrganizerFeePercent\" AS NUMERIC) <= 100");

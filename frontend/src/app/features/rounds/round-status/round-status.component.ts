@@ -5,13 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { CircleService, MemberService, RoundService, PaymentService, AuthService } from '../../../core/services';
 import { Circle, CircleMember, CurrentRoundMember, Round } from '../../../core/models';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent, EkubIconComponent, CircleNavTabsComponent } from '../../../shared';
 import { PayoutConfirmationModalComponent } from '../payout-confirmation-modal/payout-confirmation-modal.component';
 
 @Component({
   selector: 'app-round-status',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ConfirmationModalComponent, PayoutConfirmationModalComponent],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ConfirmationModalComponent, PayoutConfirmationModalComponent, EkubIconComponent, CircleNavTabsComponent],
   templateUrl: './round-status.component.html',
   styleUrls: ['./round-status.component.css']
 })
@@ -29,6 +29,8 @@ export class RoundStatusComponent {
   members = signal<CircleMember[]>([]);
   currentRound = signal<Round | null>(null);
   isLoading = signal<boolean>(true);
+  loadError = signal<string | null>(null);
+  verifyingPaymentIds = signal<Set<number>>(new Set());
 
   roundMembers = computed<CurrentRoundMember[]>(() => {
     const r = this.currentRound();
@@ -47,13 +49,13 @@ export class RoundStatusComponent {
     }));
   });
 
-  isOrganizerOrAdmin = computed(() =>
-    this.authService.isOrganizerOf(this.circle()) || this.authService.isAdmin()
+  isOrganizer = computed(() =>
+    this.authService.isOrganizerOf(this.circle())
   );
 
   selectableMembers = computed(() => {
     const list = this.roundMembers();
-    if (this.isOrganizerOrAdmin()) return list;
+    if (this.isOrganizer()) return list;
     const myId = this.authService.currentUser()?.id;
     return list.filter(m => m.userId === myId);
   });
@@ -63,7 +65,7 @@ export class RoundStatusComponent {
     if (!r || r.status !== 'Open') return false;
     const c = this.circle();
     if (c && (c.status === 'Paused' || c.status === 'Cancelled')) return false;
-    if (this.isOrganizerOrAdmin()) return true;
+    if (this.isOrganizer()) return true;
     const myId = this.authService.currentUser()?.id;
     const mine = this.roundMembers().find(m => m.userId === myId);
     return !!mine && !mine.hasPaidThisRound && mine.paymentStatus !== 'Pending';
@@ -73,6 +75,7 @@ export class RoundStatusComponent {
   isPaymentModalOpen = signal<boolean>(false);
   selectedMemberId = signal<number | null>(null);
   selectedPaymentMethod = signal<'Cash' | 'Wallet' | 'Telebirr' | 'Chapa' | 'CBEBirr'>('Telebirr');
+  externalRef = signal<string>('');
   paymentNotes = signal<string>('');
   receiptUrl = signal<string>('');
   markAsLate = signal<boolean>(false);
@@ -125,6 +128,7 @@ export class RoundStatusComponent {
     const id = parseInt(this.circleId(), 10);
     if (!id) return;
     this.isLoading.set(true);
+    this.loadError.set(null);
 
     this.circleService.getCircleById(id).subscribe({
       next: (c) => {
@@ -138,16 +142,19 @@ export class RoundStatusComponent {
             this.currentRound.set(r);
             this.isLoading.set(false);
           },
-          error: () => {
+          error: (err) => {
             this.currentRound.set(null);
+            if (err?.status !== 404) {
+              this.loadError.set(extractApiError(err, 'Could not load current round details.'));
+            }
             this.isLoading.set(false);
           }
         });
       },
       error: (err) => {
         this.circle.set(null);
+        this.loadError.set(extractApiError(err, 'Could not load circle round.'));
         this.isLoading.set(false);
-        this.toastService.error('Error', extractApiError(err, 'Could not load circle round.'));
       }
     });
   }
@@ -157,7 +164,15 @@ export class RoundStatusComponent {
     if (this.currentRound()?.status !== 'Open') return false;
     const c = this.circle();
     if (c && (c.status === 'Paused' || c.status === 'Cancelled')) return false;
-    return this.isOrganizerOrAdmin() || m.userId === this.authService.currentUser()?.id;
+    return this.isOrganizer() || m.userId === this.authService.currentUser()?.id;
+  }
+
+  isSafeReceiptUrl(url?: string | null): boolean {
+    return !!url && /^https?:\/\//i.test(url.trim());
+  }
+
+  isVerifying(paymentId?: number | null): boolean {
+    return !!paymentId && this.verifyingPaymentIds().has(paymentId);
   }
 
   isSelfSelectedMember(): boolean {
@@ -174,13 +189,14 @@ export class RoundStatusComponent {
   }
 
   openPaymentModal(memberId?: number): void {
+    this.externalRef.set('');
     this.paymentNotes.set('');
     this.receiptUrl.set('');
     this.markAsLate.set(false);
     const list = this.roundMembers();
     if (memberId) {
       this.selectedMemberId.set(memberId);
-    } else if (this.isOrganizerOrAdmin()) {
+    } else if (this.isOrganizer()) {
       const unpaid = list.find(m => !m.hasPaidThisRound && m.paymentStatus !== 'Pending');
       this.selectedMemberId.set(unpaid ? unpaid.memberId : (list[0]?.memberId ?? null));
     } else {
@@ -195,7 +211,9 @@ export class RoundStatusComponent {
   }
 
   closePaymentModal(): void {
-    this.isPaymentModalOpen.set(false);
+    if (!this.isSubmittingPayment()) {
+      this.isPaymentModalOpen.set(false);
+    }
   }
 
   promptFairDraw(): void {
@@ -226,13 +244,27 @@ export class RoundStatusComponent {
   }
 
   verifyMemberPayment(m: CurrentRoundMember): void {
-    if (!m.paymentId) return;
-    this.paymentService.verifyPayment(m.paymentId).subscribe({
+    const pid = m.paymentId;
+    if (!pid) return;
+    this.verifyingPaymentIds.update(set => new Set(set).add(pid));
+    this.paymentService.verifyPayment(pid).subscribe({
       next: () => {
+        this.verifyingPaymentIds.update(set => {
+          const next = new Set(set);
+          next.delete(pid);
+          return next;
+        });
         this.toastService.success('Payment Verified', `${m.fullName}'s contribution is now confirmed.`);
         this.loadRoundData();
       },
-      error: (err) => this.toastService.error('Verification Failed', extractApiError(err, 'Could not verify payment.'))
+      error: (err) => {
+        this.verifyingPaymentIds.update(set => {
+          const next = new Set(set);
+          next.delete(pid);
+          return next;
+        });
+        this.toastService.error('Verification Failed', extractApiError(err, 'Could not verify payment.'));
+      }
     });
   }
 
@@ -274,6 +306,10 @@ export class RoundStatusComponent {
     this.isSubmittingPayment.set(true);
     const chosenMethod = this.selectedPaymentMethod();
 
+    const extRef = chosenMethod !== 'Wallet' ? this.externalRef().trim() : '';
+    const extraNote = this.paymentNotes().trim();
+    const combinedNotes = [extRef ? `Ref: ${extRef}` : '', extraNote].filter(Boolean).join(' — ') || undefined;
+
     this.paymentService.recordPayment({
       circleId: c.id,
       roundId: roundId,
@@ -282,14 +318,16 @@ export class RoundStatusComponent {
       amount: c.contributionAmount,
       paymentType: 'Normal',
       paymentMethod: chosenMethod,
-      notes: this.paymentNotes().trim() || undefined,
+      notes: combinedNotes,
       receiptUrl: this.receiptUrl().trim() || undefined,
-      isLate: this.isOrganizerOrAdmin() ? this.markAsLate() : false
+      isLate: this.isOrganizer() ? this.markAsLate() : false
     }).subscribe({
       next: (payment) => {
         this.isSubmittingPayment.set(false);
         this.isPaymentModalOpen.set(false);
+        this.externalRef.set('');
         this.paymentNotes.set('');
+        this.receiptUrl.set('');
         this.markAsLate.set(false);
         // Only deduct current user's wallet balance when paying for SELF
         if (chosenMethod === 'Wallet' && paidMember?.userId === this.authService.currentUser()?.id) {

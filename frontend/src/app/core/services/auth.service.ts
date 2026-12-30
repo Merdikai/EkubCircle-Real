@@ -1,75 +1,12 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Observable, tap, catchError, of, throwError } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { User, UserRole, AuthSession, LoginRequest } from '../models';
 import { NotificationService } from './notification.service';
 import { LanguageService } from './language.service';
 
 const STORAGE_KEY = 'ekub_auth_session';
-
-export const DEMO_USERS: User[] = [
-  {
-    id: 1,
-    fullName: 'Abebe Bikila (Organizer)',
-    email: 'organizer@ekub.local',
-    role: 'Organizer',
-    phoneNumber: '+251911111111',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    walletBalance: 12500,
-    createdAt: '2026-01-01T08:00:00Z'
-  },
-  {
-    id: 2,
-    fullName: 'Hana Girma',
-    email: 'member1@ekub.local',
-    role: 'Member',
-    phoneNumber: '+251911222222',
-    avatarUrl: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=150&auto=format&fit=crop&q=80',
-    walletBalance: 4500,
-    createdAt: '2026-01-01T09:30:00Z'
-  },
-  {
-    id: 3,
-    fullName: 'Dawit Tadesse',
-    email: 'member2@ekub.local',
-    role: 'Member',
-    phoneNumber: '+251911333333',
-    avatarUrl: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
-    walletBalance: 5000,
-    createdAt: '2026-01-01T11:00:00Z'
-  },
-  {
-    id: 4,
-    fullName: 'Meron Bekele',
-    email: 'member3@ekub.local',
-    role: 'Member',
-    phoneNumber: '+251911444444',
-    avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
-    walletBalance: 6000,
-    createdAt: '2026-01-01T12:00:00Z'
-  },
-  {
-    id: 5,
-    fullName: 'Selam Fikre',
-    email: 'member4@ekub.local',
-    role: 'Member',
-    phoneNumber: '+251911555555',
-    avatarUrl: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-    walletBalance: 3500,
-    createdAt: '2026-01-01T13:00:00Z'
-  },
-  {
-    id: 99,
-    fullName: 'Hackathon Admin',
-    email: 'admin@hackathon.local',
-    role: 'Admin',
-    phoneNumber: '+251911000000',
-    avatarUrl: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80',
-    walletBalance: 99999,
-    createdAt: '2026-01-01T00:00:00Z'
-  }
-];
 
 @Injectable({
   providedIn: 'root'
@@ -107,7 +44,6 @@ export class AuthService {
     if (!circle) return false;
     const user = this.currentUser();
     if (!user) return false;
-    if (user.role?.toLowerCase() === 'admin') return true;
     if (circle.createdByUserId) {
       return circle.createdByUserId === user.id;
     }
@@ -137,6 +73,18 @@ export class AuthService {
     }
   }
 
+  setAuthenticatedSession(session: AuthSession): void {
+    if (session?.user) {
+      session.user.role = this.normalizeRole(session.user.role);
+      this.syncLanguage(session.user.preferredLanguage);
+    }
+    this.notificationService.clear();
+    this.sessionSignal.set(session);
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
+    } catch {}
+  }
+
   refreshCurrentUser(): Observable<User> {
     return this.http.get<User>('/api/auth/me').pipe(
       tap(user => {
@@ -151,74 +99,15 @@ export class AuthService {
 
   loginApi(credentials: LoginRequest): Observable<AuthSession> {
     return this.http.post<AuthSession>('/api/auth/login', credentials).pipe(
-      tap(session => {
-        if (session?.user) {
-          session.user.role = this.normalizeRole(session.user.role);
-          this.syncLanguage(session.user.preferredLanguage);
-        }
-        this.notificationService.clear();
-        this.sessionSignal.set(session);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-        } catch {}
-      })
+      tap(session => this.setAuthenticatedSession(session))
     );
   }
 
   registerApi(data: { fullName: string; email: string; password: string; role: string; phoneNumber?: string }): Observable<AuthSession> {
     const safeRole = data.role?.toLowerCase() === 'organizer' ? 'Organizer' : 'Member';
     return this.http.post<AuthSession>('/api/auth/register', { ...data, role: safeRole }).pipe(
-      tap(session => {
-        if (session?.user) {
-          session.user.role = this.normalizeRole(session.user.role);
-          this.syncLanguage(session.user.preferredLanguage);
-        }
-        this.notificationService.clear();
-        this.sessionSignal.set(session);
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-        } catch {}
-      })
+      tap(session => this.setAuthenticatedSession(session))
     );
-  }
-
-  setSession(user: User): AuthSession {
-    const normalizedUser: User = {
-      ...user,
-      role: this.normalizeRole(user.role)
-    };
-    const session: AuthSession = {
-      user: normalizedUser,
-      token: `demo-token-${user.id}`,
-      expiresAt: new Date(Date.now() + 86400000).toISOString()
-    };
-    this.notificationService.clear();
-    this.sessionSignal.set(session);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    } catch {}
-    return session;
-  }
-
-  loginWithDemoUser(user: User): Observable<AuthSession> {
-    const password = user.role?.toLowerCase() === 'admin' ? 'Admin123!' : 'Ekub123!';
-    return this.loginApi({ email: user.email, password }).pipe(
-      catchError(err => {
-        // Only fall back to local demo session if backend is genuinely offline (status 0)
-        if (err?.status === 0) {
-          return of(this.setSession(user));
-        }
-        return throwError(() => err);
-      })
-    );
-  }
-
-  login(credentials: LoginRequest): boolean {
-    const foundUser = DEMO_USERS.find(
-      u => u.email.toLowerCase() === credentials.email.toLowerCase()
-    ) || DEMO_USERS[0];
-    this.setSession(foundUser);
-    return true;
   }
 
   updateUserProfile(partial: Partial<User>): void {

@@ -106,7 +106,7 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "EkubCircle Web API",
         Version = "v1",
-        Description = "RESTful API and Server-Side Rule Engine for Rotating Ekub Savings Ledger (Challenge 3)"
+        Description = "RESTful API and Server-Side Rule Engine for the EkubCircle Rotating Savings & Credit Ledger"
     });
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme

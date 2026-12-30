@@ -1,4 +1,22 @@
 services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ekubcircle-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ekubcircle_db}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment or .env file}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ekub_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres} -d $${POSTGRES_DB:-ekubcircle_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     build:
       context: .
@@ -6,12 +24,20 @@ services:
     container_name: ekubcircle-backend
     ports:
       - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
-      - ASPNETCORE_URLS=http://+:5000
-      - ConnectionStrings__DefaultConnection=Data Source=/app/data/ekubcircle.db
-    volumes:
-      - ekub_data:/app/data
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ASPNETCORE_URLS: http://+:5000
+      ConnectionStrings__PostgresConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-ekubcircle_db};Username=${POSTGRES_USER:-postgres};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment or .env file}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY (32+ chars) in your environment or .env file}
+      Jwt__Issuer: EkubCircleAPI
+      Jwt__Audience: EkubCircleClient
+      Cors__AllowedOrigins__0: ${FRONTEND_ORIGIN:-http://localhost:4200}
+      Database__AllowSqliteFallback: "false"
+      Database__SeedDemoData: ${SEED_DEMO_DATA:-false}
+      Wallet__AllowDirectDeposits: ${ALLOW_DIRECT_DEPOSITS:-false}
     restart: unless-stopped
 
   frontend:
@@ -26,4 +52,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  ekub_data:
+  ekub_pgdata:

@@ -1,15 +1,13 @@
-import { Component, inject } from '@angular/core';
+import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { AuthService } from '../../core/services';
+import { EkubIconComponent } from '../../shared';
 
 @Component({
   selector: 'app-mobile-navigation',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, EkubIconComponent],
   templateUrl: './mobile-navigation.component.html',
   styleUrls: ['./mobile-navigation.component.css']
 })
-export class MobileNavigationComponent {
-  authService = inject(AuthService);
-}
+export class MobileNavigationComponent {}

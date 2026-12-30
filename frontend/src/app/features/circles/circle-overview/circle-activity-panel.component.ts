@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { MessageService, AuditService, AuthService, LanguageService } from '../../../core/services';
 import { CircleMessage, AuditLog } from '../../../core/models';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent } from '../../../shared';
+import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent, EkubIconComponent } from '../../../shared';
 
 @Component({
   selector: 'app-circle-activity-panel',
   standalone: true,
-  imports: [CommonModule, FormsModule, RelativeTimePipe, EthiopianDatePipe, ConfirmationModalComponent],
+  imports: [CommonModule, FormsModule, RelativeTimePipe, EthiopianDatePipe, ConfirmationModalComponent, EkubIconComponent],
   template: `
     <section class="ekub-card activity-panel animate-in">
       <div class="panel-top-row">
@@ -22,7 +22,8 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
             [class.active]="tab() === 'discussion'"
             (click)="tab.set('discussion')"
           >
-            💬 {{ languageService.t().discussion }} ({{ messages().length }})
+            <app-ekub-icon name="message" [size]="14"></app-ekub-icon>
+            <span>{{ languageService.t().discussion }} ({{ messages().length }})</span>
           </button>
           <button
             type="button"
@@ -32,7 +33,8 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
             [class.active]="tab() === 'audit'"
             (click)="tab.set('audit'); loadAudit()"
           >
-            🛡 {{ languageService.t().auditLog }} ({{ auditLogs().length }})
+            <app-ekub-icon name="shield" [size]="14"></app-ekub-icon>
+            <span>{{ languageService.t().auditLog }} ({{ auditLogs().length }})</span>
           </button>
         </div>
 
@@ -47,7 +49,8 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
               <span class="btn-spinner"></span>
               Exporting...
             } @else {
-              ⬇ Export Audit CSV
+              <app-ekub-icon name="download" [size]="14"></app-ekub-icon>
+              <span>Export Audit CSV</span>
             }
           </button>
         }
@@ -90,6 +93,9 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
         </div>
 
         <div class="feed-list">
+          @if (isLoadingMessages()) {
+            <p class="text-muted empty-hint">Loading messages...</p>
+          } @else {
           @for (m of messages(); track m.id) {
             <article class="msg-item" [class.pinned]="m.isPinned || m.isAnnouncement">
               <div class="msg-head">
@@ -102,10 +108,10 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
                     <span class="badge badge-active">Organizer</span>
                   }
                   @if (m.isAnnouncement) {
-                    <span class="badge badge-gold">📢 Announcement</span>
+                    <span class="badge badge-gold"><app-ekub-icon name="megaphone" [size]="11"></app-ekub-icon> Announcement</span>
                   }
                   @if (m.isPinned) {
-                    <span class="badge badge-info">📌 Pinned</span>
+                    <span class="badge badge-info"><app-ekub-icon name="pin" [size]="11"></app-ekub-icon> Pinned</span>
                   }
                 </div>
                 <div class="msg-meta">
@@ -170,6 +176,7 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
           } @empty {
             <p class="text-muted empty-hint">No messages yet. Start the conversation!</p>
           }
+          }
         </div>
       } @else {
         <div class="audit-filter-bar">
@@ -186,6 +193,9 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
         </div>
 
         <div class="feed-list">
+          @if (isLoadingAudit()) {
+            <p class="text-muted empty-hint">Loading audit entries...</p>
+          } @else {
           @for (log of auditLogs(); track log.id) {
             <div class="audit-row">
               <span class="sev-dot" [ngClass]="'sev-' + log.severity.toLowerCase()"></span>
@@ -200,6 +210,7 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
             </div>
           } @empty {
             <p class="text-muted empty-hint">No audit entries match this filter.</p>
+          }
           }
         </div>
       }
@@ -224,6 +235,7 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
     }
     .panel-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
     .tab-btn {
+      display: inline-flex; align-items: center; gap: 6px;
       min-height: 36px; padding: 7px 16px; border-radius: var(--radius-full);
       border: 1px solid var(--color-border-strong); background: var(--color-surface-muted);
       color: var(--color-text-muted); font-weight: 650; font-size: 13px; cursor: pointer;
@@ -292,6 +304,8 @@ export class CircleActivityPanelComponent {
   tab = signal<'discussion' | 'audit'>('discussion');
   messages = signal<CircleMessage[]>([]);
   auditLogs = signal<AuditLog[]>([]);
+  isLoadingMessages = signal(false);
+  isLoadingAudit = signal(false);
   newMessage = signal('');
   isAnnouncement = signal(false);
   isPinned = signal(false);
@@ -331,16 +345,30 @@ export class CircleActivityPanelComponent {
   }
 
   loadMessages(): void {
+    this.isLoadingMessages.set(true);
     this.messageService.getMessages(this.circleId()).subscribe({
-      next: list => this.messages.set(list),
-      error: () => {}
+      next: list => {
+        this.messages.set(list);
+        this.isLoadingMessages.set(false);
+      },
+      error: err => {
+        this.isLoadingMessages.set(false);
+        this.toastService.error('Messages Error', extractApiError(err, 'Could not load circle discussion.'));
+      }
     });
   }
 
   loadAudit(): void {
+    this.isLoadingAudit.set(true);
     this.auditService.getCircleAuditLogs(this.circleId(), 50, this.selectedSeverity()).subscribe({
-      next: list => this.auditLogs.set(list),
-      error: () => {}
+      next: list => {
+        this.auditLogs.set(list);
+        this.isLoadingAudit.set(false);
+      },
+      error: err => {
+        this.isLoadingAudit.set(false);
+        this.toastService.error('Audit Log Error', extractApiError(err, 'Could not load audit trail.'));
+      }
     });
   }
 
@@ -358,8 +386,10 @@ export class CircleActivityPanelComponent {
         const a = document.createElement('a');
         a.href = url;
         a.download = `circle-${this.circleId()}-audit.csv`;
+        document.body.appendChild(a);
         a.click();
-        URL.revokeObjectURL(url);
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
         this.toastService.success('Exported', 'Audit trail CSV downloaded.');
       },
       error: err => {

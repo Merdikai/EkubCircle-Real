@@ -44,9 +44,10 @@ public class StartCircleCommandHandler : IRequestHandler<StartCircleCommand, Cir
             throw new InvalidOperationException($"Cannot start circle. Current status is '{circle.Status}'.");
         }
 
-        if (circle.Members.Count < 2)
+        var minRequired = Math.Max(2, circle.MinMembers);
+        if (circle.Members.Count < minRequired)
         {
-            throw new InvalidOperationException("A circle must have at least 2 members before it can be started.");
+            throw new InvalidOperationException($"A circle must have at least {minRequired} members before it can be started.");
         }
 
         circle.Status = CircleStatus.Active;
@@ -132,14 +133,22 @@ public class StartCircleCommandHandler : IRequestHandler<StartCircleCommand, Cir
             Description = circle.Description,
             Category = circle.Category,
             IsPublic = circle.IsPublic,
+            InviteCode = circle.InviteCode,
             MaxMembers = circle.MaxMembers,
             ContributionAmount = circle.ContributionAmount,
+            GracePeriodHours = circle.GracePeriodHours,
+            LateFeePercent = circle.LateFeePercent,
+            OrganizerFeePercent = circle.OrganizerFeePercent,
+            MeetingLocation = circle.MeetingLocation,
+            Rules = circle.Rules,
             MeetingLabel = circle.MeetingLabel,
             Status = circle.Status,
             CreatedByUserId = circle.CreatedByUserId,
             CreatedByUserName = circle.CreatedByUser?.FullName ?? string.Empty,
             CreatedAt = circle.CreatedAt,
             StartedAt = circle.StartedAt,
+            PausedAt = circle.PausedAt,
+            CancelledAt = circle.CancelledAt,
             CompletedAt = circle.CompletedAt,
             MemberCount = circle.Members.Count,
             TotalRounds = orderedMembers.Count,

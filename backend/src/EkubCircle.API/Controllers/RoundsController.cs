@@ -136,7 +136,7 @@ public class RoundsController : ApiControllerBase
     }
 
     /// <summary>
-    /// Extra Credit: Server-side cryptographically fair draw for winner among eligible unpaid recipients.
+    /// Server-side cryptographically fair draw for round winner among eligible unpaid recipients.
     /// </summary>
     [HttpPost("{roundId:int}/draw")]
     [ProducesResponseType(typeof(DrawWinnerDto), StatusCodes.Status200OK)]

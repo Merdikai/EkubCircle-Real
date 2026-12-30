@@ -9,8 +9,14 @@
       <p class="hero-sub">Real-time ledger secured with immutable transaction references</p>
     </div>
     <div class="hero-actions">
-      <button class="btn btn-gold" (click)="openDeposit()">+ {{ languageService.t().deposit }}</button>
-      <button class="btn btn-outline hero-withdraw-btn" (click)="openWithdraw()">↗ {{ languageService.t().withdraw }}</button>
+      <button type="button" class="btn btn-gold" (click)="openDeposit()">
+        <app-ekub-icon name="arrow-down" [size]="15"></app-ekub-icon>
+        <span>{{ languageService.t().deposit }}</span>
+      </button>
+      <button type="button" class="btn btn-outline hero-withdraw-btn" (click)="openWithdraw()">
+        <app-ekub-icon name="arrow-up" [size]="15"></app-ekub-icon>
+        <span>{{ languageService.t().withdraw }}</span>
+      </button>
     </div>
   </section>
 
@@ -31,7 +37,15 @@
       </div>
       <div class="ekub-card w-metric">
         <span class="wm-label">Withdrawn</span>
-        <strong class="wm-val text-muted">{{ summary()!.totalWithdrawn | etbCurrency }}</strong>
+        <strong class="wm-val text-muted tabular-nums">{{ summary()!.totalWithdrawn | etbCurrency }}</strong>
+      </div>
+      <div class="ekub-card w-metric">
+        <span class="wm-label">Refunds Received</span>
+        <strong class="wm-val text-success tabular-nums">{{ (summary()!.totalRefunded ?? 0) | etbCurrency }}</strong>
+      </div>
+      <div class="ekub-card w-metric">
+        <span class="wm-label">Fees (Paid / Earned)</span>
+        <strong class="wm-val tabular-nums">{{ (summary()!.totalFeesPaidOrEarned ?? 0) | etbCurrency }}</strong>
       </div>
     </section>
   }
@@ -39,13 +53,20 @@
   <!-- Filter Bar & Transactions List -->
   <section class="ekub-card">
     <div class="tx-header">
-      <h3>Immutable Wallet Ledger</h3>
+      <div class="tx-header-left">
+        <h3>Immutable Wallet Ledger</h3>
+        <button type="button" class="btn btn-outline btn-xs no-print" (click)="exportCsv()">
+          <app-ekub-icon name="download" [size]="13"></app-ekub-icon>
+          <span>Export CSV</span>
+        </button>
+      </div>
       <div class="filter-pills">
-        @for (f of ['All', 'Deposit', 'Payout', 'Contribution', 'Withdrawal']; track f) {
+        @for (f of filters; track f) {
           <button
+            type="button"
             class="pill-btn"
             [class.active]="activeFilter() === f"
-            (click)="setFilter($any(f))"
+            (click)="setFilter(f)"
           >{{ f }}</button>
         }
       </div>
@@ -57,6 +78,14 @@
           <div class="skeleton-box" style="height: 68px;"></div>
         }
       </div>
+    } @else if (loadError()) {
+      <div class="empty-wallet" role="alert">
+        <p class="text-muted">{{ loadError() }}</p>
+        <button type="button" class="btn btn-primary btn-sm" (click)="loadWallet()">
+          <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+          <span>Retry</span>
+        </button>
+      </div>
     } @else if (transactions().length === 0) {
       <div class="empty-wallet">
         <p class="text-muted">No transactions match this filter yet.</p>
@@ -66,20 +95,23 @@
         @for (tx of transactions(); track tx.id) {
           <div class="tx-row">
             <div class="tx-icon" [class.credit]="tx.amount >= 0" [class.debit]="tx.amount < 0">
-              {{ tx.amount >= 0 ? '↓' : '↑' }}
+              <app-ekub-icon [name]="tx.amount >= 0 ? 'arrow-down' : 'arrow-up'" [size]="16"></app-ekub-icon>
             </div>
             <div class="tx-main">
               <strong>{{ tx.title }}</strong>
               <span class="tx-sub">
                 {{ tx.category }} • {{ tx.channel }} • <code>{{ tx.referenceCode }}</code>
+                @if (tx.destinationAccount) {
+                  • To: {{ tx.destinationAccount }}
+                }
               </span>
               <span class="tx-date">{{ tx.createdAt | relativeTime }} • {{ tx.createdAt | ethiopianDate }}</span>
             </div>
             <div class="tx-amount-col">
-              <strong [class.credit-text]="tx.amount >= 0" [class.debit-text]="tx.amount < 0">
+              <strong class="tabular-nums" [class.credit-text]="tx.amount >= 0" [class.debit-text]="tx.amount < 0">
                 {{ tx.amount >= 0 ? '+' : '' }}{{ tx.amount | etbCurrency }}
               </strong>
-              <span class="tx-bal">Bal: {{ tx.balanceAfter | etbCurrency }}</span>
+              <span class="tx-bal tabular-nums">Bal: {{ tx.balanceAfter | etbCurrency }}</span>
             </div>
           </div>
         }
@@ -93,7 +125,7 @@
   <div class="w-modal-backdrop" (click)="closeModals()">
     <div class="ekub-card w-modal" role="dialog" aria-modal="true" aria-label="Deposit funds to wallet" (click)="$event.stopPropagation()">
       <h3>Deposit Funds to Wallet</h3>
-      <p class="text-muted">Instant simulated top-up via Ethiopian digital channels.</p>
+      <p class="text-muted">Record a wallet deposit via Telebirr, Chapa, CBEBirr, Bank Transfer, or Cash. Direct deposits may require organizer/treasury enablement.</p>
       <label for="w-dep-amount" class="w-label">Amount (ETB)</label>
       <div class="preset-row">
         @for (amt of [500, 1000, 2500, 5000]; track amt) {
@@ -134,6 +166,8 @@
       <select id="w-wd-channel" [ngModel]="selectedChannel()" (ngModelChange)="selectedChannel.set($event)" class="w-input">
         @for (ch of channels; track ch) { <option [value]="ch">{{ ch }}</option> }
       </select>
+      <label for="w-wd-dest" class="w-label">Destination Account / Phone (optional)</label>
+      <input id="w-wd-dest" type="text" [ngModel]="destinationAccount()" (ngModelChange)="destinationAccount.set($event)" placeholder="e.g. CBE 1000... or +251 9..." class="w-input" />
       <label for="w-wd-notes" class="w-label">Notes (optional)</label>
       <input id="w-wd-notes" type="text" [ngModel]="notesInput()" (ngModelChange)="notesInput.set($event)" placeholder="Account or phone note" class="w-input" />
       <div class="w-modal-actions">

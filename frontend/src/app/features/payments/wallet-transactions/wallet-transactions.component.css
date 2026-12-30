@@ -12,7 +12,7 @@
   box-shadow: var(--shadow-lg);
 }
 .hero-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.7px; color: #f5dfb0; }
-.hero-balance { font-size: 38px; font-weight: 800; margin: 4px 0; color: #fff !important; }
+.hero-balance { font-size: 38px; font-weight: 800; margin: 4px 0; color: #fff; }
 .hero-sub { font-size: 13px; opacity: 0.85; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 .hero-withdraw-btn { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.4); color: #fff; }
@@ -23,6 +23,7 @@
 .wm-val { font-size: 22px; font-weight: 800; }
 .text-success { color: var(--color-status-success); }
 .tx-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+.tx-header-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
 .pill-btn {
   min-height: 32px; padding: 5px 13px; border-radius: var(--radius-full); border: 1px solid var(--color-border-strong);

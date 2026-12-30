@@ -15,11 +15,11 @@
 
 <br/>
 
-**QIYAS Full-Stack Development Hackathon 2026 — Challenge 3: EkubCircle**
+**EkubCircle — Production-Ready Ethiopian Rotating Savings & Credit Ledger**
 
 *Empowering community-driven financial solidarity through mathematical determinism, cryptographic fairness, and audit-grade immutability.*
 
-[Quickstart](#-quickstart-guide) • [Architecture](#-architecture--design-patterns) • [Server Rules](#-enforced-business-rules) • [Testing Suite](#-testing-pyramid--verification) • [Screens](#-wireframe-coverage) • [API Docs](#-api-specification)
+[Quickstart](#-quickstart-guide) • [Architecture](#-architecture--design-patterns) • [Server Rules](#-enforced-business-rules) • [Testing Suite](#-testing-pyramid--verification) • [Screens](#-application-routes) • [API Docs](#-api-specification)
 
 </div>
 
@@ -29,20 +29,20 @@
 
 **Ekub (ዕቁብ)** is Ethiopia's centuries-old peer-to-peer rotating savings and credit system. Groups of trusted participants pool regular contributions into a central pot that is awarded to one member each cycle until everyone has received the pot once.
 
-**EkubCircle** modernizes this cultural financial tradition into an enterprise-grade, audit-compliant digital platform. Built with **.NET 10 Onion Architecture**, **CQRS with MediatR**, **Entity Framework Core**, and **Angular 21 (Zoneless Signals)**, EkubCircle delivers 100% server-enforced integrity, real-time contribution tracking, cryptographically verified lottery draws, and complete transparency.
+**EkubCircle** modernizes this cultural financial tradition into an enterprise-grade, audit-compliant digital platform. Built with **.NET 10 Onion Architecture**, **CQRS with MediatR**, **Entity Framework Core (PostgreSQL 16 + SQLite)**, and **Angular 21 (Zoneless Signals)**, EkubCircle delivers 100% server-enforced integrity, real-time contribution tracking, cryptographically verified lottery draws, and complete transparency.
 
 > [!NOTE]
-> **Single Source of Truth**: All financial rules, contribution thresholds, member locks, and lottery eligibilities are rigorously enforced on the server side with composite database constraints and domain validations. The client UI acts purely as a reactive presentation layer.
+> **Single Source of Truth**: All financial rules, contribution thresholds, member locks, wallet balances, and lottery eligibilities are rigorously enforced on the server side with composite database constraints and domain validations. The client UI acts purely as a reactive presentation layer with zero fake data, mock personas, or client-side auth bypasses.
 
 ---
 
-## 👥 Hackathon Team & Project Info
+## 👥 Project Overview
 
 | Attribute | Details |
 |---|---|
-| **Challenge** | Challenge 3 — EkubCircle Rotating Savings Ledger |
-| **Hackathon** | QIYAS Full-Stack Development Hackathon 2026 |
-| **Team Name** | EkubCircle Engineering Team |
+| **Domain** | Ethiopian Rotating Savings & Credit Associations (Ekub / ROSCA) |
+| **Database** | PostgreSQL 16 (production, native Npgsql migrations) & SQLite (isolated test / local fallback) |
+| **Auth & Security** | HMAC-SHA256 JWT, BCrypt password hashing, rate-limited auth endpoints, security headers |
 | **Target Audience** | Ethiopian savings groups, informal credit circles, cooperatives, and diaspora communities |
 | **Repository** | [github.com/Merdikai/EkubCircle-Real](https://github.com/Merdikai/EkubCircle-Real) |
 
@@ -89,16 +89,17 @@ EkubCircle - Real/
 │   │   │   ├── Common/Services/                # EkubCalculationService (pot totals, timeliness, lottery weights)
 │   │   │   └── DTOs/                           # Data Transfer Objects & AutoMapper profiles
 │   │   ├── EkubCircle.Infrastructure/          # Data Access & Identity Layer
-│   │   │   ├── Persistence/Context/            # EkubDbContext (EF Core with SQLite & PostgreSQL support)
+│   │   │   ├── Persistence/Context/            # EkubDbContext (SQLite) & PostgresEkubDbContext (Npgsql)
+│   │   │   ├── Persistence/Migrations/         # Dual-provider EF Core migrations (SQLite + Postgres/)
 │   │   │   ├── Persistence/Configurations/     # Fluent API configurations with unique composite constraints
-│   │   │   ├── Identity/                       # TokenService (HMAC-SHA256 JWT) & PasswordHasher (PBKDF2)
-│   │   │   └── SeedData/                       # Deterministic database seeder (DbInitializer)
+│   │   │   ├── Identity/                       # TokenService (HMAC-SHA256 JWT) & PasswordHasher (BCrypt)
+│   │   │   └── SeedData/                       # Deterministic database seeder (DbInitializer + MigrateAsync)
 │   │   └── EkubCircle.API/                     # Presentation Web API: Thin controllers injecting only ISender & IMapper
 │   │       ├── Controllers/                    # Auth, Circles, Rounds, Payments, JoinRequests, Notifications
 │   │       ├── Middlewares/                    # Global ExceptionMiddleware (RFC 7807 ProblemDetails)
 │   │       └── Program.cs                      # Composition Root & Swagger configuration
 │   ├── tests/
-│   │   └── EkubCircle.Tests/                   # Automated .NET 10 Test Suite (80 Tests)
+│   │   └── EkubCircle.Tests/                   # Automated .NET 10 Test Suite (102 Tests)
 │   │       ├── Unit/Services/                  # Pure calculation fact & theory boundary tests
 │   │       ├── Unit/Handlers/                  # NSubstitute command handler isolation specs
 │   │       ├── Integration/                    # WebApplicationFactory end-to-end API pipeline tests
@@ -165,7 +166,7 @@ stateDiagram-v2
 
 ## 🌟 Innovation & Competitive Highlights
 
-### 🎲 1. Cryptographically Fair Lottery Draw Simulator (`POST /api/rounds/{roundId}/draw`)
+### 🎲 1. Cryptographically Fair Lottery Draw (`POST /api/rounds/{roundId}/draw`)
 - Uses .NET `RandomNumberGenerator` for cryptographically secure, non-deterministic random selection.
 - **Strict Ineligibility Filtering**: Unpaid members and members who have already won a pot in prior rounds are strictly disqualified from the candidate pool.
 - Audit records store the candidate pool size, timestamp (`DrawnAt`), and winning member ID.
@@ -194,15 +195,15 @@ EkubCircle features complete, multi-tiered test coverage across the full stack:
               ┌────────────────────────┐
               │     Playwright E2E     │  6 Tests (Full Browser Journeys & A11y)
               ├────────────────────────┤
-              │      Vitest Specs      │  19 Tests (Angular Signals & HTTP Mocks)
+              │      Vitest Specs      │  48 Tests (Angular Signals & HTTP Mocks)
               ├────────────────────────┤
               │ WebApplicationFactory  │  Integration Tests (.NET HTTP Pipeline)
               ├────────────────────────┤
-              │  xUnit Unit & Theories │  80 Tests (Pure Domain & Handler Mocks)
+              │  xUnit Unit & Theories │  102 Tests (Pure Domain & Handler Mocks)
               └────────────────────────┘
 ```
 
-### 1. Backend Testing Suite (.NET 10 — 80 Tests, 100% Green)
+### 1. Backend Testing Suite (.NET 10 — 102 Tests, 100% Green)
 
 The backend test suite adheres to the enterprise testing pyramid:
 
@@ -220,7 +221,7 @@ dotnet test backend/EkubCircle.sln --no-build
   - Boots ASP.NET Core with isolated in-memory SQLite and test JWT tokens.
   - Executes full HTTP pipeline tests against `Auth`, `Circles`, and `Rounds` endpoints.
 
-### 2. Frontend Unit & Component Suite (Vitest — 19 Tests, 100% Green)
+### 2. Frontend Unit & Component Suite (Vitest — 48 Tests, 100% Green)
 
 Runs modern Angular zoneless signal testing and HTTP client mock verifications:
 
@@ -257,12 +258,15 @@ powershell -ExecutionPolicy Bypass -File backend/test-api.ps1
 
 ---
 
-## 👥 Seeded Demo Accounts (for Judges & Testing)
+## 👥 Local Development Seed Accounts
+
+> [!TIP]
+> Seed accounts are intended **only for local development & automated testing**. Always create real user accounts and rotate credentials in production.
 
 | Role | Email | Password | Full Name | Phone |
 |:---|:---|:---|:---|:---|
-| **System Admin** | `admin@hackathon.local` | `Admin123!` | Hackathon Admin | `+251911000000` |
-| **Organizer** | `organizer@ekub.local` | `Ekub123!` | Abebe Bikila (Circle Organizer) | `+251911111111` |
+| **Admin** | `admin@ekubcircle.local` | `Admin123!` | Platform Administrator | `+251911000000` |
+| **Organizer** | `organizer@ekub.local` | `Ekub123!` | Abebe Bikila | `+251911111111` |
 | **Member 1** | `member1@ekub.local` | `Ekub123!` | Hana Girma | `+251911222222` |
 | **Member 2** | `member2@ekub.local` | `Ekub123!` | Dawit Tadesse | `+251911333333` |
 | **Member 3** | `member3@ekub.local` | `Ekub123!` | Meron Bekele | `+251911444444` |
@@ -272,8 +276,10 @@ powershell -ExecutionPolicy Bypass -File backend/test-api.ps1
 
 ## 🚀 Quickstart Guide
 
-### Option A: 1-Click Startup with Docker Compose
+### Option A: Docker Compose (with PostgreSQL 16)
 ```bash
+cp .env.example .env
+# Edit .env and set strong values for POSTGRES_PASSWORD and JWT_SECRET_KEY (32+ chars)
 docker compose up --build
 ```
 - **Web Application**: [http://localhost:4200](http://localhost:4200)
@@ -307,35 +313,36 @@ npm start
 - **Web Application URL**: `http://localhost:4200`
 - *(Requests to `/api` are automatically proxied to the backend on port 5000 via `proxy.conf.json`)*
 
-#### 3. Database Options & Zero-Downtime Resilience
-- **Zero-Setup Default**: Uses local SQLite (`ekubcircle.db`), created and seeded automatically on first run.
-- **Smart Auto-Fallback**: If PostgreSQL is configured but offline or in recovery mode (57P03), the backend automatically engages SQLite fallback to guarantee 100% server uptime.
-- **PostgreSQL (Optional)**: Configure connection string in `backend/src/EkubCircle.API/appsettings.Development.json`:
-  ```json
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=ekubcircle_db;Username=postgres;Password=your_password_here"
-  }
+#### 3. Database Configuration & Migrations
+- **PostgreSQL 16 (Recommended / Production)**: Uses native Npgsql EF Core migrations (`Persistence/Migrations/Postgres/`) applied automatically via `MigrateAsync()`. Configure `ConnectionStrings:PostgresConnection` in your gitignored `backend/src/EkubCircle.API/appsettings.Development.json` (or via environment variable `ConnectionStrings__PostgresConnection`).
+- **SQLite Fallback (Non-Production Only)**: If PostgreSQL is unavailable in Development/Testing, the backend can fall back to local SQLite (`ekubcircle.db`). Production mode enforces strict PostgreSQL availability (`Database:AllowSqliteFallback = false`).
+- **Verify migrations locally**:
+  ```powershell
+  dotnet ef migrations has-pending-model-changes --context EkubDbContext --project backend/src/EkubCircle.Infrastructure --startup-project backend/src/EkubCircle.API --configuration Release
+  dotnet ef migrations has-pending-model-changes --context PostgresEkubDbContext --project backend/src/EkubCircle.Infrastructure --startup-project backend/src/EkubCircle.API --configuration Release
   ```
-  *(Note: All credentials, passwords, and `.env` files are strictly excluded from git tracking by `.gitignore`)*.
+  *(Note: All credentials, passwords, `appsettings.Development.json`, `*.db`, and `.env` files are strictly excluded from git tracking by `.gitignore`)*.
 
 ---
 
-## 📱 Wireframe Coverage
+## 📱 Application Routes
 
-The frontend faithfully implements 100% of the challenge wireframes:
-
-| Screen | Route | Purpose & Capabilities | Wireframe Alignment |
-|:---|:---|:---|:---:|
-| **Authentication** | `/login` | Sign-in and registration with 1-click persona quick-switcher for judges. | **Screen 1** |
-| **Circle Creation** | `/circles/create` | Organizer sets circle name, contribution in Birr, and meeting frequency label. | **Screen 2** |
-| **Forming Circle & Roster** | `/circles/:id/members` | Add members by email, review incoming requests, remove members during forming stage. | **Screen 3** |
-| **Start Circle Modal** | `/circles/:id` | Irreversible confirmation: locks member list, fixes deterministic payout order, generates rounds. | **Screen 4** |
-| **Join Requests & Invites** | `/join-requests` | Self-service membership requests and organizer invitation management. | **Screen 5** |
-| **Member Home Ledger** | `/dashboard` | Primary dashboard: active round, current receiver, pot so far, **PAID/UNPAID** badge with 1-click contribution, and **YES/NO** pot receipt flag. | **Screen 6** |
-| **Current Round Status** | `/circles/:id/round` | Live pot progress, member payment checklist, **Fair Draw Simulator**, and payout execution. | **Screens 7–10** |
-| **Round & Winner History** | `/circles/:id/history` | Historical audit of member contributions, late payment indicators, and completed payout rounds. | **Screen 11** |
-| **Audit Notifications** | `/notifications` | Live event audit trail of invitations, contributions, round starts, and pot disbursements. | **Screen 12** |
-| **Completed Circle Summary** | `/circles/:id/summary` | Completed circle audit report displaying total pot disbursed, rotation history, and member metrics. | **Screen 13** |
+| Screen | Route | Purpose & Capabilities |
+|:---|:---|:---|
+| **Authentication** | `/login` | Split-screen sign-in and account registration backed by real JWT auth. |
+| **Circle Creation** | `/circles/create` | 3-step wizard for circle rules, fees, meeting schedule, visibility, and initial roster. |
+| **Forming Circle & Roster** | `/circles/:id/members` | Add members by email, reorder payout turns, review requests, remove members while forming. |
+| **Circle Overview & Activity** | `/circles/:id` | Lifecycle controls (start, pause/resume, cancel/refund, leave), invite codes, discussion board, and audit trail. |
+| **Join Requests & Invites** | `/join-requests` | Self-service membership requests and organizer invitation management. |
+| **Member Home Ledger** | `/dashboard` | Active round snapshot, current receiver, pot progress, contribution status/reference input, and quick shortcuts. |
+| **Current Round Status** | `/circles/:id/round` | Live pot progress, member payment checklist, receipt proof links, winner draw, and payout disbursement. |
+| **Round & Winner History** | `/circles/:id/history` | Filterable contribution ledger, CSV export, print view, penalties, and completed payout rounds. |
+| **Audit Notifications** | `/notifications` | Live alerts for payments, payouts, invitations, refunds, and reminders with mark-all-read and smart routing. |
+| **Completed Circle Summary** | `/circles/:id/summary` | Audit summary report displaying total disbursed pot, winner rotation, and member compliance. |
+| **Discover Marketplace** | `/discover` | Browse open public forming circles and join private groups by invite code. |
+| **Wallet Ledger** | `/wallet` | Balance summary, refund/fee metrics, destination account withdrawals, and CSV export. |
+| **Financial Analytics** | `/analytics` | Live KPIs, monthly volume chart with scale labels, channel breakdown, and circle progress. |
+| **Account Profile** | `/profile` | Avatar preview, reliability metrics, theme/language persistence, password change, and sign out. |
 
 ---
 
@@ -359,7 +366,7 @@ The frontend faithfully implements 100% of the challenge wireframes:
 - `GET /api/circles/{id}/rounds/current` — Current open round details, receiver info, member checklist, pot calculation
 - `GET /api/circles/{id}/rounds` — List all rounds and payout statuses
 - `POST /api/rounds/{roundId}/payout` — Execute pot payout (enforces 100% payment gate & single receipt rule)
-- `POST /api/rounds/{roundId}/draw` — Cryptographically fair draw simulator (disqualifies unpaid members)
+- `POST /api/rounds/{roundId}/draw` — Cryptographically fair winner draw (disqualifies unpaid and prior winners)
 
 ### Payments (`/api/payments`)
 - `POST /api/payments` — Record member contribution (prevents duplicate payments, supports `IsLate` flag)
@@ -378,8 +385,8 @@ The frontend faithfully implements 100% of the challenge wireframes:
 
 ### Digital Wallet (`/api/wallet`)
 - `GET /api/wallet?type={All|Deposit|Withdrawal|Contribution|Payout}` — Real DB wallet summary & balance
-- `POST /api/wallet/deposit` — Record simulated top-up (Telebirr, Chapa, CBEBirr, Bank, Cash)
-- `POST /api/wallet/withdraw` — Process cashout with balance protection
+- `POST /api/wallet/deposit` — Record wallet deposit (`Wallet:AllowDirectDeposits` defaults to `false` for production safety)
+- `POST /api/wallet/withdraw` — Process cashout with balance protection and persisted `DestinationAccount`
 
 ### Analytics & Discovery
 - `GET /api/analytics/overview` — Live KPIs, on-time payment rate, channel breakdown & monthly volume
@@ -406,4 +413,4 @@ The frontend faithfully implements 100% of the challenge wireframes:
 
 ## 📄 License & Attribution
 
-This project is licensed under the **MIT License**. Developed for the **QIYAS Full-Stack Development Hackathon 2026** to showcase modern software engineering best practices applied to traditional Ethiopian community finance.
+This project is licensed under the **MIT License**. Built to showcase modern software engineering practices applied to traditional Ethiopian community finance.

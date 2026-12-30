@@ -4,12 +4,12 @@ import { RouterModule } from '@angular/router';
 import { CircleService } from '../../../core/services';
 import { CircleSummary } from '../../../core/models';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent, CircleNavTabsComponent } from '../../../shared';
 
 @Component({
   selector: 'app-circle-summary',
   standalone: true,
-  imports: [CommonModule, RouterModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe],
+  imports: [CommonModule, RouterModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent, CircleNavTabsComponent],
   templateUrl: './circle-summary.component.html',
   styleUrls: ['./circle-summary.component.css']
 })

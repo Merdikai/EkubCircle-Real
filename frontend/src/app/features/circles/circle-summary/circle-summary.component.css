@@ -1,3 +1,25 @@
+.summary-badge-group {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.icon-heading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.empty-inline-msg {
+  padding: 16px 0;
+}
+.empty-cell-msg {
+  text-align: center;
+  padding: 16px;
+}
+.summary-empty-state {
+  padding: 40px 24px;
+  text-align: center;
+}
 .circle-summary-page {
   display: flex;
   flex-direction: column;

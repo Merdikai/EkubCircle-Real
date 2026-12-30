@@ -16,6 +16,7 @@
       <p>Loading circle details...</p>
     </div>
   } @else if (circle()) {
+    <app-circle-nav-tabs [circleId]="circle()!.id"></app-circle-nav-tabs>
     <div class="overview-grid">
       <!-- Main Column: Group Details Card -->
       <div class="group-details-card">
@@ -55,33 +56,39 @@
           </div>
 
           <!-- Circle Lifecycle Action Bar -->
-          @if (isOrganizerOrAdmin() || canLeaveCircle()) {
+          @if (isOrganizer() || canLeaveCircle()) {
             <div class="lifecycle-actions-bar">
-              @if (isOrganizerOrAdmin() && circle()!.status === 'Forming') {
+              @if (isOrganizer() && circle()!.status === 'Forming') {
                 <button type="button" class="btn btn-primary btn-sm" (click)="openStartCircleModal()">
-                  Start Circle & Lock Roster
+                  <app-ekub-icon name="play" [size]="14"></app-ekub-icon>
+                  <span>Start Circle & Lock Roster</span>
                 </button>
                 <button type="button" class="btn btn-outline btn-sm" (click)="openEditModal()">
-                  Edit Settings
+                  <app-ekub-icon name="edit" [size]="14"></app-ekub-icon>
+                  <span>Edit Settings</span>
                 </button>
                 @if (isCreator()) {
                   <button type="button" class="btn btn-danger-outline btn-sm" (click)="deleteFormingCircle()">
-                    Delete Circle
+                    <app-ekub-icon name="trash" [size]="14"></app-ekub-icon>
+                    <span>Delete Circle</span>
                   </button>
                 }
-              } @else if (isOrganizerOrAdmin() && (circle()!.status === 'Active' || circle()!.status === 'Paused')) {
-                <button type="button" class="btn btn-outline btn-sm" (click)="togglePause()">
-                  {{ circle()!.status === 'Paused' ? '▶ Resume Circle' : '⏸ Pause Circle' }}
+              } @else if (isOrganizer() && (circle()!.status === 'Active' || circle()!.status === 'Paused')) {
+                <button type="button" class="btn btn-outline btn-sm" [disabled]="isTogglingPause()" (click)="isPauseModalOpen.set(true)">
+                  <app-ekub-icon [name]="circle()!.status === 'Paused' ? 'play' : 'pause'" [size]="14"></app-ekub-icon>
+                  <span>{{ circle()!.status === 'Paused' ? 'Resume Circle' : 'Pause Circle' }}</span>
                 </button>
                 @if (isCreator()) {
                   <button type="button" class="btn btn-danger-outline btn-sm" (click)="isCancelModalOpen.set(true)">
-                    Cancel Circle & Refund
+                    <app-ekub-icon name="x" [size]="14"></app-ekub-icon>
+                    <span>Cancel Circle & Refund</span>
                   </button>
                 }
               }
               @if (canLeaveCircle()) {
                 <button type="button" class="btn btn-danger-outline btn-sm" (click)="isLeaveModalOpen.set(true)">
-                  Leave Circle
+                  <app-ekub-icon name="logout" [size]="14"></app-ekub-icon>
+                  <span>Leave Circle</span>
                 </button>
               }
             </div>
@@ -93,9 +100,11 @@
               @if (circle()!.inviteCode) {
                 <div class="invite-code-group">
                   <button type="button" class="btn btn-soft btn-sm" (click)="copyInviteCode()" title="Copy shareable invite code">
-                    <span>🔑 Code: <strong>{{ circle()!.inviteCode }}</strong></span>
+                    <app-ekub-icon name="key" [size]="14"></app-ekub-icon>
+                    <span>Code: <strong>{{ circle()!.inviteCode }}</strong></span>
+                    <app-ekub-icon name="copy" [size]="13"></app-ekub-icon>
                   </button>
-                  @if (isOrganizerOrAdmin() && circle()!.status !== 'Completed' && circle()!.status !== 'Cancelled') {
+                  @if (isOrganizer() && circle()!.status !== 'Completed' && circle()!.status !== 'Cancelled') {
                     <button
                       type="button"
                       class="btn btn-outline btn-icon btn-sm"
@@ -103,13 +112,13 @@
                       title="Regenerate invite code"
                       aria-label="Regenerate invite code"
                     >
-                      ↻
+                      <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
                     </button>
                   }
                 </div>
               }
               @if (circle()!.meetingLocation) {
-                <span class="badge badge-info">📍 {{ circle()!.meetingLocation }}</span>
+                <span class="badge badge-info"><app-ekub-icon name="map-pin" [size]="12"></app-ekub-icon> {{ circle()!.meetingLocation }}</span>
               }
               @if ((circle()!.lateFeePercent ?? 0) > 0) {
                 <span class="badge badge-warning">Late Fee: {{ circle()!.lateFeePercent }}% ({{ circle()!.gracePeriodHours ?? 24 }}h grace)</span>
@@ -170,7 +179,9 @@
                     {{ getInitials(m.fullName) }}
                   </div>
                   @if (m.hasReceived) {
-                    <span class="received-badge" title="Already received pot">✓</span>
+                    <span class="received-badge" title="Already received pot">
+                      <app-ekub-icon name="check" [size]="10" [strokeWidth]="3"></app-ekub-icon>
+                    </span>
                   }
                 </div>
               }
@@ -191,21 +202,21 @@
             </a>
           } @else if (circle()!.status === 'Paused') {
             <div class="state-banner state-warning">
-              <p>⏸ This Ekub circle is temporarily paused. Contributions and payouts resume once the organizer re-opens it.</p>
+              <p><app-ekub-icon name="pause" [size]="15"></app-ekub-icon> This Ekub circle is temporarily paused. Contributions and payouts resume once the organizer re-opens it.</p>
               <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
                 View Contribution History
               </a>
             </div>
           } @else if (circle()!.status === 'Cancelled') {
             <div class="state-banner state-danger">
-              <p>✕ This Ekub circle was cancelled. Confirmed open-round contributions have been refunded to member wallets.</p>
+              <p><app-ekub-icon name="x" [size]="15"></app-ekub-icon> This Ekub circle was cancelled. Wallet-paid open-round contributions were refunded to member wallets; external-channel payments are flagged for manual organizer refund.</p>
               <a [routerLink]="['/circles', circle()!.id, 'history']" class="btn btn-outline btn-sm">
                 View Audit History
               </a>
             </div>
           } @else if (circle()!.status === 'Completed') {
             <div class="state-banner state-success">
-              <p>🎉 This Ekub circle has successfully completed all rounds!</p>
+              <p><app-ekub-icon name="trophy" [size]="16"></app-ekub-icon> This Ekub circle has successfully completed all rounds!</p>
               <div class="completed-actions-row">
                 <a [routerLink]="['/circles', circle()!.id, 'summary']" class="btn btn-primary btn-sm">
                   View Final Audit Report
@@ -266,7 +277,7 @@
     <!-- Discussion Board & Immutable Audit Trail -->
     <app-circle-activity-panel
       [circleId]="circle()!.id"
-      [isOrganizer]="isOrganizerOrAdmin()"
+      [isOrganizer]="isOrganizer()"
     ></app-circle-activity-panel>
   } @else {
     <div class="empty-state">
@@ -279,14 +290,14 @@
 
 <!-- Edit Forming Circle Settings Modal -->
 @if (isEditModalOpen() && circle()) {
-  <div class="edit-modal-backdrop" (click)="isEditModalOpen.set(false)">
+  <div class="edit-modal-backdrop" (click)="onEditBackdropClick()">
     <div class="edit-modal-card" role="dialog" aria-modal="true" aria-label="Edit circle settings" (click)="$event.stopPropagation()">
       <div class="edit-modal-header">
         <div>
           <h3>Edit Circle Settings</h3>
           <p class="text-muted">Changes are permitted while the circle is in Forming status.</p>
         </div>
-        <button type="button" class="btn btn-ghost btn-icon" aria-label="Close edit modal" (click)="isEditModalOpen.set(false)">&times;</button>
+        <button type="button" class="btn btn-ghost btn-icon" [disabled]="isSavingEdit()" aria-label="Close edit modal" (click)="onEditBackdropClick()">&times;</button>
       </div>
 
       <div class="edit-modal-body">
@@ -390,12 +401,23 @@
 <app-confirmation-modal
   [isOpen]="isCancelModalOpen()"
   title="Cancel Circle & Issue Refunds?"
-  [message]="'Cancel &quot;' + (circle()?.name || '') + '&quot;? Any confirmed contributions in open or drawn rounds will be refunded automatically to member wallets.'"
+  [message]="'Cancel &quot;' + (circle()?.name || '') + '&quot;? Wallet-paid open-round contributions will be refunded automatically to member wallets, and external-channel payments will be flagged for manual refund.'"
   confirmText="Cancel Circle"
   variant="danger"
   [isLoading]="isCancelling()"
   (confirm)="confirmCancelCircle()"
   (cancel)="isCancelModalOpen.set(false)"
+></app-confirmation-modal>
+
+<!-- Pause / Resume Circle Modal -->
+<app-confirmation-modal
+  [isOpen]="isPauseModalOpen()"
+  [title]="circle()?.status === 'Paused' ? 'Resume Ekub Circle?' : 'Pause Ekub Circle?'"
+  [message]="circle()?.status === 'Paused' ? 'Re-open contributions and round activity for &quot;' + (circle()?.name || '') + '&quot;?' : 'Temporarily freeze contributions and payouts for &quot;' + (circle()?.name || '') + '&quot; until you resume it.'"
+  [confirmText]="circle()?.status === 'Paused' ? 'Resume Circle' : 'Pause Circle'"
+  [isLoading]="isTogglingPause()"
+  (confirm)="confirmTogglePause()"
+  (cancel)="isPauseModalOpen.set(false)"
 ></app-confirmation-modal>
 
 <!-- Leave Forming Circle Modal -->

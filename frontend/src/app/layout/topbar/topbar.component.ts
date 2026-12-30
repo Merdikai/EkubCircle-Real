@@ -2,14 +2,14 @@ import { Component, inject, signal, computed, output, OnInit, OnDestroy, HostLis
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
-import { AuthService, DEMO_USERS, NotificationService, LanguageService, ThemeService, CircleService } from '../../core/services';
-import { User, EkubNotification, Circle } from '../../core/models';
-import { EthiopianDatePipe } from '../../shared';
+import { AuthService, NotificationService, LanguageService, ThemeService, CircleService } from '../../core/services';
+import { EkubNotification, Circle } from '../../core/models';
+import { EthiopianDatePipe, EkubIconComponent, ToastService } from '../../shared';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EthiopianDatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, EthiopianDatePipe, EkubIconComponent],
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css']
 })
@@ -19,11 +19,11 @@ export class TopbarComponent implements OnInit, OnDestroy {
   languageService = inject(LanguageService);
   themeService = inject(ThemeService);
   private circleService = inject(CircleService);
+  private toastService = inject(ToastService);
   private elementRef = inject(ElementRef);
   router = inject(Router);
 
   menuToggle = output<void>();
-  mobilePreviewToggle = output<void>();
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
@@ -44,11 +44,18 @@ export class TopbarComponent implements OnInit, OnDestroy {
   showUserMenu = signal(false);
   showNotifications = signal(false);
   showSearchResults = signal(false);
+  isMarkingAll = signal(false);
   searchQuery = signal('');
   allCircles = signal<Circle[]>([]);
-  demoUsers = DEMO_USERS;
 
   unreadCount = this.notificationService.unreadCount;
+
+  userInitials = computed(() => {
+    const name = this.authService.currentUser()?.fullName?.trim();
+    if (!name) return 'U';
+    const parts = name.split(/\s+/);
+    return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+  });
 
   filteredSearchResults = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -64,21 +71,22 @@ export class TopbarComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     if (this.authService.isAuthenticated()) {
-      this.notificationService.getNotifications().subscribe();
-      this.circleService.getCircles().subscribe({
-        next: list => this.allCircles.set(list),
-        error: () => {}
-      });
+      this.notificationService.getNotifications().subscribe({ error: () => {} });
+      this.refreshSearchCircles();
     }
+  }
+
+  private refreshSearchCircles(): void {
+    this.circleService.getCircles().subscribe({
+      next: list => this.allCircles.set(list),
+      error: () => this.allCircles.set([])
+    });
   }
 
   onSearchFocus(): void {
     this.showSearchResults.set(true);
     if (this.authService.isAuthenticated()) {
-      this.circleService.getCircles().subscribe({
-        next: list => this.allCircles.set(list),
-        error: () => {}
-      });
+      this.refreshSearchCircles();
     }
   }
 
@@ -111,31 +119,38 @@ export class TopbarComponent implements OnInit, OnDestroy {
     this.showNotifications.update(v => !v);
     this.showUserMenu.set(false);
     if (this.showNotifications()) {
-      this.notificationService.getNotifications().subscribe();
+      this.notificationService.getNotifications().subscribe({
+        error: () => this.toastService.error('Notifications', 'Could not refresh notifications.')
+      });
     }
   }
 
-  markAsRead(item: EkubNotification): void {
-    if (item.isRead) return;
-    this.notificationService.markAsRead(item.id).subscribe();
+  openNotification(item: EkubNotification): void {
+    if (!item.isRead) {
+      this.notificationService.markAsRead(item.id).subscribe({ error: () => {} });
+    }
+    this.showNotifications.set(false);
+    if (item.type?.toLowerCase().includes('wallet')) {
+      this.router.navigate(['/wallet']);
+    } else if (item.type === 'JoinRequest') {
+      this.router.navigate(['/join-requests']);
+    } else if (item.relatedEntityId) {
+      this.router.navigate(['/circles', item.relatedEntityId]);
+    } else {
+      this.router.navigate(['/notifications']);
+    }
   }
 
-  switchUser(user: User): void {
-    this.authService.loginWithDemoUser(user).subscribe({
+  markAllAsRead(): void {
+    this.isMarkingAll.set(true);
+    this.notificationService.markAllAsRead().subscribe({
       next: () => {
-        this.showUserMenu.set(false);
-        this.allCircles.set([]);
-        this.circleService.getCircles().subscribe({
-          next: list => this.allCircles.set(list),
-          error: () => {}
-        });
-        this.notificationService.getNotifications().subscribe({ error: () => {} });
-        this.router.navigateByUrl('/login', { skipLocationChange: true }).then(() => {
-          this.router.navigate(['/dashboard']);
-        });
+        this.isMarkingAll.set(false);
+        this.toastService.success('Updated', 'All notifications marked as read.');
       },
       error: () => {
-        this.showUserMenu.set(false);
+        this.isMarkingAll.set(false);
+        this.toastService.error('Error', 'Could not mark notifications as read.');
       }
     });
   }

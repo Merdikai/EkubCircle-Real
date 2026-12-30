@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using EkubCircle.Application.Common.Interfaces;
 using EkubCircle.Domain.Entities;
 using EkubCircle.Domain.Enums;
-using EkubCircle.Infrastructure.Persistence.Context;
 
 namespace EkubCircle.API.Services;
 
@@ -38,7 +38,7 @@ public class DueDateReminderHostedService : BackgroundService
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Error while sending Ekub due-date reminders.");
+                _logger.LogError(ex, "Error while sending Ekub due-date reminders.");
             }
 
             await Task.Delay(Interval, stoppingToken);
@@ -48,7 +48,7 @@ public class DueDateReminderHostedService : BackgroundService
     private async Task SendUpcomingRemindersAsync(CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<EkubDbContext>();
+        var db = scope.ServiceProvider.GetRequiredService<IEkubDbContext>();
 
         var now = DateTime.UtcNow;
         var windowEnd = now.AddHours(24);
@@ -65,6 +65,18 @@ public class DueDateReminderHostedService : BackgroundService
                 && r.Circle.Status == CircleStatus.Active)
             .ToListAsync(ct);
 
+        if (openRounds.Count == 0) return;
+
+        var circleIds = openRounds.Select(r => r.CircleId).Distinct().ToList();
+        var recentReminders = await db.Notifications
+            .AsNoTracking()
+            .Where(n => n.Type == "DueDateReminder"
+                && n.RelatedEntityId.HasValue
+                && circleIds.Contains(n.RelatedEntityId.Value)
+                && n.CreatedAt >= dedupCutoff)
+            .Select(n => new { n.UserId, CircleId = n.RelatedEntityId!.Value, n.Message })
+            .ToListAsync(ct);
+
         var created = 0;
         foreach (var round in openRounds)
         {
@@ -73,13 +85,13 @@ public class DueDateReminderHostedService : BackgroundService
                 .Select(p => p.MemberId)
                 .ToHashSet();
 
+            var roundMarker = $"Round #{round.RoundNumber} ";
             foreach (var member in round.Circle!.Members.Where(m => !paidMemberIds.Contains(m.Id)))
             {
-                var alreadyReminded = await db.Notifications.AnyAsync(n =>
+                var alreadyReminded = recentReminders.Any(n =>
                     n.UserId == member.UserId
-                    && n.Type == "DueDateReminder"
-                    && n.RelatedEntityId == round.CircleId
-                    && n.CreatedAt >= dedupCutoff, ct);
+                    && n.CircleId == round.CircleId
+                    && n.Message.Contains(roundMarker, StringComparison.Ordinal));
 
                 if (!alreadyReminded)
                 {

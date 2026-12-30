@@ -15,6 +15,7 @@ export interface CurrentRoundMember {
   paidAt?: string | null;
   paymentMethod?: string | null;
   transactionReference?: string | null;
+  receiptUrl?: string | null;
   notes?: string | null;
   rejectionReason?: string | null;
   isLate: boolean;

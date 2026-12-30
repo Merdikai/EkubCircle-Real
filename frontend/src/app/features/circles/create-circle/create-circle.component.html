@@ -70,6 +70,9 @@
               <div class="form-group">
                 <label for="maxMembers" class="form-label">Max Members</label>
                 <input id="maxMembers" type="number" min="2" max="200" formControlName="maxMembers" class="form-control-input" />
+                @if (circleForm.get('maxMembers')?.invalid && circleForm.get('maxMembers')?.touched) {
+                  <span class="field-error">Enter between 2 and 200 members.</span>
+                }
               </div>
               <label class="checkbox-inline-label">
                 <input type="checkbox" formControlName="isPublic" />
@@ -86,6 +89,9 @@
                 placeholder="e.g. 1,000"
                 class="form-control-input"
               />
+              @if (circleForm.get('contributionAmount')?.invalid && circleForm.get('contributionAmount')?.touched) {
+                <span class="field-error">Minimum contribution amount is ETB 100.</span>
+              }
               <span class="field-hint">Fixed amount each member contributes per round. Projected pot: <strong>ETB {{ ((circleForm.get('contributionAmount')?.value || 0) * (circleForm.get('maxMembers')?.value || 2)) | number:'1.0-0' }}</strong>.</span>
             </div>
 
@@ -93,14 +99,23 @@
               <div class="form-group">
                 <label for="gracePeriodHours" class="form-label">Grace Period (hrs)</label>
                 <input id="gracePeriodHours" type="number" min="0" max="720" formControlName="gracePeriodHours" class="form-control-input" />
+                @if (circleForm.get('gracePeriodHours')?.invalid && circleForm.get('gracePeriodHours')?.touched) {
+                  <span class="field-error">0 to 720 hours.</span>
+                }
               </div>
               <div class="form-group">
                 <label for="lateFeePercent" class="form-label">Late Fee (%)</label>
                 <input id="lateFeePercent" type="number" min="0" max="25" step="0.5" formControlName="lateFeePercent" class="form-control-input" />
+                @if (circleForm.get('lateFeePercent')?.invalid && circleForm.get('lateFeePercent')?.touched) {
+                  <span class="field-error">0% to 25%.</span>
+                }
               </div>
               <div class="form-group">
                 <label for="organizerFeePercent" class="form-label">Organizer Fee (%)</label>
                 <input id="organizerFeePercent" type="number" min="0" max="15" step="0.5" formControlName="organizerFeePercent" class="form-control-input" />
+                @if (circleForm.get('organizerFeePercent')?.invalid && circleForm.get('organizerFeePercent')?.touched) {
+                  <span class="field-error">0% to 15%.</span>
+                }
               </div>
             </div>
 
@@ -142,7 +157,7 @@
           <div class="step-content">
             <h4 class="sub-step-title">Invite Initial Members</h4>
             <p class="sub-step-desc">
-              The organizer is automatically Member #1. Add phone numbers or emails of friends to invite.
+              You are automatically Member #1 (Organizer). Enter the registered member email addresses of friends or colleagues to add ({{ invitedMembers().length }} / {{ circleForm.get('maxMembers')?.value || 10 }}).
             </p>
 
             <div class="add-member-bar">
@@ -151,8 +166,8 @@
                 [value]="newMemberInput()"
                 (input)="newMemberInput.set($any($event.target).value)"
                 (keyup.enter)="addMember()"
-                placeholder="Enter registered member email (e.g. member1@ekub.local)"
-                aria-label="Member email address to invite"
+                placeholder="name@example.com"
+                aria-label="Registered member email address to invite"
                 class="form-control-input"
               />
               <button type="button" class="btn btn-secondary" (click)="addMember()">Add</button>
@@ -185,6 +200,16 @@
                 <span class="review-val font-bold">{{ circleForm.get('name')?.value }}</span>
               </div>
               <div class="review-row">
+                <span class="review-label">Category & Visibility:</span>
+                <span class="review-val">{{ circleForm.get('category')?.value }} • {{ circleForm.get('isPublic')?.value ? 'Public (Discover)' : 'Private (Invite Only)' }}</span>
+              </div>
+              @if (circleForm.get('description')?.value) {
+                <div class="review-row">
+                  <span class="review-label">Description:</span>
+                  <span class="review-val">{{ circleForm.get('description')?.value }}</span>
+                </div>
+              }
+              <div class="review-row">
                 <span class="review-label">Fixed Contribution:</span>
                 <span class="review-val font-bold text-burgundy">ETB {{ circleForm.get('contributionAmount')?.value }} / round</span>
               </div>
@@ -206,13 +231,19 @@
                   <span class="review-val">{{ circleForm.get('meetingLocation')?.value }}</span>
                 </div>
               }
+              @if (circleForm.get('rules')?.value) {
+                <div class="review-row">
+                  <span class="review-label">Charter / Rules:</span>
+                  <span class="review-val">{{ circleForm.get('rules')?.value }}</span>
+                </div>
+              }
               <div class="review-row">
                 <span class="review-label">Meeting Schedule:</span>
                 <span class="review-val">{{ circleForm.get('meetingLabel')?.value }}</span>
               </div>
               <div class="review-row">
-                <span class="review-label">Initial Members:</span>
-                <span class="review-val">{{ invitedMembers().length }} Members</span>
+                <span class="review-label">Initial Roster ({{ invitedMembers().length }}):</span>
+                <span class="review-val">{{ invitedMembers().join(', ') }}</span>
               </div>
             </div>
 
@@ -229,13 +260,16 @@
 
         <!-- Wizard Navigation Actions -->
         <div class="wizard-actions">
-          @if (currentStep() > 1) {
+          @if (currentStep() === 1) {
+            <a routerLink="/circles" class="btn btn-outline">Cancel</a>
+          } @else {
             <button type="button" class="btn btn-outline" (click)="prevStep()">Back</button>
           }
 
           @if (currentStep() < 3) {
             <button type="button" class="btn btn-primary btn-next" (click)="nextStep()">
-              Next
+              <span>Next</span>
+              <app-ekub-icon name="arrow-right" [size]="15"></app-ekub-icon>
             </button>
           } @else {
             <button type="button" class="btn btn-primary btn-next" (click)="submitCircle()" [disabled]="isLoading()">
@@ -250,7 +284,7 @@
       </form>
     </div>
 
-    <!-- Right Side Branding Banner (Matching Mockup Image) -->
+    <!-- Right Side Heritage Branding Panel -->
     <div class="wizard-side-banner">
       <div class="banner-top-amharic">
         <h2 class="amharic-title">እቁብ</h2>

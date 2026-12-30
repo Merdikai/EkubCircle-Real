@@ -424,7 +424,26 @@
   font-weight: 700;
 }
 
+.roster-note,
+.roster-rejection,
+.receipt-link {
+  font-size: 11.5px;
+  margin-top: 2px;
+}
+.roster-note { color: var(--color-text-muted); }
+.roster-rejection { color: var(--color-status-danger); font-weight: 600; }
+.receipt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary);
+  font-weight: 600;
+}
+.reject-label { display: block; margin-bottom: 6px; }
 .channel-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin-top: 8px;
   border-radius: var(--radius-sm);
   padding: 10px 12px;
