@@ -82,20 +82,18 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
         var previousReceiverId = round.WinnerMemberId;
 
         var drawnTimestamp = DateTime.UtcNow;
-        round.WinnerMemberId = winner.Id;
-        round.DrawnAt = drawnTimestamp;
-        round.ConcurrencyVersion++;
 
         // Real-world Ekub rotation integrity: if the drawn winner was scheduled for a future pending round,
-        // swap that future round to the displaced member so every member still receives the pot exactly once!
+        // swap that future round to the displaced member inside a transaction so the filtered unique index
+        // IX_Rounds_CircleId_WinnerMemberId is never violated mid-update on SQLite or PostgreSQL.
         CircleMember? displacedMember = null;
+        Round? displacedFutureRound = null;
         if (previousReceiverId.HasValue && previousReceiverId.Value != winner.Id)
         {
-            var displacedFutureRound = circle.Rounds
+            displacedFutureRound = circle.Rounds
                 .FirstOrDefault(r => r.Id != round.Id && r.Status == RoundStatus.Pending && r.WinnerMemberId == winner.Id);
             if (displacedFutureRound != null)
             {
-                displacedFutureRound.WinnerMemberId = previousReceiverId.Value;
                 displacedMember = circle.Members.FirstOrDefault(m => m.Id == previousReceiverId.Value);
                 if (displacedMember != null)
                 {
@@ -148,7 +146,48 @@ public class DrawRoundWinnerCommandHandler : IRequestHandler<DrawRoundWinnerComm
             CreatedAt = drawnTimestamp
         });
 
-        await _context.SaveChangesAsync(cancellationToken);
+        if (displacedFutureRound != null && previousReceiverId.HasValue)
+        {
+            Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction? tx = null;
+            if (_context is DbContext dbCtx &&
+                !string.Equals(dbCtx.Database.ProviderName, "Microsoft.EntityFrameworkCore.InMemory", StringComparison.OrdinalIgnoreCase))
+            {
+                tx = await dbCtx.Database.BeginTransactionAsync(cancellationToken);
+            }
+
+            try
+            {
+                displacedFutureRound.WinnerMemberId = null;
+                round.WinnerMemberId = null;
+                await _context.SaveChangesAsync(cancellationToken);
+
+                round.WinnerMemberId = winner.Id;
+                round.DrawnAt = drawnTimestamp;
+                round.ConcurrencyVersion++;
+                displacedFutureRound.WinnerMemberId = previousReceiverId.Value;
+                displacedFutureRound.ConcurrencyVersion++;
+                await _context.SaveChangesAsync(cancellationToken);
+
+                if (tx != null)
+                {
+                    await tx.CommitAsync(cancellationToken);
+                }
+            }
+            finally
+            {
+                if (tx != null)
+                {
+                    await tx.DisposeAsync();
+                }
+            }
+        }
+        else
+        {
+            round.WinnerMemberId = winner.Id;
+            round.DrawnAt = drawnTimestamp;
+            round.ConcurrencyVersion++;
+            await _context.SaveChangesAsync(cancellationToken);
+        }
 
         return new DrawWinnerDto
         {
