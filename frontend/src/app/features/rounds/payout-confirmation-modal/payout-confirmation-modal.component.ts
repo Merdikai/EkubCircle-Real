@@ -1,12 +1,12 @@
 import { Component, input, output, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Round, Circle } from '../../../core/models';
-import { EtbCurrencyPipe } from '../../../shared';
+import { EtbCurrencyPipe, EkubIconComponent } from '../../../shared';
 
 @Component({
   selector: 'app-payout-confirmation-modal',
   standalone: true,
-  imports: [CommonModule, EtbCurrencyPipe],
+  imports: [CommonModule, EtbCurrencyPipe, EkubIconComponent],
   templateUrl: './payout-confirmation-modal.component.html',
   styleUrls: ['./payout-confirmation-modal.component.css']
 })
