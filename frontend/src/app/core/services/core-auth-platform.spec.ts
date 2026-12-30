@@ -83,12 +83,16 @@ describe('Core Platform Services (Notification, Language, Theme, Auth)', () => {
     expect(authService.normalizeRole('organizers')).toBe('Organizer');
     expect(authService.normalizeRole('user')).toBe('Member');
 
-    authService.setSession({
-      id: 7,
-      fullName: 'Test Org',
-      email: 'org@ekub.local',
-      role: 'Organizer',
-      createdAt: '2026-12-29T00:00:00Z'
+    authService.setAuthenticatedSession({
+      token: 'jwt-test-token',
+      expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+      user: {
+        id: 7,
+        fullName: 'Test Org',
+        email: 'org@ekub.local',
+        role: 'Organizer',
+        createdAt: '2026-12-29T00:00:00Z'
+      }
     });
     expect(authService.isAuthenticated()).toBe(true);
     expect(authService.isOrganizerOf({ createdByUserId: 7 })).toBe(true);
