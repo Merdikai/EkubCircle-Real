@@ -80,14 +80,15 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             throw new InvalidOperationException($"Member '{receiver.User?.FullName}' has already received a pot payout in this circle.");
         }
 
-        // Execute Payout with organizer service fee calculation
+        // Execute Payout with organizer service fee calculation (waive fee if organizer wins their own round)
         var now = DateTime.UtcNow;
         var totalPot = confirmedContributions.Sum(c => c.Amount);
-        var feeAmount = circle.OrganizerFeePercent > 0m
+        var receiverIsOrganizer = receiver.UserId == circle.CreatedByUserId;
+        var feeAmount = (!receiverIsOrganizer && circle.OrganizerFeePercent > 0m)
             ? Math.Round(totalPot * circle.OrganizerFeePercent / 100m, 2)
             : 0m;
         var netPayout = Math.Max(0m, totalPot - feeAmount);
-        var payoutRef = $"PAY-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+        var payoutRef = $"PAY-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
         round.PotAmount = totalPot;
         round.FeeAmount = feeAmount;
@@ -131,6 +132,7 @@ public class ExecutePayoutCommandHandler : IRequestHandler<ExecutePayoutCommand,
             foreach (var m in circle.Members.Where(m => m.User != null))
             {
                 m.User!.CompletedCirclesCount++;
+                m.User!.ConcurrencyVersion++;
             }
         }
 
