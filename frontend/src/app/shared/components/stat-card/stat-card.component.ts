@@ -76,9 +76,9 @@ import { CommonModule } from '@angular/common';
 
     /* Theme Burgundy (Total Saved) */
     .theme-burgundy {
-      background: linear-gradient(135deg, #791e2a 0%, #63141f 100%);
+      background: var(--gradient-hero);
       color: #ffffff;
-      box-shadow: 0 8px 20px rgba(121, 30, 42, 0.22);
+      box-shadow: var(--shadow-btn-primary);
     }
     .theme-burgundy .stat-icon-wrap {
       background: rgba(255, 255, 255, 0.15);
@@ -88,9 +88,9 @@ import { CommonModule } from '@angular/common';
 
     /* Theme Blue (Available Balance) */
     .theme-blue {
-      background: linear-gradient(135deg, #3b6b91 0%, #2f5675 100%);
+      background: var(--cover-blue);
       color: #ffffff;
-      box-shadow: 0 8px 20px rgba(59, 107, 145, 0.22);
+      box-shadow: var(--shadow-md);
     }
     .theme-blue .stat-icon-wrap {
       background: rgba(255, 255, 255, 0.15);
@@ -100,7 +100,7 @@ import { CommonModule } from '@angular/common';
 
     /* Theme White (Default / Contributions / Active Groups) */
     .theme-white {
-      background: #ffffff;
+      background: var(--color-surface-card);
       color: var(--color-text-main);
       border: 1px solid var(--color-border-subtle);
       box-shadow: var(--shadow-card);
