@@ -1,25 +1,16 @@
 <header class="ekub-topbar">
-  <!-- Mobile / Tablet Hamburger Button -->
   <button
     type="button"
     class="icon-btn mobile-menu-btn"
     (click)="menuToggle.emit()"
     aria-label="Open navigation menu"
   >
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-      <line x1="3" y1="6" x2="21" y2="6"/>
-      <line x1="3" y1="12" x2="21" y2="12"/>
-      <line x1="3" y1="18" x2="21" y2="18"/>
-    </svg>
+    <app-ekub-icon name="menu" [size]="20"></app-ekub-icon>
   </button>
 
-  <!-- Search Bar -->
-  <div class="topbar-search" style="position: relative;">
+  <div class="topbar-search">
     <span class="search-icon">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="11" cy="11" r="8"/>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-      </svg>
+      <app-ekub-icon name="search" [size]="17"></app-ekub-icon>
     </span>
     <input
       type="text"
@@ -28,7 +19,7 @@
       (focus)="onSearchFocus()"
       (blur)="closeSearchDelayed()"
       [placeholder]="languageService.t().searchPlaceholder"
-      aria-label="Global search"
+      aria-label="Global circle search"
       class="search-input"
     />
     @if (showSearchResults() && searchQuery().trim().length > 0) {
@@ -51,9 +42,7 @@
     }
   </div>
 
-  <!-- Right Actions: Notifications & User Profile -->
   <div class="topbar-actions">
-    <!-- Dark / Light Theme Toggle -->
     <button
       type="button"
       class="icon-btn"
@@ -61,22 +50,9 @@
       [attr.aria-label]="themeService.isDark() ? 'Switch to light theme' : 'Switch to dark theme'"
       [title]="themeService.isDark() ? languageService.t().lightMode : languageService.t().darkMode"
     >
-      @if (themeService.isDark()) {
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="12" r="5"/>
-          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-        </svg>
-      } @else {
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-        </svg>
-      }
+      <app-ekub-icon [name]="themeService.isDark() ? 'sun' : 'moon'" [size]="18"></app-ekub-icon>
     </button>
 
-    <!-- Language Switcher (Amharic / English) -->
     <button
       type="button"
       class="btn btn-outline btn-sm lang-toggle-btn"
@@ -84,50 +60,55 @@
       [attr.aria-label]="languageService.isAmharic() ? 'Switch to English' : 'Switch to Amharic'"
       [title]="languageService.isAmharic() ? 'Switch to English' : 'Switch to Amharic (አማርኛ)'"
     >
-      @if (languageService.isAmharic()) {
-        <span class="lang-flag">🇪🇹</span><span class="lang-text"> አማርኛ</span>
-      } @else {
-        <span class="lang-flag">🇬🇧</span><span class="lang-text"> EN</span>
-      }
+      <app-ekub-icon name="globe" [size]="15"></app-ekub-icon>
+      <span class="lang-text">{{ languageService.isAmharic() ? 'አማ' : 'EN' }}</span>
     </button>
 
-    <!-- Mobile Mockups Preview Button -->
-    <button type="button" class="btn btn-outline btn-sm mobile-mockup-btn" (click)="mobilePreviewToggle.emit()" title="Mobile Preview">
-      <span>📱</span>
-      <span class="mockup-text">Mobile View</span>
-    </button>
-
-    <!-- Notification Bell -->
     <div class="notification-wrap">
-      <button type="button" class="icon-btn" (click)="toggleNotifications()" aria-label="Notifications" [attr.aria-expanded]="showNotifications()" aria-haspopup="true">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-        </svg>
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="toggleNotifications()"
+        aria-label="Notifications"
+        [attr.aria-expanded]="showNotifications()"
+        aria-haspopup="true"
+      >
+        <app-ekub-icon name="bell" [size]="19"></app-ekub-icon>
         @if (unreadCount() > 0) {
-          <span class="notification-badge">{{ unreadCount() }}</span>
+          <span class="notification-badge">{{ unreadCount() > 99 ? '99+' : unreadCount() }}</span>
         }
       </button>
 
-      <!-- Notifications Dropdown -->
       @if (showNotifications()) {
         <div class="dropdown-menu notifications-menu">
           <div class="menu-header">
-            <h4>Notifications</h4>
+            <h4>{{ languageService.t().notifications }}</h4>
             @if (unreadCount() > 0) {
-              <span class="badge badge-active">{{ unreadCount() }} New</span>
+              <button
+                type="button"
+                class="mark-read-link"
+                [disabled]="isMarkingAll()"
+                (click)="markAllAsRead()"
+              >
+                {{ isMarkingAll() ? 'Saving...' : 'Mark all read' }}
+              </button>
             }
           </div>
           @if (notificationService.notifications().length === 0) {
             <div class="notif-empty-row">
-              <p>No notifications yet</p>
+              <p>You're all caught up.</p>
             </div>
           } @else {
             <div class="notif-scroll-wrap">
-              @for (n of notificationService.notifications().slice(0, 5); track n.id) {
-                <button type="button" class="notification-item" [class.unread]="!n.isRead" (click)="markAsRead(n)" style="width: 100%; border: none; text-align: left; cursor: pointer;">
+              @for (n of notificationService.notifications().slice(0, 6); track n.id) {
+                <button
+                  type="button"
+                  class="notification-item"
+                  [class.unread]="!n.isRead"
+                  (click)="openNotification(n)"
+                >
                   @if (!n.isRead) {
-                    <div class="notif-dot"></div>
+                    <span class="notif-dot" aria-hidden="true"></span>
                   }
                   <div class="notif-content">
                     <p class="notif-title">{{ n.title }}</p>
@@ -139,7 +120,7 @@
             </div>
             <div class="menu-footer">
               <a routerLink="/notifications" (click)="showNotifications.set(false)" class="view-all-link">
-                View All Notifications &rarr;
+                View All Notifications
               </a>
             </div>
           }
@@ -147,59 +128,49 @@
       }
     </div>
 
-    <!-- User Profile Dropdown Pill -->
     <div class="user-profile-wrap">
-      <button type="button" class="user-pill-btn" (click)="toggleUserMenu()" [attr.aria-expanded]="showUserMenu()" aria-haspopup="true">
-        <img
-          [src]="authService.currentUser()?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'"
-          [alt]="authService.currentUser()?.fullName || 'User'"
-          class="user-avatar"
-        />
+      <button
+        type="button"
+        class="user-pill-btn"
+        (click)="toggleUserMenu()"
+        [attr.aria-expanded]="showUserMenu()"
+        aria-haspopup="true"
+      >
+        @if (authService.currentUser()?.avatarUrl) {
+          <img
+            [src]="authService.currentUser()!.avatarUrl"
+            [alt]="authService.currentUser()?.fullName || 'Account'"
+            class="user-avatar"
+          />
+        } @else {
+          <span class="avatar-initials user-avatar-init" aria-hidden="true">{{ userInitials() }}</span>
+        }
         <div class="user-name-col">
           <span class="user-name">{{ authService.currentUser()?.fullName || 'Member' }}</span>
           <span class="user-role-tag">{{ authService.currentUser()?.role || 'Member' }}</span>
         </div>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="chevron-icon">
-          <polyline points="6 9 12 15 18 9"/>
-        </svg>
+        <app-ekub-icon name="chevron-down" [size]="15" class="chevron-icon"></app-ekub-icon>
       </button>
 
-      <!-- User Menu Dropdown -->
       @if (showUserMenu()) {
         <div class="dropdown-menu user-dropdown">
-          <div class="menu-header">
-            <p class="small-label">Switch Persona (Judging Demo)</p>
-          </div>
-          <div class="user-switch-list">
-            @for (u of demoUsers; track u.id) {
-              <button
-                class="user-switch-option"
-                [class.selected]="u.id === authService.currentUser()?.id"
-                (click)="switchUser(u)"
-              >
-                <img [src]="u.avatarUrl" [alt]="u.fullName" class="mini-avatar" />
-                <div class="switch-info">
-                  <span class="switch-name">{{ u.fullName }}</span>
-                  <span class="switch-role">{{ u.role }}</span>
-                </div>
-              </button>
-            }
+          <div class="account-summary-head">
+            <strong class="account-name">{{ authService.currentUser()?.fullName }}</strong>
+            <span class="account-email">{{ authService.currentUser()?.email }}</span>
           </div>
           <div class="menu-divider"></div>
           <a routerLink="/profile" (click)="showUserMenu.set(false)" class="dropdown-item">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-            My Profile & Settings
+            <app-ekub-icon name="user" [size]="16"></app-ekub-icon>
+            <span>Profile & Security</span>
           </a>
-          <button class="dropdown-item logout-item" (click)="logout()">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-              <polyline points="16 17 21 12 16 7"/>
-              <line x1="21" y1="12" x2="9" y2="12"/>
-            </svg>
-            Sign Out
+          <a routerLink="/wallet" (click)="showUserMenu.set(false)" class="dropdown-item">
+            <app-ekub-icon name="wallet" [size]="16"></app-ekub-icon>
+            <span>Wallet Ledger</span>
+          </a>
+          <div class="menu-divider"></div>
+          <button type="button" class="dropdown-item logout-item" (click)="logout()">
+            <app-ekub-icon name="logout" [size]="16"></app-ekub-icon>
+            <span>Sign Out</span>
           </button>
         </div>
       }
