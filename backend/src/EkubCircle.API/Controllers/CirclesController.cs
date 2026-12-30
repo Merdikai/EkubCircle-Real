@@ -406,12 +406,16 @@ public class CirclesController : ApiControllerBase
         {
             var userId = GetCurrentUserId();
             var query = new GetCircleSummaryQuery(id, userId);
-            // Authorize via query handler before returning shared cached summary
-            var cacheKey = $"circle-summary-{id}";
+            // Authorize first, then return cached completed-circle summary when available
             var summary = await _sender.Send(query);
+            var cacheKey = $"circle-summary-{id}";
 
             if (string.Equals(summary.Status, "Completed", StringComparison.OrdinalIgnoreCase))
             {
+                if (_cache.TryGetValue<CircleSummaryDto>(cacheKey, out var cached) && cached != null)
+                {
+                    return Ok(cached);
+                }
                 _cache.Set(cacheKey, summary, TimeSpan.FromMinutes(10));
             }
             return Ok(summary);
