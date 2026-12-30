@@ -48,7 +48,7 @@ public class AuditLogsController : ApiControllerBase
             static string Esc(string? s)
             {
                 var raw = s ?? string.Empty;
-                if (raw.Length > 0 && raw[0] is '=' or '+' or '-' or '@' or '\t' or '\r') raw = "'" + raw;
+                if (raw.Length > 0 && raw[0] is '=' or '+' or '-' or '@' or '\t' or '\r' or '\n') raw = "'" + raw;
                 return $"\"{raw.Replace("\"", "\"\"")}\"";
             }
             sb.AppendLine($"{l.Id},{l.CircleId},{Esc(l.ActorName)},{Esc(l.Action)},{Esc(l.Severity)},{Esc(l.EntityType)},{l.EntityId},{l.CreatedAt:O},{Esc(l.Summary)}");
