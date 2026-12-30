@@ -11,6 +11,10 @@ public class EkubDbContext : DbContext, IEkubDbContext
     {
     }
 
+    protected EkubDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
     public DbSet<User> Users => Set<User>();
     public DbSet<Circle> Circles => Set<Circle>();
     public DbSet<CircleMember> CircleMembers => Set<CircleMember>();

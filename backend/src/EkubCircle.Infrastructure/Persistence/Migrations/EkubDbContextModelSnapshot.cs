@@ -193,6 +193,8 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_Circles_MaxMembers_Min2", "\"MaxMembers\" >= 2");
 
+                            t.HasCheckConstraint("CK_Circles_MinMembers_LTE_MaxMembers", "\"MinMembers\" <= \"MaxMembers\"");
+
                             t.HasCheckConstraint("CK_Circles_MinMembers_Min2", "\"MinMembers\" >= 2");
 
                             t.HasCheckConstraint("CK_Circles_OrganizerFeePercent_Range", "CAST(\"OrganizerFeePercent\" AS NUMERIC) >= 0 AND CAST(\"OrganizerFeePercent\" AS NUMERIC) <= 100");
@@ -555,6 +557,10 @@ namespace EkubCircle.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CircleId", "RoundNumber")
                         .IsUnique();
+
+                    b.HasIndex("CircleId", "WinnerMemberId")
+                        .IsUnique()
+                        .HasFilter("\"WinnerMemberId\" IS NOT NULL");
 
                     b.HasIndex("Status", "DueDate");
 

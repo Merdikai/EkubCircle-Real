@@ -55,7 +55,8 @@ public static class DependencyInjection
 
             if (postgresReady)
             {
-                services.AddDbContext<EkubDbContext>(options => options.UseNpgsql(connectionString));
+                services.AddDbContext<PostgresEkubDbContext>(options => options.UseNpgsql(connectionString));
+                services.AddScoped<EkubDbContext>(provider => provider.GetRequiredService<PostgresEkubDbContext>());
             }
             else
             {
