@@ -36,6 +36,8 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             PreferredLanguage = user.PreferredLanguage,
             AvatarUrl = user.AvatarUrl,
             Bio = user.Bio,
+            LatePaymentCount = user.LatePaymentCount,
+            CompletedCirclesCount = user.CompletedCirclesCount,
             LastLoginAt = user.LastLoginAt,
             CreatedAt = user.CreatedAt
         };

@@ -54,6 +54,8 @@ public class LoginUserCommandHandler : IRequestHandler<LoginUserCommand, AuthRes
                 PreferredLanguage = user.PreferredLanguage,
                 AvatarUrl = user.AvatarUrl,
                 Bio = user.Bio,
+                LatePaymentCount = user.LatePaymentCount,
+                CompletedCirclesCount = user.CompletedCirclesCount,
                 LastLoginAt = user.LastLoginAt,
                 CreatedAt = user.CreatedAt
             }
