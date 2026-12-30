@@ -5,12 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { CircleService, RoundService, PaymentService, LanguageService } from '../../../core/services';
 import { Circle, Round, Payment } from '../../../core/models';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService, EkubIconComponent, CircleNavTabsComponent } from '../../../shared';
 
 @Component({
   selector: 'app-round-history',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent, CircleNavTabsComponent],
   templateUrl: './round-history.component.html',
   styleUrls: ['./round-history.component.css']
 })
@@ -27,9 +27,11 @@ export class RoundHistoryComponent {
   rounds = signal<Round[]>([]);
   payments = signal<Payment[]>([]);
   isLoading = signal<boolean>(true);
+  loadError = signal<string | null>(null);
   isExporting = signal<boolean>(false);
 
   selectedMonth = signal<string>('All Months');
+  searchQuery = signal<string>('');
   selectedTab = signal<'contributions' | 'payouts'>('contributions');
 
   monthsList = computed<string[]>(() => {
@@ -47,11 +49,15 @@ export class RoundHistoryComponent {
 
   filteredPayments = computed<Payment[]>(() => {
     const m = this.selectedMonth();
-    if (m === 'All Months') return this.payments();
+    const q = this.searchQuery().trim().toLowerCase();
     return this.payments().filter(p => {
-      if (!p.paidAt) return false;
-      const d = new Date(p.paidAt);
-      return d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) === m;
+      const monthOk = m === 'All Months' || (!!p.paidAt && new Date(p.paidAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) === m);
+      const searchOk = !q ||
+        (p.memberName ?? '').toLowerCase().includes(q) ||
+        (p.paymentMethod ?? '').toLowerCase().includes(q) ||
+        (p.transactionReference ?? '').toLowerCase().includes(q) ||
+        (p.notes ?? '').toLowerCase().includes(q);
+      return monthOk && searchOk;
     });
   });
 
@@ -68,6 +74,7 @@ export class RoundHistoryComponent {
     const id = parseInt(this.circleId(), 10);
     if (!id) return;
     this.isLoading.set(true);
+    this.loadError.set(null);
 
     this.circleService.getCircleById(id).subscribe({
       next: (c) => this.circle.set(c),
@@ -85,10 +92,18 @@ export class RoundHistoryComponent {
         this.isLoading.set(false);
       },
       error: (err) => {
+        this.loadError.set(extractApiError(err, 'Could not load contribution history.'));
         this.isLoading.set(false);
-        this.toastService.error('Error', extractApiError(err, 'Could not load contribution history.'));
       }
     });
+  }
+
+  printHistory(): void {
+    window.print();
+  }
+
+  isSafeReceiptUrl(url?: string | null): boolean {
+    return !!url && /^https?:\/\//i.test(url.trim());
   }
 
   setTab(tab: 'contributions' | 'payouts'): void {
