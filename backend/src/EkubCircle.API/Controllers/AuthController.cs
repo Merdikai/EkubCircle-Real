@@ -12,7 +12,7 @@ namespace EkubCircle.API.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class AuthController : ControllerBase
+public class AuthController : ApiControllerBase
 {
     private readonly ISender _sender;
     private readonly IMapper _mapper;
@@ -42,6 +42,10 @@ public class AuthController : ControllerBase
             var command = _mapper.Map<RegisterUserCommand>(request);
             var result = await _sender.Send(command);
             return StatusCode(StatusCodes.Status201Created, result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
         catch (InvalidOperationException ex)
         {
@@ -85,11 +89,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetMe()
     {
-        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (string.IsNullOrEmpty(claim) || !int.TryParse(claim, out int userId))
-        {
-            return Unauthorized(new { message = "Invalid user token claims." });
-        }
+        var userId = GetCurrentUserIdOrThrow();
 
         try
         {
