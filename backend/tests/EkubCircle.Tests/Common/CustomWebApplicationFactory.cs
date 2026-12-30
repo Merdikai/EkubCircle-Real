@@ -42,9 +42,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             {
                 ["ConnectionStrings:PostgresConnection"] = "your_password_here",
                 ["ConnectionStrings:DefaultConnection"] = "DataSource=:memory:",
-                ["Jwt:Key"] = "EkubCircle_Super_Secret_Key_For_Hackathon_2026_Minimum_32_Bytes!",
+                ["Jwt:Key"] = "EkubCircle_Test_Only_Signing_Key_Minimum_32_Bytes_2026!",
                 ["Jwt:Issuer"] = "EkubCircleAPI",
-                ["Jwt:Audience"] = "EkubCircleClient"
+                ["Jwt:Audience"] = "EkubCircleClient",
+                ["Wallet:AllowDirectDeposits"] = "true"
             });
         });
 
