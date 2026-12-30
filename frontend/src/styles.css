@@ -47,7 +47,6 @@
   --z-sidebar: 50;
   --z-bottom-nav: 100;
   --z-dropdown: 200;
-  --z-demo-bar: 300;
   --z-drawer: 1000;
   --z-modal: 1100;
   --z-toast: 1200;
@@ -89,6 +88,7 @@
   --space-4: 16px;
   --space-5: 20px;
   --space-6: 24px;
+  --space-7: 28px;
   --space-8: 32px;
   --space-10: 40px;
   --space-12: 48px;
@@ -698,91 +698,8 @@ a {
   left: 12px;
 }
 
-/* Shared Dark Mode Compatibility Overrides (excludes brand sidebar & borderless nested inputs) */
-[data-theme="dark"] .ekub-topbar,
-[data-theme="dark"] .member-home-hero-card,
-[data-theme="dark"] .secondary-panel,
-[data-theme="dark"] .circle-card,
-[data-theme="dark"] .members-roster-card,
-[data-theme="dark"] .history-card-container,
-[data-theme="dark"] .summary-hero-card,
-[data-theme="dark"] .summary-section-card,
-[data-theme="dark"] .round-hero-card,
-[data-theme="dark"] .modal-card,
-[data-theme="dark"] .dropdown-menu,
-[data-theme="dark"] .login-card,
-[data-theme="dark"] .add-member-card,
-[data-theme="dark"] .members-table-card,
-[data-theme="dark"] .join-requests-card,
-[data-theme="dark"] .invite-panel-card,
-[data-theme="dark"] .requests-list-card,
-[data-theme="dark"] .notification-card,
-[data-theme="dark"] .wizard-container,
-[data-theme="dark"] .group-details-card,
-[data-theme="dark"] .circle-quick-nav,
-[data-theme="dark"] .loading-state,
-[data-theme="dark"] .empty-state,
-[data-theme="dark"] .preview-dialog,
-[data-theme="dark"] .tour-panel,
-[data-theme="dark"] .toast-item,
-[data-theme="dark"] .theme-white {
-  background-color: var(--color-surface-card);
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-main);
-}
-
-[data-theme="dark"] .metric-card,
-[data-theme="dark"] .round-metric-box,
-[data-theme="dark"] .stat-box:not(.highlight-box),
-[data-theme="dark"] .roster-item:not(.is-receiver),
-[data-theme="dark"] .transaction-item,
-[data-theme="dark"] .round-history-item,
-[data-theme="dark"] .winner-row,
-[data-theme="dark"] .shortcut-card,
-[data-theme="dark"] .circle-selector-item:not(.active),
-[data-theme="dark"] .forming-circle-hero-card,
-[data-theme="dark"] .no-circle-hero-card,
-[data-theme="dark"] .auth-tabs,
-[data-theme="dark"] .input-wrap,
-[data-theme="dark"] .role-option:not(.selected),
-[data-theme="dark"] .request-item,
-[data-theme="dark"] .member-invite-item,
-[data-theme="dark"] .review-card,
-[data-theme="dark"] .stat-pill,
-[data-theme="dark"] .circle-nav-pill:not(.active),
-[data-theme="dark"] .modal-notice-box,
-[data-theme="dark"] .circle-stats-row,
-[data-theme="dark"] .panel-header,
-[data-theme="dark"] .receiver-card,
-[data-theme="dark"] .pot-summary-table,
-[data-theme="dark"] .payout-summary-box,
-[data-theme="dark"] .rec-pill,
-[data-theme="dark"] .history-header,
-[data-theme="dark"] .month-selector-wrap,
-[data-theme="dark"] .tab-btn:not(.active),
-[data-theme="dark"] .switch-pill:not(.active),
-[data-theme="dark"] .ekub-table th,
-[data-theme="dark"] .audit-table th,
-[data-theme="dark"] .topbar-search,
-[data-theme="dark"] .icon-btn,
-[data-theme="dark"] .demo-pill,
-[data-theme="dark"] .auth-tab.active,
-[data-theme="dark"] .round-number-pill,
-[data-theme="dark"] .order-badge,
-[data-theme="dark"] .shortcut-icon {
-  background-color: var(--color-surface-muted);
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-main);
-}
-
-[data-theme="dark"] .circle-item-name,
-[data-theme="dark"] .shortcut-text strong,
-[data-theme="dark"] .audit-table td,
-[data-theme="dark"] .form-label,
-[data-theme="dark"] .circle-tag,
-[data-theme="dark"] .ekub-table td {
-  color: var(--color-text-main);
-}
+/* Tabular numbers utility for crisp aligned currency amounts */
+.tabular-nums { font-variant-numeric: tabular-nums; }
 
 /* Screen-reader only utility */
 .sr-only {
@@ -826,97 +743,6 @@ a {
   }
 }
 
-/* Keep light phone mockup frame readable in dark mode */
-[data-theme="dark"] .smartphone-frame h1,
-[data-theme="dark"] .smartphone-frame h2,
-[data-theme="dark"] .smartphone-frame h3,
-[data-theme="dark"] .smartphone-frame h4,
-[data-theme="dark"] .smartphone-frame .m-title,
-[data-theme="dark"] .smartphone-frame .m-greet-title {
-  color: #1b191d !important;
-}
-[data-theme="dark"] .smartphone-frame .m-stat-card-burgundy .m-card-val {
-  color: #ffffff !important;
-}
-
-[data-theme="dark"] .notification-card.unread {
-  background-color: rgba(201, 70, 88, 0.14) !important;
-}
-
-[data-theme="dark"] .welcome-title,
-[data-theme="dark"] .page-title,
-[data-theme="dark"] .circle-main-title,
-[data-theme="dark"] .circle-name,
-[data-theme="dark"] .receiver-name,
-[data-theme="dark"] .section-title,
-[data-theme="dark"] .modal-title,
-[data-theme="dark"] .panel-title,
-[data-theme="dark"] .roster-name,
-[data-theme="dark"] .tx-name,
-[data-theme="dark"] .winner-name,
-[data-theme="dark"] .user-name,
-[data-theme="dark"] .brand-title,
-[data-theme="dark"] .toast-title,
-[data-theme="dark"] h1, [data-theme="dark"] h2, [data-theme="dark"] h3, [data-theme="dark"] h4 {
-  color: var(--color-text-main);
-}
-
-[data-theme="dark"] .welcome-subtitle,
-[data-theme="dark"] .page-subtitle,
-[data-theme="dark"] .metric-subtext,
-[data-theme="dark"] .box-sub,
-[data-theme="dark"] .section-subtitle,
-[data-theme="dark"] .stat-sub {
-  color: var(--color-text-muted) !important;
-}
-
-[data-theme="dark"] input:not(.search-input):not(.month-select):not(.form-control),
-[data-theme="dark"] select:not(.month-select),
-[data-theme="dark"] textarea {
-  background-color: var(--color-surface-muted);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-main);
-}
-
-[data-theme="dark"] .input-wrap input,
-[data-theme="dark"] .topbar-search input,
-[data-theme="dark"] .month-selector-wrap select,
-[data-theme="dark"] .search-wrap .search-input {
-  background-color: transparent;
-  border-color: transparent;
-  color: var(--color-text-main);
-}
-
-[data-theme="dark"] .user-pill-btn,
-[data-theme="dark"] .filter-pill:not(.active),
-[data-theme="dark"] .round-counter-pill,
-[data-theme="dark"] .role-badge-pill:not(.organizer-pill) {
-  background-color: var(--color-surface-muted);
-  border-color: var(--color-border-subtle);
-  color: var(--color-text-main);
-}
-
-[data-theme="dark"] .locked-banner,
-[data-theme="dark"] .winner-ongoing-badge,
-[data-theme="dark"] .badge-count {
-  background-color: var(--color-primary-subtle) !important;
-  border-color: var(--color-primary-border) !important;
-  color: var(--color-primary-light) !important;
-}
-
-[data-theme="dark"] .badge-success,
-[data-theme="dark"] .success-banner {
-  background-color: var(--color-status-success-bg) !important;
-  border-color: var(--color-status-success-border) !important;
-  color: var(--color-status-success) !important;
-}
-
-[data-theme="dark"] .warning-alert {
-  background-color: var(--color-status-warning-bg) !important;
-  border-color: var(--color-status-warning-border) !important;
-  color: var(--color-status-warning) !important;
-}
-
 /* Print Stylesheet for clean Audit Summary & Ledger reports */
 @media print {
   .ekub-sidebar,
@@ -924,8 +750,6 @@ a {
   .ekub-topbar,
   .mobile-bottom-nav,
   app-mobile-navigation,
-  app-demo-journey-bar,
-  .demo-dock,
   app-toast-container,
   .skip-link,
   .no-print,
