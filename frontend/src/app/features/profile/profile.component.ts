@@ -3,28 +3,40 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { AuthService, ProfileService, LanguageService, ThemeService } from '../../core/services';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
+import { ToastService, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent } from '../../shared';
 
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule, EtbCurrencyPipe, EthiopianDatePipe],
+  imports: [CommonModule, FormsModule, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent],
   template: `
     <div class="profile-page animate-in">
       <div class="ethiopian-ribbon"></div>
 
       <section class="ekub-card profile-hero">
-        <div class="avatar-initials profile-avatar" aria-hidden="true">
-          {{ (authService.currentUser()?.fullName || 'M').charAt(0).toUpperCase() }}
-        </div>
+        @if (hasValidAvatar()) {
+          <img [src]="authService.currentUser()!.avatarUrl" alt="Profile avatar" class="profile-avatar-img" (error)="avatarFailed.set(true)" />
+        } @else {
+          <div class="avatar-initials profile-avatar" aria-hidden="true">
+            {{ getInitials(authService.currentUser()?.fullName) }}
+          </div>
+        }
         <div class="hero-meta">
           <h2>{{ authService.currentUser()?.fullName }}</h2>
           <p class="text-muted">{{ authService.currentUser()?.email }} • Member since {{ authService.currentUser()?.createdAt | ethiopianDate }}</p>
           <div class="hero-badges">
             <span class="badge badge-active">{{ authService.currentUser()?.role }}</span>
-            <span class="badge badge-gold">Wallet: {{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</span>
+            <span class="badge badge-gold tabular-nums">Wallet: {{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</span>
+            <span class="badge badge-completed tabular-nums">{{ authService.currentUser()?.completedCirclesCount ?? 0 }} Completed Circles</span>
+            <span class="badge" [class.badge-warning]="(authService.currentUser()?.latePaymentCount ?? 0) > 0" [class.badge-info]="(authService.currentUser()?.latePaymentCount ?? 0) === 0">
+              {{ authService.currentUser()?.latePaymentCount ?? 0 }} Late Payments
+            </span>
           </div>
         </div>
+        <button type="button" class="btn btn-danger-outline btn-sm signout-btn" (click)="authService.logout()">
+          <app-ekub-icon name="logout" [size]="15"></app-ekub-icon>
+          <span>Sign Out</span>
+        </button>
       </section>
 
       <div class="settings-grid">
@@ -61,8 +73,9 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
                 <strong>Theme Mode</strong>
                 <p class="text-muted">Switch between Warm Parchment and Obsidian Night.</p>
               </div>
-              <button type="button" class="btn btn-outline btn-sm" (click)="themeService.toggleTheme()">
-                {{ themeService.isDark() ? '☀ Day Mode' : '🌙 Night Mode' }}
+              <button type="button" class="btn btn-outline btn-sm icon-btn" (click)="themeService.toggleTheme()">
+                <app-ekub-icon [name]="themeService.isDark() ? 'sun' : 'moon'" [size]="15"></app-ekub-icon>
+                <span>{{ themeService.isDark() ? 'Day Mode' : 'Night Mode' }}</span>
               </button>
             </div>
             <div class="pref-row">
@@ -70,8 +83,9 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
                 <strong>Interface Language</strong>
                 <p class="text-muted">Toggle English and Amharic (አማርኛ).</p>
               </div>
-              <button type="button" class="btn btn-outline btn-sm" (click)="toggleAndPersistLanguage()">
-                {{ languageService.isAmharic() ? '🇪🇹 አማርኛ' : '🇬🇧 English' }}
+              <button type="button" class="btn btn-outline btn-sm icon-btn" (click)="toggleAndPersistLanguage()">
+                <app-ekub-icon name="globe" [size]="15"></app-ekub-icon>
+                <span>{{ languageService.isAmharic() ? 'አማርኛ (AM)' : 'English (EN)' }}</span>
               </button>
             </div>
           </section>
@@ -80,15 +94,31 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
             <h3>Security & Password</h3>
             <div class="field">
               <label for="prof-curr-pw">Current Password</label>
-              <input id="prof-curr-pw" type="password" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+              <div class="pw-wrap">
+                <input id="prof-curr-pw" [type]="showCurrentPw() ? 'text' : 'password'" [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)" />
+                <button type="button" class="pw-toggle" (click)="showCurrentPw.set(!showCurrentPw())" [attr.aria-label]="showCurrentPw() ? 'Hide password' : 'Show password'">
+                  <app-ekub-icon [name]="showCurrentPw() ? 'eye-off' : 'eye'" [size]="16"></app-ekub-icon>
+                </button>
+              </div>
             </div>
             <div class="field">
               <label for="prof-new-pw">New Password</label>
-              <input id="prof-new-pw" type="password" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" placeholder="Minimum 8 characters" />
+              <div class="pw-wrap">
+                <input id="prof-new-pw" [type]="showNewPw() ? 'text' : 'password'" [ngModel]="newPassword()" (ngModelChange)="newPassword.set($event)" placeholder="Minimum 8 characters" />
+                <button type="button" class="pw-toggle" (click)="showNewPw.set(!showNewPw())" [attr.aria-label]="showNewPw() ? 'Hide password' : 'Show password'">
+                  <app-ekub-icon [name]="showNewPw() ? 'eye-off' : 'eye'" [size]="16"></app-ekub-icon>
+                </button>
+              </div>
+              @if (newPassword() && newPassword().length < 8) {
+                <span class="pw-error">New password must be at least 8 characters.</span>
+              }
             </div>
             <div class="field">
               <label for="prof-confirm-pw">Confirm New Password</label>
-              <input id="prof-confirm-pw" type="password" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+              <input id="prof-confirm-pw" [type]="showNewPw() ? 'text' : 'password'" [ngModel]="confirmPassword()" (ngModelChange)="confirmPassword.set($event)" />
+              @if (confirmPassword() && newPassword() !== confirmPassword()) {
+                <span class="pw-error">Passwords do not match.</span>
+              }
             </div>
             <button type="button" class="btn btn-secondary" [disabled]="isChangingPw()" (click)="updatePassword()">
               {{ isChangingPw() ? 'Updating...' : 'Update Password' }}
@@ -101,8 +131,15 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe } from '../../shared';
   styles: [`
     .profile-page { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; }
     .profile-hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-    .profile-avatar { width: 84px; height: 84px; font-size: 30px; border: 3px solid var(--color-accent-gold); }
+    .profile-avatar, .profile-avatar-img { width: 84px; height: 84px; font-size: 30px; border: 3px solid var(--color-accent-gold); border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .hero-meta { flex: 1; min-width: 0; }
     .hero-meta h2 { font-size: 24px; font-weight: 800; }
+    .signout-btn { margin-left: auto; }
+    .icon-btn { display: inline-flex; align-items: center; gap: 6px; }
+    .pw-wrap { position: relative; display: flex; }
+    .pw-wrap input { flex: 1; padding-right: 40px; }
+    .pw-toggle { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: transparent; border: none; color: var(--color-text-muted); cursor: pointer; padding: 4px; display: inline-flex; }
+    .pw-error { font-size: 11.5px; color: var(--color-status-danger); font-weight: 600; }
     .hero-badges { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
     .settings-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
     .side-col { display: flex; flex-direction: column; gap: 20px; }
@@ -129,12 +166,26 @@ export class ProfileComponent implements OnInit {
   phoneNumber = signal('');
   bio = signal('');
   avatarUrl = signal('');
+  avatarFailed = signal(false);
   isSaving = signal(false);
 
   currentPassword = signal('');
   newPassword = signal('');
   confirmPassword = signal('');
+  showCurrentPw = signal(false);
+  showNewPw = signal(false);
   isChangingPw = signal(false);
+
+  hasValidAvatar(): boolean {
+    const url = this.authService.currentUser()?.avatarUrl?.trim();
+    return !this.avatarFailed() && !!url && /^https:\/\//i.test(url);
+  }
+
+  getInitials(name?: string | null): string {
+    if (!name?.trim()) return 'M';
+    const parts = name.trim().split(/\s+/);
+    return parts.length >= 2 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0].slice(0, 2).toUpperCase();
+  }
 
   ngOnInit(): void {
     this.syncFromUser();
@@ -151,6 +202,7 @@ export class ProfileComponent implements OnInit {
       this.phoneNumber.set(user.phoneNumber || '');
       this.bio.set(user.bio || '');
       this.avatarUrl.set(user.avatarUrl || '');
+      this.avatarFailed.set(false);
     }
   }
 
@@ -164,12 +216,19 @@ export class ProfileComponent implements OnInit {
       bio: this.bio().trim(),
       preferredLanguage: this.languageService.currentLang(),
       avatarUrl: this.avatarUrl().trim()
-    }).subscribe({ error: () => {} });
+    }).subscribe({
+      error: (err) => this.toastService.error('Sync Failed', extractApiError(err, 'Language changed locally, but could not save preference.'))
+    });
   }
 
   saveProfile(): void {
     if (this.fullName().trim().length < 2) {
       this.toastService.warning('Validation', 'Full name must be at least 2 characters.');
+      return;
+    }
+    const avatar = this.avatarUrl().trim();
+    if (avatar && !/^https:\/\//i.test(avatar)) {
+      this.toastService.warning('Invalid Avatar URL', 'Avatar URL must begin with https://.');
       return;
     }
     this.isSaving.set(true);
@@ -178,10 +237,11 @@ export class ProfileComponent implements OnInit {
       phoneNumber: this.phoneNumber().trim(),
       bio: this.bio().trim(),
       preferredLanguage: this.languageService.currentLang(),
-      avatarUrl: this.avatarUrl().trim()
+      avatarUrl: avatar
     }).subscribe({
       next: updated => {
         this.isSaving.set(false);
+        this.avatarFailed.set(false);
         this.authService.updateUserProfile(updated);
         this.toastService.success('Profile Updated', 'Your account settings were saved to the database.');
       },
