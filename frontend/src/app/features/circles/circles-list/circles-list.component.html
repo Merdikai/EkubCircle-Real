@@ -79,6 +79,16 @@
       <div class="spinner"></div>
       <p>Loading circles...</p>
     </div>
+  } @else if (loadError()) {
+    <div class="empty-state" role="alert">
+      <app-ekub-icon name="alert" [size]="32"></app-ekub-icon>
+      <h4>Could Not Load Circles</h4>
+      <p>{{ loadError() }}</p>
+      <button type="button" class="btn btn-primary btn-sm" (click)="loadCircles()">
+        <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+        <span>Retry</span>
+      </button>
+    </div>
   } @else if (filteredCircles().length === 0) {
     <div class="empty-state">
       <img src="assets/images/ekub-rosette.svg" alt="Ekub" class="empty-rosette" />
@@ -110,7 +120,12 @@
                   <span class="badge badge-gold">{{ c.category }}</span>
                 }
               </div>
-              <span class="meeting-label">{{ c.meetingLabel }}@if (c.meetingLocation) { • 📍 {{ c.meetingLocation }} }</span>
+              <span class="meeting-label">
+                {{ c.meetingLabel }}
+                @if (c.meetingLocation) {
+                  <span class="location-inline"><app-ekub-icon name="map-pin" [size]="12"></app-ekub-icon> {{ c.meetingLocation }}</span>
+                }
+              </span>
               @if (c.createdByUserName) {
                 <span class="creator-label">By {{ c.createdByUserName }}</span>
               }
@@ -122,21 +137,34 @@
             <div class="circle-stats-row">
               <div class="stat-col">
                 <span class="stat-meta">Contribution</span>
-                <span class="stat-val font-bold text-burgundy">{{ c.contributionAmount | etbCurrency }}</span>
+                <span class="stat-val font-bold text-burgundy tabular-nums">{{ c.contributionAmount | etbCurrency }}</span>
               </div>
               <div class="stat-col">
                 <span class="stat-meta">Members</span>
-                <span class="stat-val">{{ c.memberCount ?? 1 }} members</span>
+                <span class="stat-val tabular-nums">{{ c.memberCount ?? 1 }}@if (c.maxMembers) {/{{ c.maxMembers }}}</span>
               </div>
               <div class="stat-col">
                 <span class="stat-meta">Target Pot</span>
-                <span class="stat-val font-bold">{{ c.targetAmount | etbCurrency }}</span>
+                <span class="stat-val font-bold tabular-nums">{{ c.targetAmount | etbCurrency }}</span>
               </div>
             </div>
 
+            @if ((c.status === 'Active' || c.status === 'Paused' || c.status === 'Completed') && (c.totalRounds || 0) > 0) {
+              <div class="round-progress-block">
+                <div class="round-progress-meta">
+                  <span>Round {{ c.status === 'Completed' ? c.totalRounds : (c.currentRoundNumber ?? 0) }} of {{ c.totalRounds }}</span>
+                  <span class="tabular-nums">{{ getProgressPercent(c) }}%</span>
+                </div>
+                <div class="round-progress-track" role="progressbar" [attr.aria-valuenow]="getProgressPercent(c)" aria-valuemin="0" aria-valuemax="100">
+                  <div class="round-progress-fill" [style.width.%]="getProgressPercent(c)"></div>
+                </div>
+              </div>
+            }
+
             <div class="card-actions">
-              <a [routerLink]="['/circles', c.id]" class="btn btn-outline btn-block">
-                View Details & Rounds
+              <a [routerLink]="['/circles', c.id]" class="btn btn-primary btn-block btn-sm">
+                <span>View Details & Rounds</span>
+                <app-ekub-icon name="arrow-right" [size]="14"></app-ekub-icon>
               </a>
             </div>
           </div>
