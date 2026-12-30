@@ -5,19 +5,19 @@ import { Router, RouterModule } from '@angular/router';
 import { CircleService, MemberService, LanguageService } from '../../core/services';
 import { Circle } from '../../core/models';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe } from '../../shared';
+import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe, EkubIconComponent } from '../../shared';
 
 @Component({
   selector: 'app-discover-circles',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, StatusBadgeComponent, EthiopianDatePipe],
+  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, StatusBadgeComponent, EthiopianDatePipe, EkubIconComponent],
   template: `
     <div class="discover-page animate-in">
       <div class="ethiopian-ribbon"></div>
 
       <section class="discover-hero">
         <div class="hero-copy">
-          <span class="hero-eyebrow">🌍 Community Marketplace</span>
+          <span class="hero-eyebrow"><app-ekub-icon name="globe" [size]="14"></app-ekub-icon> Community Marketplace</span>
           <h2>{{ languageService.t().discover }}</h2>
           <p>Browse trusted, open forming Ekub circles across Ethiopia and the diaspora. Submit a request to join before the roster locks.</p>
         </div>
@@ -33,15 +33,18 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
           @if (search()) {
             <button type="button" class="btn btn-outline btn-sm" (click)="search.set(''); loadCircles()" aria-label="Clear search">Clear</button>
           }
-          <button type="button" class="btn btn-gold" (click)="loadCircles()">Search</button>
+          <button type="button" class="btn btn-gold" (click)="loadCircles()">
+            <app-ekub-icon name="search" [size]="15"></app-ekub-icon>
+            <span>Search</span>
+          </button>
         </div>
       </section>
 
       <!-- Join Private Circle by Invite Code -->
       <section class="ekub-card invite-code-bar">
         <div class="invite-code-info">
-          <strong>🔑 {{ languageService.t().joinByCode }}</strong>
-          <span class="text-muted">Have a shareable code like EK-ARAT-2026? Join a private or forming circle instantly.</span>
+          <strong class="icon-inline"><app-ekub-icon name="key" [size]="16"></app-ekub-icon> {{ languageService.t().joinByCode }}</strong>
+          <span class="text-muted">Have an invite code from your organizer? Enter it below to join immediately.</span>
         </div>
         <div class="invite-code-form">
           <input
@@ -61,6 +64,7 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
       <div class="category-chips">
         @for (cat of categories; track cat) {
           <button
+            type="button"
             class="chip-btn"
             [class.active]="selectedCategory() === cat"
             (click)="selectCategory(cat)"
@@ -75,6 +79,16 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
           @for (s of [1,2,3]; track s) {
             <div class="skeleton-box" style="height: 250px;"></div>
           }
+        </div>
+      } @else if (loadError()) {
+        <div class="ekub-card empty-box" role="alert">
+          <app-ekub-icon name="alert" [size]="32"></app-ekub-icon>
+          <h3>Could Not Load Circles</h3>
+          <p class="text-muted">{{ loadError() }}</p>
+          <button type="button" class="btn btn-primary btn-sm" (click)="loadCircles()">
+            <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+            <span>Retry</span>
+          </button>
         </div>
       } @else if (circles().length === 0) {
         <div class="ekub-card empty-box">
@@ -94,13 +108,13 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
               <h3 class="card-title">{{ c.name }}</h3>
               <p class="card-desc">{{ c.description || 'Community rotating savings circle accepting new trusted members.' }}</p>
               @if (c.meetingLocation) {
-                <span class="loc-tag">📍 {{ c.meetingLocation }}</span>
+                <span class="loc-tag"><app-ekub-icon name="map-pin" [size]="13"></app-ekub-icon> {{ c.meetingLocation }}</span>
               }
 
               <div class="meta-grid">
                 <div>
                   <span class="meta-label">Contribution</span>
-                  <strong class="text-burgundy">{{ c.contributionAmount | etbCurrency }}</strong>
+                  <strong class="text-burgundy tabular-nums">{{ c.contributionAmount | etbCurrency }}</strong>
                 </div>
                 <div>
                   <span class="meta-label">Schedule</span>
@@ -108,11 +122,11 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
                 </div>
                 <div>
                   <span class="meta-label">Seats Filled</span>
-                  <strong>{{ c.memberCount ?? 1 }} / {{ c.maxMembers ?? 10 }}</strong>
+                  <strong class="tabular-nums">{{ c.memberCount ?? 1 }} / {{ c.maxMembers ?? 10 }}</strong>
                 </div>
                 <div>
                   <span class="meta-label">Target Pot</span>
-                  <strong>{{ (c.contributionAmount * (c.maxMembers ?? 10)) | etbCurrency }}</strong>
+                  <strong class="tabular-nums">{{ (c.targetAmount ?? (c.contributionAmount * (c.maxMembers ?? 10))) | etbCurrency }}</strong>
                 </div>
               </div>
 
@@ -126,11 +140,14 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
                   <span class="text-muted">{{ c.createdAt | ethiopianDate }}</span>
                 </div>
                 @if (c.isCurrentUserMember) {
-                  <a [routerLink]="['/circles', c.id]" class="btn btn-outline btn-sm">Already Joined →</a>
+                  <a [routerLink]="['/circles', c.id]" class="btn btn-outline btn-sm">
+                    <span>Open Circle</span>
+                    <app-ekub-icon name="arrow-right" [size]="13"></app-ekub-icon>
+                  </a>
                 } @else if (c.hasPendingJoinRequest) {
                   <span class="badge badge-pending">Request Pending</span>
                 } @else {
-                  <button class="btn btn-primary btn-sm" (click)="openJoinModal(c)">Request to Join</button>
+                  <button type="button" class="btn btn-primary btn-sm" (click)="openJoinModal(c)">Request to Join</button>
                 }
               </div>
             </article>
@@ -139,7 +156,7 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
       }
 
       @if (activeCircle()) {
-        <div class="modal-overlay" (click)="activeCircle.set(null)">
+        <div class="modal-overlay" (click)="closeJoinModal()">
           <div class="modal-box ekub-card" role="dialog" aria-modal="true" aria-label="Request to join circle" (click)="$event.stopPropagation()">
             <h3>Request to Join "{{ activeCircle()!.name }}"</h3>
             <p class="text-muted">Introduce yourself to organizer {{ activeCircle()!.createdByUserName }}.</p>
@@ -152,7 +169,7 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
               placeholder="Hi! I would love to join this savings circle..."
             ></textarea>
             <div class="modal-btns">
-              <button type="button" class="btn btn-outline" [disabled]="isSending()" (click)="activeCircle.set(null)">Cancel</button>
+              <button type="button" class="btn btn-outline" [disabled]="isSending()" (click)="closeJoinModal()">Cancel</button>
               <button type="button" class="btn btn-primary" [disabled]="isSending()" (click)="submitRequest()">
                 {{ isSending() ? 'Sending...' : 'Send Join Request' }}
               </button>
@@ -176,8 +193,9 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
       flex-wrap: wrap;
       box-shadow: var(--shadow-lg);
     }
-    .hero-eyebrow { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #f5dfb0; }
-    .hero-copy h2 { font-size: 28px; font-weight: 800; margin: 6px 0; color: #fff !important; }
+    .hero-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #f5dfb0; }
+    .hero-copy h2 { font-size: 28px; font-weight: 800; margin: 6px 0; color: #fff; }
+    .icon-inline { display: inline-flex; align-items: center; gap: 6px; }
     .hero-copy p { max-width: 540px; opacity: 0.9; font-size: 14px; }
     .hero-search-bar { display: flex; gap: 8px; flex: 1; min-width: 0; width: 100%; max-width: 420px; flex-wrap: wrap; }
     .hero-search-bar input {
@@ -204,7 +222,7 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe 
     .card-top { display: flex; justify-content: space-between; align-items: center; }
     .card-title { font-size: 18px; font-weight: 800; color: var(--color-text-main); }
     .card-desc { font-size: 13.5px; color: var(--color-text-muted); min-height: 40px; }
-    .loc-tag { font-size: 12px; color: var(--color-secondary); font-weight: 600; }
+    .loc-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-secondary); font-weight: 600; }
     .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; background: var(--color-surface-muted); border-radius: var(--radius-md); }
     .meta-label { display: block; font-size: 11px; color: var(--color-text-light); text-transform: uppercase; letter-spacing: 0.4px; }
     .seat-bar { height: 6px; background: var(--color-surface-muted); border-radius: var(--radius-full); overflow: hidden; }
@@ -233,10 +251,17 @@ export class DiscoverCirclesComponent implements OnInit {
   isJoiningCode = signal(false);
   circles = signal<Circle[]>([]);
   isLoading = signal(true);
+  loadError = signal<string | null>(null);
 
   activeCircle = signal<Circle | null>(null);
   requestMessage = signal('Hello! I would love to join this Ekub circle and contribute consistently.');
   isSending = signal(false);
+
+  closeJoinModal(): void {
+    if (!this.isSending()) {
+      this.activeCircle.set(null);
+    }
+  }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
@@ -274,14 +299,15 @@ export class DiscoverCirclesComponent implements OnInit {
 
   loadCircles(): void {
     this.isLoading.set(true);
+    this.loadError.set(null);
     this.circleService.discoverCircles(this.selectedCategory(), this.search()).subscribe({
       next: list => {
         this.circles.set(list);
         this.isLoading.set(false);
       },
       error: (err) => {
+        this.loadError.set(extractApiError(err, 'Could not load open circles.'));
         this.isLoading.set(false);
-        this.toastService.error('Error', extractApiError(err, 'Could not load open circles.'));
       }
     });
   }
