@@ -12,6 +12,16 @@ internal static class CircleMapper
 {
     public static CircleDetailDto ToDetailDto(Circle circle, int currentUserId)
     {
+        var openRound = circle.Rounds.FirstOrDefault(r => r.Status == RoundStatus.Open);
+        var totalSaved = circle.Rounds
+            .SelectMany(r => r.Payments)
+            .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
+            .Sum(p => p.Amount);
+        var nextDue = openRound?.DueDate;
+        int? nextDays = nextDue.HasValue
+            ? Math.Max(0, (int)Math.Ceiling((nextDue.Value - DateTime.UtcNow).TotalDays))
+            : null;
+
         return new CircleDetailDto
         {
             Id = circle.Id,
@@ -38,7 +48,10 @@ internal static class CircleMapper
             CompletedAt = circle.CompletedAt,
             MemberCount = circle.Members.Count,
             TotalRounds = circle.Rounds.Count,
-            CurrentRoundNumber = circle.Rounds.FirstOrDefault(r => r.Status == RoundStatus.Open)?.RoundNumber ?? 0,
+            CurrentRoundNumber = openRound?.RoundNumber ?? 0,
+            TotalSaved = totalSaved,
+            NextDueDate = nextDue,
+            NextContributionDays = nextDays,
             IsCurrentUserMember = circle.Members.Any(m => m.UserId == currentUserId),
             Members = circle.Members.OrderBy(m => m.MemberOrder).Select(m => new CircleMemberDto
             {
@@ -75,7 +88,7 @@ public class UpdateCircleCommandHandler : IRequestHandler<UpdateCircleCommand, C
         var circle = await _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members).ThenInclude(m => m.User)
-            .Include(c => c.Rounds)
+            .Include(c => c.Rounds).ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken)
             ?? throw new KeyNotFoundException($"Circle with ID {request.CircleId} was not found.");
 
@@ -260,7 +273,7 @@ public class PauseCircleCommandHandler : IRequestHandler<PauseCircleCommand, Cir
         var circle = await _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members).ThenInclude(m => m.User)
-            .Include(c => c.Rounds)
+            .Include(c => c.Rounds).ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken)
             ?? throw new KeyNotFoundException($"Circle with ID {request.CircleId} was not found.");
 
@@ -315,7 +328,7 @@ public class ResumeCircleCommandHandler : IRequestHandler<ResumeCircleCommand, C
         var circle = await _context.Circles
             .Include(c => c.CreatedByUser)
             .Include(c => c.Members).ThenInclude(m => m.User)
-            .Include(c => c.Rounds)
+            .Include(c => c.Rounds).ThenInclude(r => r.Payments)
             .FirstOrDefaultAsync(c => c.Id == request.CircleId, cancellationToken)
             ?? throw new KeyNotFoundException($"Circle with ID {request.CircleId} was not found.");
 
