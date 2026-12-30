@@ -5,13 +5,13 @@ import { filter } from 'rxjs';
 import { SidebarComponent } from '../sidebar/sidebar.component';
 import { TopbarComponent } from '../topbar/topbar.component';
 import { MobileNavigationComponent } from '../mobile-navigation/mobile-navigation.component';
-import { ToastContainerComponent, DemoJourneyBarComponent, MobilePreviewModalComponent } from '../../shared/components';
+import { ToastContainerComponent } from '../../shared/components';
 import { AuthService } from '../../core/services';
 
 @Component({
   selector: 'app-shell',
   standalone: true,
-  imports: [CommonModule, RouterOutlet, SidebarComponent, TopbarComponent, MobileNavigationComponent, ToastContainerComponent, DemoJourneyBarComponent, MobilePreviewModalComponent],
+  imports: [CommonModule, RouterOutlet, SidebarComponent, TopbarComponent, MobileNavigationComponent, ToastContainerComponent],
   templateUrl: './app-shell.component.html',
   styleUrls: ['./app-shell.component.css']
 })
@@ -20,7 +20,6 @@ export class AppShellComponent {
   private router = inject(Router);
 
   isMobileDrawerOpen = signal(false);
-  showMobilePreview = signal(false);
 
   constructor() {
     this.router.events
@@ -39,6 +38,5 @@ export class AppShellComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.isMobileDrawerOpen.set(false);
-    this.showMobilePreview.set(false);
   }
 }

@@ -1,42 +1,30 @@
 <div class="ekub-layout-root">
   <a href="#main-content" class="skip-link">Skip to main content</a>
 
-  <!-- Global Toast Notifications -->
   <app-toast-container></app-toast-container>
 
-  <!-- Desktop Sidebar (> 900px) -->
   <app-sidebar class="desktop-only-sidebar"></app-sidebar>
 
-  <!-- Mobile & Tablet Slide-Over Drawer (<= 900px) -->
   @if (isMobileDrawerOpen()) {
     <div class="drawer-backdrop" (click)="closeMobileDrawer()">
       <div class="drawer-panel" role="dialog" aria-modal="true" aria-label="Navigation menu" (click)="$event.stopPropagation()">
-        <button type="button" class="drawer-close-btn" (click)="closeMobileDrawer()" aria-label="Close navigation menu">×</button>
+        <button type="button" class="drawer-close-btn" (click)="closeMobileDrawer()" aria-label="Close navigation menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
         <app-sidebar></app-sidebar>
       </div>
     </div>
   }
 
-  <!-- Main View Container -->
   <div class="ekub-main-viewport">
-    <!-- Topbar Header -->
-    <app-topbar (menuToggle)="toggleMobileDrawer()" (mobilePreviewToggle)="showMobilePreview.set(true)"></app-topbar>
+    <app-topbar (menuToggle)="toggleMobileDrawer()"></app-topbar>
 
-    <!-- Scrollable Main Content -->
     <main id="main-content" class="ekub-content-area" tabindex="-1">
       <router-outlet></router-outlet>
     </main>
 
-    <!-- Mobile / Tablet Bottom Navigation (<= 900px) -->
     <app-mobile-navigation></app-mobile-navigation>
-
-    <!-- Hackathon Interactive Demo Tour Bar -->
-    <app-demo-journey-bar></app-demo-journey-bar>
   </div>
-
-  <!-- Mobile Device Preview Modal (rendered outside topbar sticky stacking context) -->
-  <app-mobile-preview-modal
-    [isOpen]="showMobilePreview()"
-    (close)="showMobilePreview.set(false)"
-  ></app-mobile-preview-modal>
 </div>
