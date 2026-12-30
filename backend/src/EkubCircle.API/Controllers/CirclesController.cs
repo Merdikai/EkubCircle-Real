@@ -394,7 +394,7 @@ public class CirclesController : ApiControllerBase
     }
 
     /// <summary>
-    /// Extra Credit: Completed-circle audit summary and metrics report (cached for completed circles).
+    /// Completed-circle audit summary and metrics report (cached for completed circles).
     /// </summary>
     [HttpGet("{id:int}/summary")]
     [ProducesResponseType(typeof(CircleSummaryDto), StatusCodes.Status200OK)]

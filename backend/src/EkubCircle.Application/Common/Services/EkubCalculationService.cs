@@ -69,7 +69,7 @@ public class EkubCalculationService
     }
 
     /// <summary>
-    /// Pure lottery draw weight calculation for the server-side fair draw simulator.
+    /// Pure lottery draw weight calculation for the server-side fair draw engine.
     /// Unpaid or past winner members are strictly disqualified (0 tickets).
     /// </summary>
     public (bool IsEligible, int ChanceTickets) CalculateDrawEligibility(
