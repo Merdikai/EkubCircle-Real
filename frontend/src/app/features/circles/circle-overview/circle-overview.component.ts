@@ -5,13 +5,13 @@ import { RouterModule, Router } from '@angular/router';
 import { CircleService, MemberService, RoundService, AuthService } from '../../../core/services';
 import { Circle, CircleMember, Round } from '../../../core/models';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, ToastService, EthiopianDatePipe } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, ToastService, EthiopianDatePipe, EkubIconComponent, CircleNavTabsComponent } from '../../../shared';
 import { CircleActivityPanelComponent } from './circle-activity-panel.component';
 
 @Component({
   selector: 'app-circle-overview',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, EthiopianDatePipe, CircleActivityPanelComponent],
+  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, EtbCurrencyPipe, ConfirmationModalComponent, EthiopianDatePipe, CircleActivityPanelComponent, EkubIconComponent, CircleNavTabsComponent],
   templateUrl: './circle-overview.component.html',
   styleUrls: ['./circle-overview.component.css']
 })
@@ -30,8 +30,8 @@ export class CircleOverviewComponent {
   currentRound = signal<Round | null>(null);
   isLoading = signal<boolean>(true);
 
-  isOrganizerOrAdmin = computed(() =>
-    this.authService.isOrganizerOf(this.circle()) || this.authService.isAdmin()
+  isOrganizer = computed(() =>
+    this.authService.isOrganizerOf(this.circle())
   );
 
   isCreator = computed(() => {
@@ -60,6 +60,8 @@ export class CircleOverviewComponent {
   isRegenerating = signal<boolean>(false);
   isEditModalOpen = signal<boolean>(false);
   isSavingEdit = signal<boolean>(false);
+  isPauseModalOpen = signal<boolean>(false);
+  isTogglingPause = signal<boolean>(false);
 
   // Edit form model
   editName = signal('');
@@ -223,22 +225,35 @@ export class CircleOverviewComponent {
     });
   }
 
-  togglePause(): void {
+  onEditBackdropClick(): void {
+    if (!this.isSavingEdit()) {
+      this.isEditModalOpen.set(false);
+    }
+  }
+
+  confirmTogglePause(): void {
     const c = this.circle();
     if (!c) return;
+    this.isTogglingPause.set(true);
     const req$ = c.status === 'Paused'
       ? this.circleService.resumeCircle(c.id)
       : this.circleService.pauseCircle(c.id);
 
     req$.subscribe({
       next: (updated) => {
+        this.isTogglingPause.set(false);
+        this.isPauseModalOpen.set(false);
         this.circle.set(updated);
         this.toastService.success(
           updated.status === 'Paused' ? 'Circle Paused' : 'Circle Resumed',
           `"${updated.name}" is now ${updated.status}.`
         );
       },
-      error: (err) => this.toastService.error('Action Failed', extractApiError(err, 'Could not update circle status.'))
+      error: (err) => {
+        this.isTogglingPause.set(false);
+        this.isPauseModalOpen.set(false);
+        this.toastService.error('Action Failed', extractApiError(err, 'Could not update circle status.'));
+      }
     });
   }
 
