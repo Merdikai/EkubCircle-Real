@@ -25,11 +25,11 @@ public class UpdateProfileCommandHandler : IRequestHandler<UpdateProfileCommand,
             ?? throw new KeyNotFoundException("User not found.");
 
         user.FullName = request.FullName.Trim();
-        if (user.FullName.Length > 120) throw new ArgumentException("Full name cannot exceed 120 characters.");
+        if (user.FullName.Length > 150) throw new ArgumentException("Full name cannot exceed 150 characters.");
         user.Phone = request.PhoneNumber?.Trim();
-        if (user.Phone?.Length > 30) throw new ArgumentException("Phone number cannot exceed 30 characters.");
+        if (user.Phone?.Length > 50) throw new ArgumentException("Phone number cannot exceed 50 characters.");
         user.Bio = request.Bio?.Trim();
-        if (user.Bio?.Length > 500) throw new ArgumentException("Bio cannot exceed 500 characters.");
+        if (user.Bio?.Length > 300) throw new ArgumentException("Bio cannot exceed 300 characters.");
         if (!string.IsNullOrWhiteSpace(request.PreferredLanguage))
         {
             user.PreferredLanguage = request.PreferredLanguage.Trim().ToLower() == "am" ? "am" : "en";
