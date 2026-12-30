@@ -78,8 +78,21 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
         }
         // Preserve rejected/failed rows for immutable audit trail (filtered unique index allows resubmission)
 
+        var allowedMethods = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Cash", "Wallet", "Telebirr", "Chapa", "CBEBirr", "BankTransfer"
+        };
         var method = string.IsNullOrWhiteSpace(request.PaymentMethod) ? "Cash" : request.PaymentMethod.Trim();
+        if (!allowedMethods.Contains(method))
+        {
+            throw new ArgumentException($"Unsupported payment method '{method}'. Allowed values: Cash, Wallet, Telebirr, Chapa, CBEBirr, BankTransfer.");
+        }
         var isWallet = method.Equals("Wallet", StringComparison.OrdinalIgnoreCase);
+
+        if (request.Notes?.Length > 500)
+        {
+            throw new ArgumentException("Payment notes cannot exceed 500 characters.");
+        }
 
         // Security rule: organizers cannot debit another member's wallet without consent.
         if (isWallet && !isSelfPayment)
@@ -99,7 +112,13 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
             safeReceiptUrl = trimmedUrl;
         }
 
-        var txRef = $"{(method.Length >= 3 ? method[..3].ToUpper() : "PAY")}-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpper()}";
+        if (request.ReceiptUrl?.Trim().Length > 500)
+        {
+            throw new ArgumentException("Receipt URL cannot exceed 500 characters.");
+        }
+
+        var prefix = method.Length >= 3 ? method[..3].ToUpperInvariant() : "PAY";
+        var txRef = $"{prefix}-R{round.RoundNumber}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
         var memberUser = await _context.Users.FindAsync(new object[] { member.UserId }, cancellationToken);
         var actorUser = await _context.Users.FindAsync(new object[] { request.RecordedByUserId }, cancellationToken);
 
@@ -170,12 +189,13 @@ public class RecordPaymentCommandHandler : IRequestHandler<RecordPaymentCommand,
             if (isLate && memberUser != null)
             {
                 memberUser.LatePaymentCount++;
+                memberUser.ConcurrencyVersion++;
             }
 
-            // Keep round pot total accurately synchronized with confirmed (Paid) contributions
+            // Keep round pot total synchronized without double-counting the newly tracked payment
             round.PotAmount = round.Payments
                 .Where(p => p.PaymentType == PaymentType.Contribution && p.Status == PaymentStatus.Paid)
-                .Sum(p => p.Amount) + payment.Amount;
+                .Sum(p => p.Amount);
             round.ConcurrencyVersion++;
         }
 
