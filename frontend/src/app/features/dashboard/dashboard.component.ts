@@ -157,7 +157,7 @@ export class DashboardComponent implements OnInit {
       amount: c.contributionAmount,
       paymentType: 'Normal',
       paymentMethod: method,
-      transactionReference: method !== 'Wallet' && externalRef ? externalRef : undefined
+      notes: method !== 'Wallet' && externalRef ? `Ref: ${externalRef}` : undefined
     }).subscribe({
       next: (res) => {
         this.isPaying.set(false);

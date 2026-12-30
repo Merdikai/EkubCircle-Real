@@ -306,6 +306,10 @@ export class RoundStatusComponent {
     this.isSubmittingPayment.set(true);
     const chosenMethod = this.selectedPaymentMethod();
 
+    const extRef = chosenMethod !== 'Wallet' ? this.externalRef().trim() : '';
+    const extraNote = this.paymentNotes().trim();
+    const combinedNotes = [extRef ? `Ref: ${extRef}` : '', extraNote].filter(Boolean).join(' — ') || undefined;
+
     this.paymentService.recordPayment({
       circleId: c.id,
       roundId: roundId,
@@ -314,8 +318,7 @@ export class RoundStatusComponent {
       amount: c.contributionAmount,
       paymentType: 'Normal',
       paymentMethod: chosenMethod,
-      transactionReference: chosenMethod !== 'Wallet' && this.externalRef().trim() ? this.externalRef().trim() : undefined,
-      notes: this.paymentNotes().trim() || undefined,
+      notes: combinedNotes,
       receiptUrl: this.receiptUrl().trim() || undefined,
       isLate: this.isOrganizer() ? this.markAsLate() : false
     }).subscribe({
