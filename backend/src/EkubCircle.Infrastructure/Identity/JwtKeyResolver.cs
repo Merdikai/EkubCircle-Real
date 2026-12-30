@@ -19,9 +19,10 @@ public static class JwtKeyResolver
             ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT")
             ?? "Development";
 
-        if (env.Equals("Production", StringComparison.OrdinalIgnoreCase))
+        if (env.Equals("Production", StringComparison.OrdinalIgnoreCase) ||
+            env.Equals("Staging", StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Jwt:Key must be configured via environment variable or secret store with at least 32 characters in Production.");
+            throw new InvalidOperationException($"Jwt:Key must be configured via environment variable or secret store with at least 32 characters in {env}.");
         }
 
         return DevFallbackKey;
