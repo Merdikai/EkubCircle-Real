@@ -16,6 +16,7 @@ public class CurrentRoundMemberDto
     public DateTime? PaidAt { get; set; }
     public string? PaymentMethod { get; set; }
     public string? TransactionReference { get; set; }
+    public string? ReceiptUrl { get; set; }
     public string? Notes { get; set; }
     public string? RejectionReason { get; set; }
     public bool IsLate { get; set; }

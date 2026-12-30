@@ -19,6 +19,7 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
     public async Task<CurrentRoundDto> Handle(GetCurrentRoundQuery request, CancellationToken cancellationToken)
     {
         var circle = await _context.Circles
+            .AsNoTracking()
             .Include(c => c.Members)
                 .ThenInclude(m => m.User)
             .Include(c => c.Rounds)
@@ -77,6 +78,7 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
             {
                 var payment = normalPayments
                     .OrderByDescending(p => p.PaidAt)
+                    .ThenByDescending(p => p.Id)
                     .FirstOrDefault(p => p.MemberId == m.Id);
                 return new CurrentRoundMemberDto
                 {
@@ -94,6 +96,7 @@ public class GetCurrentRoundQueryHandler : IRequestHandler<GetCurrentRoundQuery,
                     PaidAt = payment?.PaidAt,
                     PaymentMethod = payment?.PaymentMethod,
                     TransactionReference = payment?.TransactionReference,
+                    ReceiptUrl = payment?.ReceiptUrl,
                     Notes = payment?.Notes,
                     RejectionReason = payment?.RejectionReason,
                     IsLate = payment?.IsLate ?? false
