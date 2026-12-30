@@ -11,7 +11,7 @@
     @if (authService.isOrganizer()) {
       <div class="invite-panel-card">
         <div class="panel-header">
-          <h3 class="panel-title">✉ Send Invitation / Join Request</h3>
+          <h3 class="panel-title icon-heading"><app-ekub-icon name="inbox" [size]="18"></app-ekub-icon> Send Invitation / Join Request</h3>
           <p class="panel-sub">Invite a member by email before starting the circle.</p>
         </div>
 
@@ -45,7 +45,7 @@
               [ngModel]="inviteEmail()"
               (ngModelChange)="inviteEmail.set($event)"
               name="inviteEmail"
-              placeholder="e.g. member1@ekub.local"
+              placeholder="name@example.com"
               class="form-control"
               required
             />
@@ -86,7 +86,7 @@
         <span class="badge-count">{{ pendingCount() }} Pending</span>
       </div>
 
-      <div class="tabs-row" style="display:flex; gap:8px; margin-bottom:14px;">
+      <div class="tabs-row">
         <button type="button" class="btn btn-sm" [class.btn-primary]="activeTab() === 'pending'" [class.btn-outline]="activeTab() !== 'pending'" (click)="activeTab.set('pending')">
           Pending ({{ pendingCount() }})
         </button>
@@ -134,8 +134,10 @@
                 </span>
                 @if (canRespond(req)) {
                   <div class="action-buttons">
-                    <button type="button" class="btn btn-sm btn-outline" (click)="reject(req)">Decline</button>
-                    <button type="button" class="btn btn-sm btn-primary" (click)="accept(req)">Accept</button>
+                    <button type="button" class="btn btn-sm btn-outline" [disabled]="isBusy(req.id)" (click)="promptDecline(req)">Decline</button>
+                    <button type="button" class="btn btn-sm btn-primary" [disabled]="isBusy(req.id)" (click)="accept(req)">
+                      {{ isBusy(req.id) ? 'Working...' : 'Accept' }}
+                    </button>
                   </div>
                 } @else if (req.status === 'Pending') {
                   <span class="circle-tag">Awaiting response</span>
@@ -147,4 +149,15 @@
       }
     </div>
   </div>
+
+  <app-confirmation-modal
+    [isOpen]="!!requestToDecline()"
+    title="Decline Join Request?"
+    [message]="'Decline the request for ' + (requestToDecline()?.circleName || 'this circle') + '?'"
+    confirmText="Decline"
+    variant="danger"
+    [isLoading]="requestToDecline() ? isBusy(requestToDecline()!.id) : false"
+    (confirm)="confirmDecline()"
+    (cancel)="requestToDecline.set(null)"
+  ></app-confirmation-modal>
 </div>
