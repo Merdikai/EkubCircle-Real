@@ -31,6 +31,8 @@ import { CommonModule } from '@angular/common';
       height: 6px;
       border-radius: 50%;
       background-color: currentColor;
+      box-shadow: 0 0 0 2px currentColor;
+      opacity: 0.9;
       flex-shrink: 0;
     }
     .badge-forming, .badge-pending, .badge-draft, .badge-paused, .badge-late {
@@ -44,9 +46,9 @@ import { CommonModule } from '@angular/common';
       border: 1px solid var(--color-primary-border);
     }
     .badge-completed, .badge-paid, .badge-paidout, .badge-paid-out, .badge-accepted, .badge-success, .badge-verified {
-      background: var(--color-status-success-bg);
-      color: var(--color-status-success);
-      border: 1px solid var(--color-status-success-border);
+      background: var(--color-emerald-bg);
+      color: var(--color-emerald);
+      border: 1px solid var(--color-emerald-border);
     }
     .badge-open, .badge-drawn, .badge-info {
       background: var(--color-status-info-bg);
