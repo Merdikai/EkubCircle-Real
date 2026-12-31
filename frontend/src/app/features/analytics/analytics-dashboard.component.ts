@@ -185,12 +185,18 @@ import { EtbCurrencyPipe, StatusBadgeComponent, EkubIconComponent } from '../../
     .bar-val { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 700; color: var(--color-text-muted); white-space: nowrap; }
     .page-head h2 { font-size: 26px; font-weight: 800; margin: 2px 0; }
     .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
-    .kpi-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; }
-    .kpi-hero { background: var(--gradient-hero); color: #fff; border: none; }
+    .kpi-card { display: flex; flex-direction: column; gap: 6px; padding: 20px; border-top: 3px solid var(--color-accent-gold); }
+    .kpi-hero {
+      background:
+        radial-gradient(circle at 86% 18%, rgba(240, 203, 114, 0.24), transparent 46%),
+        var(--gradient-hero);
+      color: #fff;
+      border: none;
+    }
     .kpi-hero .kpi-label, .kpi-hero .kpi-sub { color: rgba(255,255,255,0.82); }
-    .kpi-hero .kpi-value { color: #fff; }
-    .kpi-label { font-size: 12px; font-weight: 600; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .kpi-value { font-size: 26px; font-weight: 800; color: var(--color-text-main); }
+    .kpi-hero .kpi-value { color: #fff; font-family: var(--font-display); }
+    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; letter-spacing: 0.45px; }
+    .kpi-value { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: var(--color-text-main); font-variant-numeric: tabular-nums; }
     .text-success { color: var(--color-status-success); }
     .kpi-sub { font-size: 12.5px; color: var(--color-text-muted); }
     .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 20px; }
@@ -200,7 +206,14 @@ import { EtbCurrencyPipe, StatusBadgeComponent, EkubIconComponent } from '../../
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
     .dot-burgundy { background: var(--color-primary); }
     .dot-gold { background: var(--color-accent-gold); }
-    .bar-chart { display: flex; justify-content: space-around; align-items: flex-end; height: 210px; padding: 12px 8px 4px; border-bottom: 1px solid var(--color-border-subtle); gap: 10px; overflow-x: auto; }
+    .bar-chart {
+      display: flex; justify-content: space-around; align-items: flex-end; height: 224px;
+      padding: 22px 10px 6px;
+      border-bottom: 1.5px solid var(--color-border-strong);
+      background-image: linear-gradient(to top, var(--color-border-subtle) 1px, transparent 1px);
+      background-size: 100% 44px;
+      gap: 10px; overflow-x: auto;
+    }
     .bar-group { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 1; height: 100%; justify-content: flex-end; }
     .bars-pair { display: flex; align-items: flex-end; gap: 6px; height: 165px; width: 100%; justify-content: center; }
     .bar { width: 22px; min-height: 4px; border-radius: 6px 6px 0 0; transition: height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
