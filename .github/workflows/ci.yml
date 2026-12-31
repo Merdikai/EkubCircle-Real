@@ -51,5 +51,5 @@ jobs:
       - name: Build Angular Application
         run: npm run build
 
-      - name: Run Vitest Unit & Component Specs (48 Tests)
+      - name: Run Vitest Unit & Component Specs (51 Tests)
         run: npm test
