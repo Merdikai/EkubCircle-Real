@@ -7,39 +7,45 @@
 :root {
   color-scheme: light;
 
-  /* Brand Palette */
-  --color-primary: #7a1c28;
-  --color-primary-hover: #60141f;
-  --color-primary-light: #a53242;
+  /* Brand Palette — Royal Oxblood, Woven Antique Gold & Emerald Triad */
+  --color-primary: #721826;
+  --color-primary-hover: #56101b;
+  --color-primary-light: #9e2a3c;
   --color-primary-subtle: #fcf0f2;
-  --color-primary-border: #efc9ce;
-  --color-accent-gold: #c48d22;
-  --color-accent-gold-hover: #a87518;
-  --color-accent-gold-bg: #fef8ea;
-  --color-accent-gold-border: #f0d79f;
+  --color-primary-border: #ecc3ca;
+  --color-accent-gold: #c4891c;
+  --color-accent-gold-hover: #a67011;
+  --color-accent-gold-bg: #fef8e8;
+  --color-accent-gold-border: #eed28e;
+  --color-emerald: #0f6b4b;
+  --color-emerald-bg: #e7f6f0;
+  --color-emerald-border: #addbc9;
 
-  --color-secondary: #265477;
-  --color-secondary-hover: #1d425f;
-  --color-secondary-light: #447aa1;
-  --color-secondary-subtle: #eaf2f8;
-  --color-secondary-border: #bfd6e7;
+  --color-secondary: #1e4f73;
+  --color-secondary-hover: #163b57;
+  --color-secondary-light: #3b749e;
+  --color-secondary-subtle: #e9f2f9;
+  --color-secondary-border: #b8d3e6;
 
-  /* Neutrals & Surfaces */
-  --color-bg-app: #f6f1ea;
-  --color-bg-mesh: radial-gradient(circle at 88% 8%, rgba(196, 141, 34, 0.09), transparent 38%),
-                   radial-gradient(circle at 10% 88%, rgba(122, 28, 40, 0.07), transparent 44%),
-                   radial-gradient(circle at 50% 45%, rgba(38, 84, 119, 0.03), transparent 55%);
+  /* Neutrals & Porcelain Surfaces */
+  --color-bg-app: #f8f5ef;
+  --color-bg-mesh:
+    radial-gradient(ellipse 62% 48% at 92% 4%, rgba(196, 137, 28, 0.12), transparent 60%),
+    radial-gradient(ellipse 56% 48% at 6% 94%, rgba(114, 24, 38, 0.09), transparent 62%),
+    radial-gradient(ellipse 46% 36% at 52% 42%, rgba(15, 107, 75, 0.04), transparent 64%),
+    radial-gradient(rgba(114, 24, 38, 0.04) 1px, transparent 1px);
   --color-surface-card: #ffffff;
-  --color-surface-elevated: #ffffff;
-  --color-surface-muted: #f1eae0;
-  --color-surface-hover: #e8ded1;
-  --color-border-subtle: #e4d6c9;
-  --color-border-strong: #ccb7a6;
+  --color-surface-glass: rgba(255, 255, 255, 0.82);
+  --color-surface-elevated: #fffdfa;
+  --color-surface-muted: #f2ece2;
+  --color-surface-hover: #e9e0d3;
+  --color-border-subtle: rgba(114, 24, 38, 0.09);
+  --color-border-strong: #ccb9a8;
 
   /* Typography Colors */
-  --color-text-main: #18151a;
-  --color-text-muted: #5d5866;
-  --color-text-light: #696273;
+  --color-text-main: #151218;
+  --color-text-muted: #56505f;
+  --color-text-light: #6d6577;
   --color-text-white: #ffffff;
 
   /* Z-Index Scale */
@@ -69,13 +75,14 @@
   --color-status-danger-border: #fac4c4;
 
   /* Gradients & Covers */
-  --gradient-hero: linear-gradient(135deg, #83202e 0%, #5b141e 58%, #3c0e16 100%);
-  --gradient-gold: linear-gradient(135deg, #dfb04a 0%, #bc851e 100%);
-  --gradient-secondary: linear-gradient(135deg, #2d628a 0%, #1d425f 100%);
-  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #fbf7f2 100%);
-  --cover-burgundy: linear-gradient(135deg, #f3e0e3 0%, #e4c2c8 100%);
-  --cover-blue: linear-gradient(135deg, #deebf5 0%, #c1d8e8 100%);
-  --cover-charcoal: linear-gradient(135deg, #ebe6e0 0%, #d4ccc3 100%);
+  --gradient-hero: linear-gradient(135deg, #8e2133 0%, #631320 52%, #3a0912 100%);
+  --gradient-gold: linear-gradient(135deg, #f0cb72 0%, #c4891c 100%);
+  --gradient-emerald: linear-gradient(135deg, #168a62 0%, #0d583d 100%);
+  --gradient-secondary: linear-gradient(135deg, #27638f 0%, #163b57 100%);
+  --gradient-surface: linear-gradient(180deg, #ffffff 0%, #faf6f0 100%);
+  --cover-burgundy: linear-gradient(135deg, #5c111d 0%, #8f2234 55%, #b54556 100%);
+  --cover-blue: linear-gradient(135deg, #143652 0%, #245a82 60%, #3d7da8 100%);
+  --cover-charcoal: linear-gradient(135deg, #221f26 0%, #3c3642 60%, #584f61 100%);
 
   /* Motion */
   --ease-out-snappy: cubic-bezier(0.22, 1, 0.36, 1);
@@ -111,6 +118,7 @@
   --shadow-focus: 0 0 0 3px rgba(196, 141, 34, 0.35);
 
   /* Fonts */
+  --font-display: 'Sora', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-amharic: 'Noto Sans Ethiopic', 'Plus Jakarta Sans', sans-serif;
 }
