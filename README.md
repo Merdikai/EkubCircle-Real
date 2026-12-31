@@ -4,9 +4,10 @@
 ### Next-Generation Rotating Savings & Credit Association (ROSCA) Digital Ledger
 
 [![.NET 10](https://img.shields.io/badge/.NET%2010-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=.net&logoColor=white)](https://dotnet.microsoft.com/apps/aspnet)
-[![Angular 21](https://img.shields.io/badge/Angular-21.2%20Zoneless-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16%20%2B%20Npgsql-336791?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Angular 21](https://img.shields.io/badge/Angular-21.2%20Signals-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![CI Pipeline](https://img.shields.io/badge/CI-DB%20%E2%80%A2%20API%20%E2%80%A2%20UI%20%E2%80%A2%20Docker-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Vitest](https://img.shields.io/badge/Vitest-51%20Specs%20Passed-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-6%20E2E%20Passed-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
 [![xUnit](https://img.shields.io/badge/xUnit-102%20Tests%20Passed-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://xunit.net/)
@@ -402,12 +403,35 @@ npm start
 
 ---
 
-## ✨ Platform Enhancements (Design System 2.0)
-- **Obsidian Night Dark Mode & Warm Parchment Light Mode** with system preference detection & `color-scheme`
+## ⚙️ Continuous Integration (GitHub Actions)
+
+Every push to `main` / `feat/**` and every pull request runs **4 automated verification jobs** defined in [`.github/workflows/ci.yml`](.github/workflows/ci.yml):
+
+| Job | Stack / Services | What It Verifies |
+| :--- | :--- | :--- |
+| **`database-migrations`** | `postgres:16-alpine` + `dotnet-ef` 10 | Zero pending model changes on **SQLite & PostgreSQL**, applies all migrations to a fresh SQLite DB and live Postgres 16 container, and validates an idempotent PostgreSQL SQL script. |
+| **`backend-test`** | .NET 10 SDK | `dotnet restore`, Release build with **`-warnaserror`**, and all **102 xUnit** unit & integration tests. |
+| **`frontend-test`** | Node 22 + Angular 21 | Strict `tsc --noEmit` (`tsconfig.app.json` + `tsconfig.spec.json`), production `ng build`, and all **51 Vitest** specs. |
+| **`docker-build`** | Docker Compose + Buildx | Validates `docker-compose.yml` and builds hardened `backend` (non-root) and `frontend` (Nginx + gzip + security headers) container images. |
+
+---
+
+## ✨ Platform Enhancements (Design System 4.0 — Royal Tibeb)
+- **Royal Oxblood, Antique Gold & Emerald Triad** paired with **`Sora`** display typography, `Plus Jakarta Sans`, and `Noto Sans Ethiopic`
+- **Obsidian Night Dark Mode & Warm Ivory Light Mode** with frosted glass surfaces, woven *tibeb* borders, and system preference detection
+- **SVG Circular Progress Rings (`<app-progress-ring>`)**, **Metallic Virtual Wallet Card**, and **55+ Crisp SVG Icons (`<app-ekub-icon>`)**
 - **Ethiopian Calendar (`EthiopianDatePipe`)** alongside Gregorian dates throughout ledger views
 - **Amharic (አማርኛ) / English Bilingual UI** covering navigation, dashboards, marketplace, wallet, and analytics
-- **Global Topbar Search**, **Executive Dashboard KPI Strip**, **SVG Analytics Charts**, and **Persistent Wallet Ledger**
-- **Security Hardening**: Auth endpoint rate limiting, HTTP security headers (`nosniff`, `X-Frame-Options: DENY`), and per-user cached summaries
+- **Global Topbar Search**, **Live Wallet Balance Chip**, **Floating Mobile Dock**, **CSV Exports (formula-injection hardened)**, and **Persistent Wallet Ledger**
+- **Security Hardening**: Auth endpoint rate limiting, non-root backend container, `.dockerignore` secret protection, HTTP security headers (`nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`), and per-user cached summaries
+
+---
+
+## 🛠️ Troubleshooting
+
+- **Windows Debug Build Lock (`MSB3061` / `MSB3026`)**: Stop any running `EkubCircle.API` process before rebuilding in Debug (`Get-Process EkubCircle.API | Stop-Process -Force`).
+- **Line-Ending Warnings (LF/CRLF)**: Handled automatically by [`.gitattributes`](.gitattributes) and [`.editorconfig`](.editorconfig) across VS Code, Rider, and Visual Studio.
+- **PostgreSQL Connection (`28P01` or `57P03`)**: Verify `ConnectionStrings:PostgresConnection` in your gitignored `backend/src/EkubCircle.API/appsettings.Development.json` (or `POSTGRES_CONNECTION_STRING` env var for `dotnet ef`), or use `docker compose up --build`.
 
 ---
 
