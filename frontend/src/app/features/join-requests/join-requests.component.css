@@ -45,9 +45,10 @@
 .requests-list-card {
   background: var(--color-surface-card);
   border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-xl);
+  border-top: 3px solid var(--color-primary);
+  border-radius: 22px;
   padding: var(--space-6);
-  box-shadow: var(--shadow-card);
+  box-shadow: var(--shadow-md);
 }
 
 .panel-header {
