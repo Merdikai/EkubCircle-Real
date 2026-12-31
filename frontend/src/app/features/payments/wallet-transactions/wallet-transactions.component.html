@@ -1,12 +1,19 @@
 <div class="wallet-page animate-in">
   <div class="ethiopian-ribbon"></div>
 
-  <!-- Hero Balance Card -->
+  <!-- Virtual EkubCircle Royal Wallet Card -->
   <section class="wallet-hero-card">
     <div class="hero-left">
-      <span class="hero-label">Available Ekub Wallet Balance</span>
-      <h2 class="hero-balance">{{ (summary()?.balance ?? authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</h2>
-      <p class="hero-sub">Real-time ledger secured with immutable transaction references</p>
+      <div class="wallet-card-chip-row">
+        <span class="wallet-emv-chip" aria-hidden="true"></span>
+        <span class="hero-label">EkubCircle Digital Wallet</span>
+      </div>
+      <h2 class="hero-balance money-display">{{ (summary()?.balance ?? authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</h2>
+      <p class="hero-holder">
+        <span>{{ authService.currentUser()?.fullName || 'Account Holder' }}</span>
+        <span class="holder-dot">•</span>
+        <span>Immutable ETB Ledger</span>
+      </p>
     </div>
     <div class="hero-actions">
       <button type="button" class="btn btn-gold" (click)="openDeposit()">
