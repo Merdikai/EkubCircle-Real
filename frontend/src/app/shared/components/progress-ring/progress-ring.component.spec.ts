@@ -15,7 +15,7 @@ describe('ProgressRingComponent', () => {
   it('renders clamped percentage and progressbar aria attributes', async () => {
     fixture.componentRef.setInput('value', 75);
     fixture.componentRef.setInput('sublabel', 'Pot');
-    await fixture.whenStable();
+    fixture.detectChanges();
 
     const bar = fixture.nativeElement.querySelector('[role="progressbar"]') as HTMLElement;
     expect(bar.getAttribute('aria-valuenow')).toBe('75');
@@ -25,17 +25,17 @@ describe('ProgressRingComponent', () => {
 
   it('clamps out-of-range values to 0 and 100', async () => {
     fixture.componentRef.setInput('value', 140);
-    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('100%');
 
     fixture.componentRef.setInput('value', -20);
-    await fixture.whenStable();
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('0%');
   });
 
   it('maps tone input to design system color variable', async () => {
     fixture.componentRef.setInput('tone', 'emerald');
-    await fixture.whenStable();
+    fixture.detectChanges();
     const circle = fixture.nativeElement.querySelector('.ring-progress') as SVGCircleElement;
     expect(circle.getAttribute('stroke')).toBe('var(--color-emerald)');
   });
