@@ -55,8 +55,9 @@ import { CommonModule } from '@angular/common';
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(30, 30, 36, 0.6);
-      backdrop-filter: blur(4px);
+      background: rgba(18, 8, 12, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       z-index: var(--z-modal, 1100);
       display: flex;
       align-items: center;
@@ -109,7 +110,8 @@ import { CommonModule } from '@angular/common';
     .icon-danger { background: var(--color-status-danger-bg); color: var(--color-status-danger); border: 1px solid var(--color-status-danger-border); }
 
     .modal-title {
-      font-size: 17.5px;
+      font-family: var(--font-display);
+      font-size: 18px;
       font-weight: 800;
       color: var(--color-text-main);
       margin-bottom: 4px;
