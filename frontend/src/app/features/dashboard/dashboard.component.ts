@@ -5,12 +5,12 @@ import { FormsModule } from '@angular/forms';
 import { AuthService, CircleService, RoundService, PaymentService } from '../../core/services';
 import { Circle, CurrentRound, CurrentRoundMember } from '../../core/models';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService, EkubIconComponent } from '../../shared';
+import { EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, ToastService, EkubIconComponent, ProgressRingComponent } from '../../shared';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, EkubIconComponent],
+  imports: [CommonModule, FormsModule, RouterModule, EtbCurrencyPipe, EthiopianDatePipe, StatusBadgeComponent, EkubIconComponent, ProgressRingComponent],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.css']
 })
@@ -64,6 +64,22 @@ export class DashboardComponent implements OnInit {
   totalSavedAcrossCircles = computed(() => {
     return this.circles().reduce((sum, c) => sum + (c.totalSaved ?? (c.contributionAmount * (c.memberCount ?? 1))), 0);
   });
+
+  // Active round pot completion %
+  potCompletionPercent = computed(() => {
+    const r = this.currentRound();
+    if (!r) return 0;
+    const pot = r.currentPotAmount ?? r.potAmount ?? 0;
+    const target = r.targetPotAmount ?? 0;
+    if (target <= 0) {
+      const total = r.totalMembers ?? 0;
+      const paid = r.paidCount ?? 0;
+      return total > 0 ? Math.round((paid / total) * 100) : 0;
+    }
+    return Math.min(100, Math.round((pot / target) * 100));
+  });
+
+  todayIso = new Date().toISOString();
 
   ngOnInit(): void {
     this.authService.refreshCurrentUser().subscribe({ error: () => {} });
