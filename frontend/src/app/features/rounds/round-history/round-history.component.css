@@ -1,3 +1,22 @@
+.history-summary-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+}
+.hs-pill {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-top: 3px solid var(--color-accent-gold);
+  border-radius: var(--radius-lg);
+  padding: 12px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.hs-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.45px; color: var(--color-text-muted); font-weight: 700; }
+.hs-val { font-size: 19px; font-weight: 800; color: var(--color-text-main); }
+.text-emerald { color: var(--color-emerald); }
 .history-title-row {
   display: flex;
   align-items: baseline;

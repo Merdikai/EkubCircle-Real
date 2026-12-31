@@ -295,6 +295,12 @@
         <img src="assets/images/ethiopian-lion.svg" alt="Lion of Judah" class="banner-lion-img" />
       </div>
 
+      <div class="banner-pot-preview" aria-live="polite">
+        <span class="preview-eyebrow">Projected Full Pot</span>
+        <strong class="preview-amount money-display">ETB {{ ((circleForm.get('contributionAmount')?.value || 0) * (circleForm.get('maxMembers')?.value || 2)) | number:'1.0-0' }}</strong>
+        <span class="preview-meta">{{ circleForm.get('maxMembers')?.value || 2 }} members • {{ circleForm.get('meetingLabel')?.value || 'Weekly' }}</span>
+      </div>
+
       <div class="banner-footer-quote">
         <p class="build-more-text">Together<br/>We Build<br/>More</p>
       </div>

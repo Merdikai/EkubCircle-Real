@@ -37,32 +37,35 @@ import { EkubIconComponent } from '../icon/ekub-icon.component';
       gap: 6px;
       overflow-x: auto;
       padding: 6px;
-      background: var(--color-surface-card);
+      background: var(--color-surface-glass);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       border: 1px solid var(--color-border-subtle);
-      border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-sm);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-sm), inset 0 1px 0 rgba(255, 255, 255, 0.5);
       -webkit-overflow-scrolling: touch;
     }
     .c-tab {
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      padding: 8px 14px;
-      border-radius: var(--radius-md);
+      padding: 9px 15px;
+      border-radius: var(--radius-lg);
       font-size: 13px;
       font-weight: 600;
       color: var(--color-text-muted);
       white-space: nowrap;
-      transition: all 0.16s var(--ease-out-snappy);
+      transition: all 0.18s var(--ease-out-snappy);
     }
     .c-tab:hover {
       background: var(--color-surface-muted);
       color: var(--color-text-main);
     }
     .c-tab.active {
-      background: var(--color-primary-subtle);
-      color: var(--color-primary);
+      background: var(--gradient-hero);
+      color: #ffffff;
       font-weight: 700;
+      box-shadow: var(--shadow-btn-primary);
     }
   `]
 })

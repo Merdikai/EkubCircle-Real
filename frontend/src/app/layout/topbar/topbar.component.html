@@ -43,6 +43,11 @@
   </div>
 
   <div class="topbar-actions">
+    <a routerLink="/wallet" class="wallet-chip" title="View wallet ledger">
+      <app-ekub-icon name="wallet" [size]="15"></app-ekub-icon>
+      <span class="tabular-nums">{{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</span>
+    </a>
+
     <button
       type="button"
       class="icon-btn"

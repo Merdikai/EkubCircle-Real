@@ -4,12 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService, NotificationService, LanguageService, ThemeService, CircleService } from '../../core/services';
 import { EkubNotification, Circle } from '../../core/models';
-import { EthiopianDatePipe, EkubIconComponent, ToastService } from '../../shared';
+import { EthiopianDatePipe, EtbCurrencyPipe, EkubIconComponent, ToastService } from '../../shared';
 
 @Component({
   selector: 'app-topbar',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, EthiopianDatePipe, EkubIconComponent],
+  imports: [CommonModule, FormsModule, RouterModule, EthiopianDatePipe, EtbCurrencyPipe, EkubIconComponent],
   templateUrl: './topbar.component.html',
   styleUrls: ['./topbar.component.css']
 })

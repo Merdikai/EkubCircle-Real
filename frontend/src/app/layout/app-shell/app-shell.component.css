@@ -4,7 +4,7 @@
   height: 100vh;
   height: 100dvh;
   overflow: hidden;
-  background-color: var(--color-bg-app);
+  background-color: transparent;
 }
 
 .desktop-only-sidebar {
@@ -81,18 +81,19 @@
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: var(--space-6) var(--space-8);
+  padding: var(--space-6) var(--space-8) var(--space-10);
   -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
 }
 
 @media (max-width: 900px) {
   .ekub-content-area {
-    padding: var(--space-5) var(--space-4) 92px; /* Space for bottom nav */
+    padding: var(--space-5) var(--space-4) 104px; /* Space for floating dock */
   }
 }
 
 @media (max-width: 480px) {
   .ekub-content-area {
-    padding: var(--space-3) var(--space-3) 96px;
+    padding: var(--space-3) var(--space-3) 108px;
   }
 }

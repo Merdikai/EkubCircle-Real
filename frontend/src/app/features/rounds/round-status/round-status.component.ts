@@ -5,13 +5,13 @@ import { FormsModule } from '@angular/forms';
 import { CircleService, MemberService, RoundService, PaymentService, AuthService } from '../../../core/services';
 import { Circle, CircleMember, CurrentRoundMember, Round } from '../../../core/models';
 import { extractApiError } from '../../../core/utils/api-error.util';
-import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent, EkubIconComponent, CircleNavTabsComponent } from '../../../shared';
+import { StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ToastService, ConfirmationModalComponent, EkubIconComponent, CircleNavTabsComponent, ProgressRingComponent } from '../../../shared';
 import { PayoutConfirmationModalComponent } from '../payout-confirmation-modal/payout-confirmation-modal.component';
 
 @Component({
   selector: 'app-round-status',
   standalone: true,
-  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ConfirmationModalComponent, PayoutConfirmationModalComponent, EkubIconComponent, CircleNavTabsComponent],
+  imports: [CommonModule, RouterModule, FormsModule, StatusBadgeComponent, EtbCurrencyPipe, EthiopianDatePipe, ConfirmationModalComponent, PayoutConfirmationModalComponent, EkubIconComponent, CircleNavTabsComponent, ProgressRingComponent],
   templateUrl: './round-status.component.html',
   styleUrls: ['./round-status.component.css']
 })
@@ -47,6 +47,14 @@ export class RoundStatusComponent {
       hasPaidThisRound: !!m.paidThisRound,
       isLate: false
     }));
+  });
+
+  paidPercent = computed(() => {
+    const r = this.currentRound();
+    if (!r) return 0;
+    const total = r.totalMembersCount ?? 0;
+    if (total <= 0) return 0;
+    return Math.min(100, Math.round(((r.paidMembersCount ?? 0) / total) * 100));
   });
 
   isOrganizer = computed(() =>

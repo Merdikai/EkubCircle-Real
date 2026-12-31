@@ -50,11 +50,25 @@ import { CommonModule } from '@angular/common';
       opacity: 0.9;
     }
 
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      width: 110px;
+      height: 110px;
+      right: -28px;
+      top: -28px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 68%);
+      pointer-events: none;
+    }
+
     .stat-value {
-      font-size: 24px;
+      font-family: var(--font-display);
+      font-size: 25px;
       font-weight: 800;
-      letter-spacing: -0.5px;
+      letter-spacing: -0.6px;
       line-height: 1.15;
+      font-variant-numeric: tabular-nums;
     }
 
     .stat-subtext {
@@ -98,6 +112,18 @@ import { CommonModule } from '@angular/common';
       color: #ffffff;
     }
 
+    /* Theme Emerald (Verified / Payouts) */
+    .theme-emerald {
+      background: var(--gradient-emerald);
+      color: #ffffff;
+      box-shadow: 0 10px 24px -8px rgba(15, 107, 75, 0.45);
+    }
+    .theme-emerald .stat-icon-wrap {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+
     /* Theme White (Default / Contributions / Active Groups) */
     .theme-white {
       background: var(--color-surface-card);
@@ -122,5 +148,5 @@ export class StatCardComponent {
   label = input.required<string>();
   value = input.required<string>();
   subtext = input<string>('');
-  theme = input<'burgundy' | 'blue' | 'white'>('white');
+  theme = input<'burgundy' | 'blue' | 'emerald' | 'white'>('white');
 }

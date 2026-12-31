@@ -61,6 +61,16 @@ export class RoundHistoryComponent {
     });
   });
 
+  filteredPaymentsTotal = computed<number>(() =>
+    this.filteredPayments()
+      .filter(p => (p.status || '').toLowerCase() === 'paid' || (p.status || '').toLowerCase() === 'completed')
+      .reduce((sum, p) => sum + (p.amount || 0), 0)
+  );
+
+  paidOutRoundsCount = computed<number>(() =>
+    this.rounds().filter(r => r.status === 'PaidOut' || r.status === 'Paid Out').length
+  );
+
   constructor() {
     effect(() => {
       const id = this.circleId();

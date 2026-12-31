@@ -17,6 +17,21 @@
     </div>
   } @else if (circle()) {
     <app-circle-nav-tabs [circleId]="circle()!.id"></app-circle-nav-tabs>
+    <!-- Member Roster KPI Strip -->
+    <section class="members-kpi-row">
+      <div class="m-kpi">
+        <span class="m-kpi-label">Roster Seats</span>
+        <strong class="m-kpi-val money-display">{{ members().length }} / {{ circle()!.maxMembers ?? members().length }}</strong>
+      </div>
+      <div class="m-kpi m-kpi-emerald">
+        <span class="m-kpi-label">Pots Received</span>
+        <strong class="m-kpi-val money-display">{{ receivedCount() }}</strong>
+      </div>
+      <div class="m-kpi m-kpi-gold">
+        <span class="m-kpi-label">Waiting Turn</span>
+        <strong class="m-kpi-val money-display">{{ waitingCount() }}</strong>
+      </div>
+    </section>
     <!-- Circle State Banner -->
     @if (circle()!.status !== 'Forming') {
       <div class="locked-banner">

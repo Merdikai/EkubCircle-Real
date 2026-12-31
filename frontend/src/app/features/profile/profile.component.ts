@@ -13,27 +13,25 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent } f
     <div class="profile-page animate-in">
       <div class="ethiopian-ribbon"></div>
 
-      <section class="ekub-card profile-hero">
+      <section class="page-hero-surface profile-hero">
         @if (hasValidAvatar()) {
           <img [src]="authService.currentUser()!.avatarUrl" alt="Profile avatar" class="profile-avatar-img" (error)="avatarFailed.set(true)" />
         } @else {
-          <div class="avatar-initials profile-avatar" aria-hidden="true">
+          <div class="avatar-initials profile-avatar avatar-gold" aria-hidden="true">
             {{ getInitials(authService.currentUser()?.fullName) }}
           </div>
         }
         <div class="hero-meta">
           <h2>{{ authService.currentUser()?.fullName }}</h2>
-          <p class="text-muted">{{ authService.currentUser()?.email }} • Member since {{ authService.currentUser()?.createdAt | ethiopianDate }}</p>
+          <p class="hero-email-line">{{ authService.currentUser()?.email }} • Member since {{ authService.currentUser()?.createdAt | ethiopianDate }}</p>
           <div class="hero-badges">
-            <span class="badge badge-active">{{ authService.currentUser()?.role }}</span>
-            <span class="badge badge-gold tabular-nums">Wallet: {{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</span>
-            <span class="badge badge-completed tabular-nums">{{ authService.currentUser()?.completedCirclesCount ?? 0 }} Completed Circles</span>
-            <span class="badge" [class.badge-warning]="(authService.currentUser()?.latePaymentCount ?? 0) > 0" [class.badge-info]="(authService.currentUser()?.latePaymentCount ?? 0) === 0">
-              {{ authService.currentUser()?.latePaymentCount ?? 0 }} Late Payments
-            </span>
+            <span class="badge badge-gold">{{ authService.currentUser()?.role }}</span>
+            <span class="hero-stat-pill tabular-nums">Wallet: {{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</span>
+            <span class="hero-stat-pill tabular-nums">{{ authService.currentUser()?.completedCirclesCount ?? 0 }} Completed</span>
+            <span class="hero-stat-pill tabular-nums">{{ authService.currentUser()?.latePaymentCount ?? 0 }} Late</span>
           </div>
         </div>
-        <button type="button" class="btn btn-danger-outline btn-sm signout-btn" (click)="authService.logout()">
+        <button type="button" class="btn hero-signout-btn btn-sm signout-btn" (click)="authService.logout()">
           <app-ekub-icon name="logout" [size]="15"></app-ekub-icon>
           <span>Sign Out</span>
         </button>
@@ -130,10 +128,19 @@ import { ToastService, EtbCurrencyPipe, EthiopianDatePipe, EkubIconComponent } f
   `,
   styles: [`
     .profile-page { display: flex; flex-direction: column; gap: 20px; max-width: 1100px; margin: 0 auto; }
-    .profile-hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-    .profile-avatar, .profile-avatar-img { width: 84px; height: 84px; font-size: 30px; border: 3px solid var(--color-accent-gold); border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .profile-hero { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; position: relative; }
+    .profile-hero > * { position: relative; z-index: 2; }
+    .profile-avatar, .profile-avatar-img { width: 84px; height: 84px; font-size: 30px; border: 3px solid rgba(240, 203, 114, 0.75); border-radius: 50%; object-fit: cover; flex-shrink: 0; }
     .hero-meta { flex: 1; min-width: 0; }
-    .hero-meta h2 { font-size: 24px; font-weight: 800; }
+    .hero-meta h2 { font-family: var(--font-display); font-size: 26px; font-weight: 800; color: #ffffff; }
+    .hero-email-line { font-size: 13px; color: rgba(255, 255, 255, 0.8); margin-top: 2px; }
+    .hero-stat-pill {
+      display: inline-flex; align-items: center; padding: 4px 10px; border-radius: var(--radius-full);
+      background: rgba(0, 0, 0, 0.24); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f7f0e6; font-size: 11.5px; font-weight: 700;
+    }
+    .hero-signout-btn { background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.3); color: #ffffff; }
+    .hero-signout-btn:hover { background: rgba(255, 255, 255, 0.24); color: #ffffff; }
     .signout-btn { margin-left: auto; }
     .icon-btn { display: inline-flex; align-items: center; gap: 6px; }
     .pw-wrap { position: relative; display: flex; }

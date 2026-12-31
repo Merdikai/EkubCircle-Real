@@ -1,3 +1,24 @@
+.members-kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+}
+.m-kpi {
+  background: var(--color-surface-card);
+  border: 1px solid var(--color-border-subtle);
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.m-kpi-emerald { border-top-color: var(--color-emerald); }
+.m-kpi-gold { border-top-color: var(--color-accent-gold); }
+.m-kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--color-text-muted); font-weight: 700; }
+.m-kpi-val { font-size: 21px; font-weight: 800; color: var(--color-text-main); }
+
 .members-page {
   max-width: 1100px;
   margin: 0 auto;

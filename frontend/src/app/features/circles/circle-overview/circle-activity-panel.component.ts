@@ -253,7 +253,13 @@ import { RelativeTimePipe, EthiopianDatePipe, ToastService, ConfirmationModalCom
       padding: 14px 16px; border-radius: var(--radius-md); background: var(--color-surface-muted);
       border: 1px solid var(--color-border-subtle); display: flex; flex-direction: column; gap: 8px;
     }
-    .msg-item.pinned { border-color: var(--color-accent-gold-border); background: var(--color-accent-gold-bg); }
+    .audit-row {
+      display: flex; gap: 12px; padding: 13px 16px; border-radius: var(--radius-md);
+      background: var(--color-surface-elevated); border: 1px solid var(--color-border-subtle);
+      border-left: 3px solid var(--color-status-info); align-items: flex-start;
+      box-shadow: var(--shadow-sm);
+    }
+    .msg-item.pinned { border-color: var(--color-accent-gold-border); border-left: 4px solid var(--color-accent-gold); background: var(--color-accent-gold-bg); }
     .msg-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .msg-author, .msg-meta { display: flex; align-items: center; gap: 8px; font-size: 12.5px; flex-wrap: wrap; }
     .msg-avatar { width: 28px; height: 28px; font-size: 11px; }

@@ -16,6 +16,20 @@
       <span class="text-muted">Contribution & Payout Ledger</span>
     </div>
     <app-circle-nav-tabs [circleId]="circle()!.id"></app-circle-nav-tabs>
+    <div class="history-summary-strip">
+      <div class="hs-pill">
+        <span class="hs-label">Verified Volume Shown</span>
+        <strong class="hs-val money-display text-emerald">{{ filteredPaymentsTotal() | etbCurrency }}</strong>
+      </div>
+      <div class="hs-pill">
+        <span class="hs-label">Records Shown</span>
+        <strong class="hs-val money-display">{{ filteredPayments().length }}</strong>
+      </div>
+      <div class="hs-pill">
+        <span class="hs-label">Completed Payouts</span>
+        <strong class="hs-val money-display text-burgundy">{{ paidOutRoundsCount() }} / {{ rounds().length }}</strong>
+      </div>
+    </div>
   }
 
   @if (isLoading()) {
