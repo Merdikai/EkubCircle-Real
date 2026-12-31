@@ -75,17 +75,18 @@ import { ToastService, ToastMessage } from './toast.service';
 
     .toast-item {
       pointer-events: auto;
-      background: var(--color-surface-card);
+      background: var(--color-surface-glass);
       border: 1px solid var(--color-border-subtle);
-      border-left: 5px solid transparent;
-      border-radius: var(--radius-md);
+      border-left: 4px solid transparent;
+      border-radius: var(--radius-lg);
       box-shadow: var(--shadow-lg);
       padding: 13px 16px;
       display: flex;
       align-items: flex-start;
       gap: 12px;
       animation: toastSlideIn 0.24s var(--ease-out-snappy);
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
     }
 
     @keyframes toastSlideIn {
