@@ -11,16 +11,18 @@ out-tsc/
 bazel-out/
 .angular/
 .sass-cache/
+.eslintcache
+*.tsbuildinfo
 
 # ------------------------------------------------------------------------------
 # Dependencies & Package Managers
 # ------------------------------------------------------------------------------
 node_modules/
+.npm/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-.npm/
 
 # ------------------------------------------------------------------------------
 # Testing & Code Coverage (Vitest & Playwright)
@@ -34,14 +36,15 @@ playwright/.auth/
 *.lcov
 
 # ------------------------------------------------------------------------------
-# Environment & Secrets
+# Environment Variables & Secrets
 # ------------------------------------------------------------------------------
 .env
 .env.*
+.env*.local
 !.env.example
 
 # ------------------------------------------------------------------------------
-# IDEs and Editor Configuration
+# IDEs & Editor Tooling
 # ------------------------------------------------------------------------------
 .idea/
 .project
@@ -50,6 +53,7 @@ playwright/.auth/
 *.launch
 .settings/
 *.sublime-workspace
+*.iml
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
@@ -68,7 +72,9 @@ playwright/.auth/
 .Trashes
 ehthumbs.db
 Thumbs.db
+desktop.ini
 *.swp
+*.swo
 *.bak
 *~
 *.tmp
