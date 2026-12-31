@@ -3,7 +3,7 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# Build Results & Binaries
+# Build Results, Binaries & Publish Outputs
 # ------------------------------------------------------------------------------
 [Bb]in/
 [Oo]bj/
@@ -15,20 +15,24 @@ x64/
 x86/
 build/
 dist/
+publish/
+*.pid
 
 # ------------------------------------------------------------------------------
-# Test Results & Code Coverage
+# Test Results, Benchmarks & Code Coverage
 # ------------------------------------------------------------------------------
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
+BenchmarkDotNet.Artifacts/
+coverage/
 *.coverage
 *.coveragexml
-coverage/
+*.trx
 *.cdb
 *.rpt
 
 # ------------------------------------------------------------------------------
-# IDEs & Editor Configuration
+# IDEs & Editor Tooling
 # ------------------------------------------------------------------------------
 .vs/
 .idea/
@@ -38,6 +42,9 @@ coverage/
 *.userprefs
 *.sln.docstates
 *.DotSettings.user
+*.csproj.user
+*.pubxml.user
+*.iml
 .vscode/*
 !.vscode/settings.json
 !.vscode/tasks.json
@@ -45,24 +52,33 @@ coverage/
 !.vscode/extensions.json
 
 # ------------------------------------------------------------------------------
-# Database Files & SQLite
+# Local Databases & Temporary SQL Scripts
 # ------------------------------------------------------------------------------
 *.db
 *.db-shm
 *.db-wal
 *.sqlite
 *.sqlite3
+*-migrations.sql
 
 # ------------------------------------------------------------------------------
-# Environment Variables & Secret Configuration Files
-# (Do NOT commit real database credentials or production keys!)
+# Secrets, Certificates & Environment Configuration
+# (Do NOT commit real database passwords, JWT secrets, or certificates!)
 # ------------------------------------------------------------------------------
 .env
 .env.*
 !.env.example
+secrets.json
+*.pfx
+*.pem
+*.key
+*.crt
+*.cer
 appsettings.Production.json
 appsettings.Development.json
 appsettings.Local.json
+appsettings.*.local.json
+launchSettings.local.json
 *.local.json
 !appsettings.Development.example.json
 !appsettings.example.json
@@ -76,6 +92,7 @@ appsettings.Local.json
 *.tmp
 *~
 *.swp
+*.swo
 *.bak
 .DS_Store
 Thumbs.db

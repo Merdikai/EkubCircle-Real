@@ -57,7 +57,7 @@
 .hero-holder { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255, 255, 255, 0.86); font-weight: 500; flex-wrap: wrap; }
 .holder-dot { color: #f0cb72; }
 .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
-.hero-withdraw-btn { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.36); color: #fff; backdrop-filter: blur(8px); }
+.hero-withdraw-btn { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.36); color: #fff; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .hero-withdraw-btn:hover { background: rgba(255,255,255,0.24); color: #fff; }
 .wallet-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
 .w-metric { display: flex; flex-direction: column; gap: 4px; padding: 18px; }
