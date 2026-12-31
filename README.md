@@ -7,7 +7,7 @@
 [![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=.net&logoColor=white)](https://dotnet.microsoft.com/apps/aspnet)
 [![Angular 21](https://img.shields.io/badge/Angular-21.2%20Zoneless-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Vitest](https://img.shields.io/badge/Vitest-48%20Specs%20Passed-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![Vitest](https://img.shields.io/badge/Vitest-51%20Specs%20Passed-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
 [![Playwright](https://img.shields.io/badge/Playwright-6%20E2E%20Passed-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
 [![xUnit](https://img.shields.io/badge/xUnit-102%20Tests%20Passed-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://xunit.net/)
 [![Clean Architecture](https://img.shields.io/badge/Architecture-Onion%20%2B%20CQRS-blueviolet?style=for-the-badge)](#-architecture--design-patterns)
@@ -195,7 +195,7 @@ EkubCircle features complete, multi-tiered test coverage across the full stack:
               ┌────────────────────────┐
               │     Playwright E2E     │  6 Tests (Full Browser Journeys & A11y)
               ├────────────────────────┤
-              │      Vitest Specs      │  48 Tests (Angular Signals & HTTP Mocks)
+              │      Vitest Specs      │  51 Tests (Angular Signals & HTTP Mocks)
               ├────────────────────────┤
               │ WebApplicationFactory  │  Integration Tests (.NET HTTP Pipeline)
               ├────────────────────────┤
@@ -221,7 +221,7 @@ dotnet test backend/EkubCircle.sln --no-build
   - Boots ASP.NET Core with isolated in-memory SQLite and test JWT tokens.
   - Executes full HTTP pipeline tests against `Auth`, `Circles`, and `Rounds` endpoints.
 
-### 2. Frontend Unit & Component Suite (Vitest — 48 Tests, 100% Green)
+### 2. Frontend Unit & Component Suite (Vitest — 51 Tests, 100% Green)
 
 Runs modern Angular zoneless signal testing and HTTP client mock verifications:
 
