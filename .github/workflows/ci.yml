@@ -6,10 +6,110 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  database-migrations:
+    name: Database Migrations (PostgreSQL 16 & SQLite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: ekubcircle_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci_postgres_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ekubcircle_db"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+      POSTGRES_CONNECTION_STRING: Host=localhost;Port=5432;Database=ekubcircle_db;Username=postgres;Password=ci_postgres_password
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install EF Core CLI Tool
+        run: |
+          dotnet tool install --global dotnet-ef --version '10.0.*'
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Restore & Build Solution (Release)
+        run: |
+          dotnet restore backend/EkubCircle.sln
+          dotnet build backend/EkubCircle.sln --no-restore -c Release -warnaserror
+
+      - name: Verify Zero Pending Model Changes (SQLite)
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --context EkubDbContext
+          --project backend/src/EkubCircle.Infrastructure
+          --startup-project backend/src/EkubCircle.API
+          --configuration Release
+          --no-build
+
+      - name: Apply All SQLite Migrations to Fresh Database
+        run: >-
+          dotnet ef database update
+          --context EkubDbContext
+          --connection "Data Source=/tmp/ekub-ci.db"
+          --project backend/src/EkubCircle.Infrastructure
+          --startup-project backend/src/EkubCircle.API
+          --configuration Release
+          --no-build
+
+      - name: Verify Zero Pending Model Changes (PostgreSQL)
+        run: >-
+          dotnet ef migrations has-pending-model-changes
+          --context PostgresEkubDbContext
+          --project backend/src/EkubCircle.Infrastructure
+          --startup-project backend/src/EkubCircle.API
+          --configuration Release
+          --no-build
+
+      - name: Apply All PostgreSQL Migrations to Live Postgres 16
+        run: >-
+          dotnet ef database update
+          --context PostgresEkubDbContext
+          --project backend/src/EkubCircle.Infrastructure
+          --startup-project backend/src/EkubCircle.API
+          --configuration Release
+          --no-build
+
+      - name: Generate Idempotent PostgreSQL Migration Script
+        run: |
+          dotnet ef migrations script --idempotent \
+            --context PostgresEkubDbContext \
+            --project backend/src/EkubCircle.Infrastructure \
+            --startup-project backend/src/EkubCircle.API \
+            --configuration Release \
+            --no-build \
+            --output /tmp/postgres-migrations.sql
+          test -s /tmp/postgres-migrations.sql
+
   backend-test:
     name: Backend Tests (.NET 10 Onion Architecture)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -22,15 +122,16 @@ jobs:
       - name: Restore Dependencies
         run: dotnet restore backend/EkubCircle.sln
 
-      - name: Build Solution
-        run: dotnet build backend/EkubCircle.sln --no-restore -c Release
+      - name: Build Solution (Release, Warnings as Errors)
+        run: dotnet build backend/EkubCircle.sln --no-restore -c Release -warnaserror
 
       - name: Run xUnit Test Suite (102 Tests)
         run: dotnet test backend/EkubCircle.sln --no-build -c Release --verbosity normal
 
   frontend-test:
-    name: Frontend Tests (Angular 21 & Vitest)
+    name: Frontend Checks (Angular 21, tsc & Vitest)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: frontend
@@ -48,8 +149,34 @@ jobs:
       - name: Install NPM Dependencies
         run: npm ci
 
-      - name: Build Angular Application
-        run: npm run build
+      - name: Typecheck Application & Specs
+        run: |
+          npx tsc --noEmit -p tsconfig.app.json
+          npx tsc --noEmit -p tsconfig.spec.json
+
+      - name: Build Angular Production Bundle
+        run: npm run build -- --configuration=production
 
       - name: Run Vitest Unit & Component Specs (51 Tests)
         run: npm test
+
+  docker-build:
+    name: Docker Compose & Image Build Verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [ database-migrations, backend-test, frontend-test ]
+    env:
+      POSTGRES_PASSWORD: ci_only_compose_password
+      JWT_KEY: ci_only_jwt_signing_key_minimum_32_characters_long
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Validate docker-compose.yml
+        run: docker compose config --quiet
+
+      - name: Build Backend Docker Image
+        run: docker build -f backend/Dockerfile -t ekubcircle-backend:ci .
+
+      - name: Build Frontend Docker Image
+        run: docker build -f frontend/Dockerfile -t ekubcircle-frontend:ci ./frontend
