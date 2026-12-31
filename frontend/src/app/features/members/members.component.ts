@@ -42,6 +42,9 @@ export class MembersComponent {
   busyRequestIds = signal<Set<number>>(new Set());
   requestToReject = signal<JoinRequest | null>(null);
 
+  receivedCount = computed(() => this.members().filter(m => m.hasReceived).length);
+  waitingCount = computed(() => this.members().filter(m => !m.hasReceived).length);
+
   constructor() {
     effect(() => {
       const id = this.circleId();
