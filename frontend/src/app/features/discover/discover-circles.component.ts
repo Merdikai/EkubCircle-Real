@@ -182,16 +182,27 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe,
   styles: [`
     .discover-page { display: flex; flex-direction: column; gap: 20px; max-width: 1400px; margin: 0 auto; }
     .discover-hero {
-      background: var(--gradient-hero);
+      background:
+        radial-gradient(circle at 86% 18%, rgba(240, 203, 114, 0.24), transparent 44%),
+        radial-gradient(circle at 12% 88%, rgba(22, 138, 98, 0.16), transparent 42%),
+        var(--gradient-hero);
       color: #fff;
-      padding: 28px 32px;
-      border-radius: var(--radius-xl);
+      padding: 32px 34px;
+      border-radius: 26px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 24px;
       flex-wrap: wrap;
       box-shadow: var(--shadow-lg);
+      position: relative;
+      overflow: hidden;
+    }
+    .discover-hero::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0; height: 4px;
+      background: repeating-linear-gradient(90deg, #168a62 0px, #168a62 16px, #f0cb72 16px, #f0cb72 32px, #8e2133 32px, #8e2133 48px);
     }
     .hero-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #f5dfb0; }
     .hero-copy h2 { font-size: 28px; font-weight: 800; margin: 6px 0; color: #fff; }
@@ -217,8 +228,8 @@ import { EtbCurrencyPipe, StatusBadgeComponent, ToastService, EthiopianDatePipe,
     }
     .chip-btn.active { background: var(--color-primary); color: #fff; border-color: var(--color-primary); }
     .discover-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 20px; }
-    .discover-card { display: flex; flex-direction: column; gap: 14px; }
-    .discover-card:hover { transform: translateY(-3px); border-color: var(--color-primary-border); }
+    .discover-card { display: flex; flex-direction: column; gap: 14px; border-top: 3px solid var(--color-accent-gold); }
+    .discover-card:hover { transform: translateY(-4px); border-color: var(--color-primary-border); border-top-color: var(--color-primary); }
     .card-top { display: flex; justify-content: space-between; align-items: center; }
     .card-title { font-size: 18px; font-weight: 800; color: var(--color-text-main); }
     .card-desc { font-size: 13.5px; color: var(--color-text-muted); min-height: 40px; }
