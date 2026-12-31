@@ -1,24 +1,35 @@
 <div class="dashboard-page animate-in">
-  <div class="ethiopian-ribbon"></div>
-
-  <!-- Top Greeting Header -->
-  <section class="dashboard-welcome-header">
-    <div class="welcome-text-col">
-      <h2 class="welcome-title">
-        {{ getGreeting() }}, {{ authService.currentUser()?.fullName?.split(' ')?.at(0) || 'Member' }}
-      </h2>
-      <p class="welcome-subtitle">
-        Your Ethiopian Rotating Savings & Credit Ledger (ዕቁብ)
-      </p>
-    </div>
-    <div class="welcome-actions-right">
-      <button type="button" class="btn btn-outline btn-sm" (click)="loadDashboardData()" [disabled]="isLoading()">
-        <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
-        <span>Refresh</span>
-      </button>
-      <div class="role-badge-pill" [class.organizer-pill]="authService.isOrganizer()">
-        <span class="role-dot"></span>
-        <span>Role: <strong>{{ authService.currentUser()?.role || 'Member' }}</strong></span>
+  <!-- Flagship Executive Welcome Banner -->
+  <section class="page-hero-surface dashboard-hero">
+    <div class="hero-content-row">
+      <div class="welcome-text-col">
+        <span class="hero-date-chip">
+          <app-ekub-icon name="calendar" [size]="13"></app-ekub-icon>
+          <span>{{ todayIso | ethiopianDate }} • {{ authService.currentUser()?.role || 'Member' }}</span>
+        </span>
+        <h2 class="welcome-title">
+          {{ getGreeting() }}, {{ authService.currentUser()?.fullName?.split(' ')?.at(0) || 'Member' }}
+        </h2>
+        <p class="welcome-subtitle">
+          Your rotating savings command center — track contributions, verify receipts, and monitor upcoming payouts.
+        </p>
+      </div>
+      <div class="welcome-actions-right">
+        <button type="button" class="btn hero-ghost-btn btn-sm" (click)="loadDashboardData()" [disabled]="isLoading()">
+          <app-ekub-icon name="refresh" [size]="14"></app-ekub-icon>
+          <span>Refresh</span>
+        </button>
+        @if (authService.isOrganizer()) {
+          <a routerLink="/circles/create" class="btn btn-gold btn-sm">
+            <app-ekub-icon name="plus-circle" [size]="15"></app-ekub-icon>
+            <span>New Circle</span>
+          </a>
+        } @else {
+          <a routerLink="/discover" class="btn btn-gold btn-sm">
+            <app-ekub-icon name="compass" [size]="15"></app-ekub-icon>
+            <span>Explore Circles</span>
+          </a>
+        }
       </div>
     </div>
   </section>
@@ -26,22 +37,26 @@
   <!-- Executive KPI Summary Strip -->
   @if (!isLoading()) {
     <section class="kpi-strip">
-      <a routerLink="/circles" class="ekub-card kpi-mini-card">
+      <a routerLink="/circles" class="ekub-card kpi-mini-card accent-top-primary">
+        <div class="kpi-icon-well well-primary"><app-ekub-icon name="users" [size]="18"></app-ekub-icon></div>
         <span class="kpi-mini-label">Total Circles</span>
-        <strong class="kpi-mini-value">{{ circles().length }}</strong>
+        <strong class="kpi-mini-value money-display">{{ circles().length }}</strong>
         <span class="kpi-mini-sub">{{ activeCircles().length }} active • {{ formingCircles().length }} forming</span>
       </a>
-      <a routerLink="/analytics" class="ekub-card kpi-mini-card">
+      <a routerLink="/analytics" class="ekub-card kpi-mini-card accent-top-blue">
+        <div class="kpi-icon-well well-blue"><app-ekub-icon name="chart" [size]="18"></app-ekub-icon></div>
         <span class="kpi-mini-label">Active Pool Volume</span>
-        <strong class="kpi-mini-value text-burgundy tabular-nums">{{ totalSavedAcrossCircles() | etbCurrency }}</strong>
+        <strong class="kpi-mini-value money-display text-burgundy">{{ totalSavedAcrossCircles() | etbCurrency }}</strong>
         <span class="kpi-mini-sub">View live analytics <app-ekub-icon name="arrow-right" [size]="12"></app-ekub-icon></span>
       </a>
-      <a routerLink="/wallet" class="ekub-card kpi-mini-card">
+      <a routerLink="/wallet" class="ekub-card kpi-mini-card accent-top-emerald">
+        <div class="kpi-icon-well well-emerald"><app-ekub-icon name="wallet" [size]="18"></app-ekub-icon></div>
         <span class="kpi-mini-label">Ekub Wallet Balance</span>
-        <strong class="kpi-mini-value text-gold tabular-nums">{{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</strong>
+        <strong class="kpi-mini-value money-display text-emerald">{{ (authService.currentUser()?.walletBalance ?? 0) | etbCurrency }}</strong>
         <span class="kpi-mini-sub">Manage wallet ledger <app-ekub-icon name="arrow-right" [size]="12"></app-ekub-icon></span>
       </a>
-      <a routerLink="/discover" class="ekub-card kpi-mini-card">
+      <a routerLink="/discover" class="ekub-card kpi-mini-card accent-top-gold">
+        <div class="kpi-icon-well well-gold"><app-ekub-icon name="compass" [size]="18"></app-ekub-icon></div>
         <span class="kpi-mini-label">Open Marketplace</span>
         <strong class="kpi-mini-value kpi-mini-title">Discover Circles</strong>
         <span class="kpi-mini-sub">Find forming Ekubs <app-ekub-icon name="arrow-right" [size]="12"></app-ekub-icon></span>
@@ -107,15 +122,28 @@
             <span class="metric-subtext">Fixed server-determined recipient</span>
           </div>
 
-          <!-- 2. Pot Collected So Far -->
+          <!-- 2. Pot Collected So Far with SVG Progress Ring -->
           <div class="metric-card pot-highlight-card">
-            <span class="metric-label">Pot So Far</span>
-            <h3 class="metric-value pot-amount text-burgundy">
-              {{ (currentRound()!.currentPotAmount ?? currentRound()!.potAmount ?? 0) | etbCurrency }}
-            </h3>
-            <span class="metric-subtext">
-              Target: {{ currentRound()!.targetPotAmount | etbCurrency }} ({{ currentRound()!.paidCount }}/{{ currentRound()!.totalMembers }} Paid)
-            </span>
+            <div class="pot-ring-row">
+              <div class="pot-ring-meta">
+                <span class="metric-label">Pot So Far</span>
+                <h3 class="metric-value pot-amount money-display text-burgundy">
+                  {{ (currentRound()!.currentPotAmount ?? currentRound()!.potAmount ?? 0) | etbCurrency }}
+                </h3>
+                <span class="metric-subtext">
+                  Target: {{ currentRound()!.targetPotAmount | etbCurrency }}
+                </span>
+                <span class="metric-subtext">{{ currentRound()!.paidCount }}/{{ currentRound()!.totalMembers }} Verified Paid</span>
+              </div>
+              <app-progress-ring
+                [value]="potCompletionPercent()"
+                [size]="74"
+                [stroke]="7"
+                [tone]="potCompletionPercent() >= 100 ? 'emerald' : 'primary'"
+                label="Current round pot progress"
+                sublabel="Pot"
+              ></app-progress-ring>
+            </div>
           </div>
 
           <!-- 3. My Payment Status -->
