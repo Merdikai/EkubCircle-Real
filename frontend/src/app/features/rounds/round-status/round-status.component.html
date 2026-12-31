@@ -71,25 +71,31 @@
           </span>
         </div>
 
-        <!-- Payment Progress (Paid / Unpaid counts) -->
+        <!-- Payment Progress with SVG Ring -->
         <div class="round-metric-box progress-box">
-          <span class="box-label">Contribution Progress</span>
-          <h3 class="box-value progress-text">
-            {{ currentRound()!.paidMembersCount }} / {{ currentRound()!.totalMembersCount }} Paid
-          </h3>
-          <div class="progress-bar-track">
-            <div
-              class="progress-bar-fill"
-              [style.width.%]="((currentRound()!.paidMembersCount ?? 0) / (currentRound()!.totalMembersCount || 1)) * 100"
-            ></div>
+          <div class="progress-ring-split">
+            <div class="progress-ring-copy">
+              <span class="box-label">Contribution Progress</span>
+              <h3 class="box-value progress-text money-display">
+                {{ currentRound()!.paidMembersCount }} / {{ currentRound()!.totalMembersCount }} Paid
+              </h3>
+              <span class="box-sub">
+                @if ((currentRound()!.paidMembersCount ?? 0) < (currentRound()!.totalMembersCount ?? 1)) {
+                  {{ (currentRound()!.totalMembersCount ?? 0) - (currentRound()!.paidMembersCount ?? 0) }} remaining
+                } @else {
+                  <app-ekub-icon name="check" [size]="13"></app-ekub-icon> Ready for payout
+                }
+              </span>
+            </div>
+            <app-progress-ring
+              [value]="paidPercent()"
+              [size]="78"
+              [stroke]="7"
+              [tone]="paidPercent() >= 100 ? 'emerald' : 'gold'"
+              label="Round contribution progress"
+              sublabel="Paid"
+            ></app-progress-ring>
           </div>
-          <span class="box-sub">
-            @if ((currentRound()!.paidMembersCount ?? 0) < (currentRound()!.totalMembersCount ?? 1)) {
-              {{ (currentRound()!.totalMembersCount ?? 0) - (currentRound()!.paidMembersCount ?? 0) }} member contributions remaining
-            } @else {
-              <app-ekub-icon name="check" [size]="13"></app-ekub-icon> All members have contributed!
-            }
-          </span>
         </div>
       </div>
 
